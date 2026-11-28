@@ -32,7 +32,7 @@ public class Program extends Test                                               
   final static boolean       suppressExecutionStatistics = true;                                                        // Print wasted read and write operations and other execution statistics
   final static boolean             suppressImmediateOnly = true;                                                        // Only run the immediate mode version to establish test results if false otherwise run immediate and delayed modes if true
   final static int                        verilogTimeOut = 4000;                                                        // Time out a Icarus Verilog run after this many seconds if running locally
-  final int                     instructionTraceLocation = 36475;                                                       // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
+  final int                     instructionTraceLocation = 200561;                                                      // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
   final int                deltaInstructionTraceLocation = 2000;                                                        // Definition of near for instructions
 
   final static FileNames                   verilogFolder = new FileNames().verilog();                                   // Verilog folder contains temporary files which hold the generated Verilog and related files
@@ -3162,7 +3162,7 @@ endmodule
      }
     abstract void body ();                                                                                              // Instructions to be executed
 
-    void pack (ByteBuffer Buffer, Stack<Computable> Parameters, boolean Instructions)                                    // Pack data into a buffer ready to be sent to the server or client
+    void pack (ByteBuffer Buffer, Stack<Computable> Parameters, boolean Instructions)                                   // Pack data into a buffer ready to be sent to the server or client
      {final ByteBuffer X = Buffer;
       X.putInt(0);                                                                                                      // Reserve length field
       if (Instructions) {X.putInt(start); X.putInt(finish);}                                                            // Range of instructions to be executed if requested
