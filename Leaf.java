@@ -100,6 +100,17 @@ class Leaf extends Program implements Program.Locatable                         
     return i;
    }
 
+  Int countRemote ()                                                                                                    // Count of key value pairs in a remote leaf
+   {final Int c = new Int("count key/value pairs");
+    new RemoteExecution(new Int(at.i()), computables(slots.usedKeys.memoryCount.offset), c)
+     {void body()
+       {c.set(slots.count());
+       }
+     };
+    return c;
+   }
+
+
   private Slots.FindGe findGe(Int Key)   {return slots.new FindGe(Key);}                                                // Find slot containing the first key greater then or equal to the search key
 
   class FirstEntry                                                                                                      // Details of first entry in this leaf
@@ -303,8 +314,8 @@ class Leaf extends Program implements Program.Locatable                         
 
   Bit mergeLeft (Leaf Left)                                                                                             // Merge the leaf into the right of this leaf
    {final Leaf right = this;
-    final Int    lc  = Left .count().constant();
-    final Int    rc  = right.count().constant();
+    final Int    lc  = Left .countRemote().constant();
+    final Int    rc  = right.countRemote().constant();
     final Bit     r  = new Bit().clear();
 
     new If (lc.Add(rc).le(mergeLimit()))
