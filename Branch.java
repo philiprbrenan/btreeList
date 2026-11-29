@@ -106,6 +106,37 @@ class Branch extends Program implements Program.Locatable                       
   void                lockBranch()                     {program(). getLock(at.i());}                                    // Lock a branch
   void              unlockBranch()                     {program().freeLock(at.i());}                                    // Unlock a branch
 
+  Int topRemote ()                                                                                                      // Get value of top for a remote branch
+   {final Int t = new Int("top");
+    new RemoteExecution(new Int(at.i()), computables(refTop.offset), t)
+     {void body()
+       {t.set(top());
+       }
+     };
+    return t;
+   }
+
+  Bit emptyRemote ()                                                                                                    // Is a remote branch empty
+   {final Bit e = new Bit("empty branch");
+
+    new RemoteExecution(new Int(at.i()), computables(slots.refUsedKeys.offset, slots.refUsedKeys.offsetBits), e)
+     {void body()
+       {e.set(empty());
+       }
+     };
+    return e;
+   }
+
+  Int countRemote ()                                                                                                    // Count of key value pairs in a remote branch
+   {final Int c = new Int("count key/value pairs in branch");
+    new RemoteExecution(new Int(at.i()), computables(slots.usedKeys.memoryCount.offset), c)
+     {void body()
+       {c.set(slots.count());
+       }
+     };
+    return c;
+   }
+
   void moveLastChildInBodyOfParentToTop()                                                                               // Move last child in body of parent to top
    {final Bint s = lastSlot();                                                                                          // Last slot in body of parent
     new If (s)
@@ -167,18 +198,20 @@ class Branch extends Program implements Program.Locatable                       
     StepDown (Int Key)                                                                                                  // Return a reference to the next branch down whose sub tree might contain the specified key
      {key.set(Key);                                                                                                     // Record the search key
       new RemoteExecution(at.i(), computables(Key, at,
-        refSlots.offset,                 refSlots.offsetBits, refTop.offset,
-        slots.refSlotsToKeys.offset,     slots.refSlotsToKeys.offsetBits,
-        slots.refKeysToSlots.offset,     slots.refKeysToSlots.offsetBits,
-        slots.refUsedSlotsToKeys.offset, slots.refUsedSlotsToKeys.offsetBits,
-        slots.refUsedKeys.offset,        slots.refUsedKeys.offsetBits,
-        slots.refKeys.offset,            slots.refKeys.offsetBits,
-        slots.usedKeys.memoryRef.offset, slots.usedKeys.memoryCount.offset,
+        refSlots.offset,                   refSlots.offsetBits, refTop.offset,
+        slots.refSlotsToKeys.offset,       slots.refSlotsToKeys.offsetBits,
+        slots.refKeysToSlots.offset,       slots.refKeysToSlots.offsetBits,
+        slots.refUsedSlotsToKeys.offset,   slots.refUsedSlotsToKeys.offsetBits,
+        slots.refUsedKeys.offset,          slots.refUsedKeys.offsetBits,
+        slots.refKeys.offset,              slots.refKeys.offsetBits,
+        slots.usedKeys.memoryRef.offset,   slots.usedKeys.memoryRef.offsetBits,
+        slots.usedKeys.memoryCount.offset, slots.usedKeys.memoryCount.offsetBits,
         refData.offset, Zero), node, slot, eqKey
         )
        {void body()
-         {lockBranch();                                                                                                 // Lock the branch
-          final Slots.Find f = slots.new Find(Key); eqKey.set(f.equal);                                                 // Find result
+         {//lockBranch();                                                                                               // Lock the branch
+          final Slots.Find f = slots.new Find(Key);                                                                     // Find result
+          eqKey.set(f.equal);                                                                                           // Did we find the key exactly
           new If (f.empty)                                                                                              // Found the index of a key that is greater than or equal to the search key
            {void Then()                                                                                                 // Step through top because the body of the branch is empty
              {node.set(top());
@@ -203,7 +236,16 @@ class Branch extends Program implements Program.Locatable                       
          }
        };
      }
+    void delete() {slots.delete(slot.i());}                                                                             // Delete the slot associated with the key
    } // StepDown
+
+  void stepDownAndDeleteRemote(Int Key)                                                                                          // Delete the slot containing the specified key assuming it is present
+   {new RemoteExecution(new Int(at.i()), computables())
+     {void body()
+       {new StepDown(Key).delete();
+       }
+     };
+   }
 
   void insert (Int Key, Int Data)                                                                                       // Insert a key data pair into a branch assuming the key is not already present. Return the slot insertion details
    {if (immediate() && slots.new Find(Key).equal.b()) stop("Key already exists in branch:", Key, print());              // The key must not already be present
