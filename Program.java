@@ -1528,12 +1528,12 @@ public class Program extends Test                                               
 //D2 Memory references                                                                                                  // References to byte memory
 
     final class Ref                                                                                                     // Reference into memory
-     {final Int     offset = new Int("memory offset byes");                                                             // Offset of this reference in memory in memory units
+     {final Int     offset = new Int("memory offset bytes");                                                            // Offset of this reference in memory in memory units
       final Int offsetBits = new Int("memory offset bits");                                                             // Offset of this reference in memory in bits
       final Memory       m = Memory.this;
 
-      Ref (int Offset) {offset.set(Offset).constant(); offsetBits.set(offset.Mul(Integer.SIZE)).constant(); if (offsetBits.id == 1281) new I() {void a() {say("AAAA1111", Offset, offset, offsetBits, remoteExecutionMode(), remoteExecutionArea());} boolean trace() {return false;}};}            // Offset this ref
-      Ref (Int Offset) {offset.set(Offset).constant(); offsetBits.set(offset.Mul(Integer.SIZE)).constant(); if (offsetBits.id == 1281) new I() {void a() {say("AAAA2222", Offset, offset, offsetBits, remoteExecutionMode(), remoteExecutionArea());} boolean trace() {return false;}};;}            // Offset this ref
+      Ref (int Offset) {offset.set(Offset).constant(); offsetBits.set(offset.Mul(new Int(Integer.SIZE))).constant(); if (offsetBits.id == 1281) new I() {void a() {say("AAAA1111", Offset, offset, offsetBits, remoteExecutionMode(), remoteExecutionArea());} boolean trace() {return false;}};}            // Offset this ref
+      Ref (Int Offset) {offset.set(Offset).constant(); offsetBits.set(offset.Mul(new Int(Integer.SIZE))).constant(); if (offsetBits.id == 1281) new I() {void a() {err("AAAA2222", Offset, offset, offsetBits, remoteExecutionMode(), remoteExecutionArea());} boolean trace() {return false;}};;}            // Offset this ref
 
       Ref       copy (Ref Source, int Width){m.copy(Source.m, Source.offset, offset, Width); return this;}              // Copy the specified memory possibly from this or another memory
       Ref      clear (int Width)            {m.clear(offset, Width);                         return this;}              // Clear memory by setting its bytes to zero
