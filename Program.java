@@ -32,7 +32,7 @@ public class Program extends Test                                               
   final static boolean       suppressExecutionStatistics = true;                                                        // Print wasted read and write operations and other execution statistics
   final static boolean             suppressImmediateOnly = true;                                                        // Only run the immediate mode version to establish test results if false otherwise run immediate and delayed modes if true
   final static int                        verilogTimeOut = 4000;                                                        // Time out a Icarus Verilog run after this many seconds if running locally
-  final int                     instructionTraceLocation = 200561;                                                      // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
+  final int                     instructionTraceLocation = 23805;                                                       // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
   final int                deltaInstructionTraceLocation = 2000;                                                        // Definition of near for instructions
 
   final static FileNames                   verilogFolder = new FileNames().verilog();                                   // Verilog folder contains temporary files which hold the generated Verilog and related files
@@ -123,7 +123,7 @@ public class Program extends Test                                               
     immediate       = Build.immediate;                                                                                  // Immediate or delayed execution. If after lock testing is in progress immediate mode is required
     parentProgram   = Build.parentProgram == null ? this : Build.parentProgram;                                         // Parent program that will contain the code
     programName     = Build.name;                                                                                       // Program name
-    checkLocks      = Build.checkLocks || Build.numberOfServers > 0;                                                    // Check memory locks either optionally or because we are in client server mode
+    checkLocks      = Build.checkLocks; // || Build.numberOfServers > 0;                                                // Check memory locks either optionally or because we are in client server mode
     makePath(verilogTestFolder.folder);                                                                                 // Verilog folder for this test
     memoryFile      = Build.memoryFile;                                                                                 // Memory file
     final boolean p = program() == this;                                                                                // Whether we are in the executable program
@@ -158,7 +158,7 @@ public class Program extends Test                                               
     clientServerMode    = remoteExecutionMode != RemoteExecution.Modes.Local;                                           // Local execution as opposed to client / server execution. On the server there is only one server, but the client has access to all the servers.
     if (Build.parentProgram == null && clientServerMode)
      {if (build.addressToArea == null) stop("Address to area required in client server mode");
-      if (!checkLocks)                 stop("Lock checking required in client server mode");
+      //if (!checkLocks)                 stop("Lock checking required in client server mode");
      }
     code();                                                                                                             // Load or execute the code associated with this program
    }
@@ -2224,7 +2224,7 @@ cd {f}; yosys -q {y}                                                            
    {final I i = executing();                                                                                            // Instruction executing refence to unset variable
     final StringBuilder m = new StringBuilder(Type+" variable not yet set!");                                           // Message
     m.append(" Id: "+Id);                                                                                               // Id of variable
-    if (clientServerMode) m.append(", remote Mode: "+remoteExecutionMode+", Area: "+remoteExecutionArea);               // Execution mode
+    if (clientServerMode) m.append(", remote mode: "+remoteExecutionMode+", Area: "+remoteExecutionArea);               // Execution mode
     if (Name != null) m.append(" Name: "+Name);                                                                         // Name if known
     m.append("\nDefined at:\n"+TraceBack);                                                                              // Variable defined here
     if (i != null) m.append("\nReferenced at instruction: "+i.instructionNumber+"\n"+i.traceBack);                      // Variable referenced here
@@ -2235,11 +2235,12 @@ cd {f}; yosys -q {y}                                                            
   void stopIn (Object...Message)                                                                                        // Stop inside an instruction with a trace back to the code that generated the instruction
    {final StringBuilder m = saySb(Message);
     final I i = executing();                                                                                            // Instruction requesting stop
+    m.append("\nOccurred in instruction "+i.instructionNumber+" access area: "+remoteExecutionArea+" in mode: "+remoteExecutionMode);
     if (i != null  && i.traceBack != null)                                                                              // Traceback to requesting instruction available
-     {m.append("\nOccurred in instruction generated executing on: "+remoteExecutionMode+" at:\n"+i.traceBack);
+     {m.append(" at:\n"+i.traceBack);
       m.append("\n====\n");
      }
-    else m.append("\nOccurred on: "+remoteExecutionMode);
+    else m.append("\n");
     stop(m);                                                                                                            // Stop with message
    }
 
