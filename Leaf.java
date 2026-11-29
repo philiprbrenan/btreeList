@@ -100,8 +100,19 @@ class Leaf extends Program implements Program.Locatable                         
     return i;
    }
 
+  Bit emptyRemote ()                                                                                                    // Is a remote leaf empty
+   {final Bit e = new Bit("empty leaf");
+
+    new RemoteExecution(new Int(at.i()), computables(slots.refUsedKeys.offset, slots.refUsedKeys.offsetBits), e)
+     {void body()
+       {e.set(empty());
+       }
+     };
+    return e;
+   }
+
   Int countRemote ()                                                                                                    // Count of key value pairs in a remote leaf
-   {final Int c = new Int("count key/value pairs");
+   {final Int c = new Int("count key/value pairs in leaf");
     new RemoteExecution(new Int(at.i()), computables(slots.usedKeys.memoryCount.offset), c)
      {void body()
        {c.set(slots.count());
