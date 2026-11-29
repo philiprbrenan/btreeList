@@ -696,8 +696,6 @@ class Slots extends Program                                                     
   final class Find                                                                                                      // Find result
    {final Bint slot = new Bint();                                                                                       // Slot found
     final Bit lower = new Bit(), higher = new Bit(), equal = new Bit(), empty = new Bit();                              // Position of search item relative to the slot found
-    boolean insertBelow = false;                                                                                        // If true, then the key to be inserted should be inserted below the indicated slot, otherwise the insertion position will be determined at run time.  Setting this flag reduces the amount of code generated because the case where the key has to be inserted above the found key can be safely ignored
-    boolean insertAbove = false;                                                                                        // If true, then the key to be inserted should be inserted above the indicated slot, otherwise the insertion position will be determined at run time.  Setting this flag reduces the amount of code generated because the case where the key has to be inserted above the found key can be safely ignored
 
     Find () {}                                                                                                          // Default constructor
 
@@ -705,16 +703,6 @@ class Slots extends Program                                                     
      {slot .set(Slot); lower.set(Lower); higher.set(Higher);
       equal.set(lower.And(higher));
       empty.set(lower.Or (higher).flip());
-      insertBelow = false;                                                                                              // Determine whether to insert above or below at runtime
-      return this;
-     }
-
-    Find set (Int Slot, boolean InsertBelow)                                                                            // Set a find result showing that a key should be inserted in the slot above (false) or below(true) below the indicated slot
-     {slot .set(Slot);
-      equal.set(false);
-      empty.set(false);
-      if (InsertBelow) {lower.set(true);  higher.set(false); insertBelow = true;  insertAbove = false;}                 // Insist on an insert below the found key
-      else             {lower.set(false); higher.set(true);  insertBelow = false; insertAbove = true; }                 // Insist on an insert above the found key
       return this;
      }
 
@@ -780,14 +768,10 @@ class Slots extends Program                                                     
              }
            };
 
-          if      (insertBelow) {lower.run();}                                                                          // Known in advance that the key should be inserted below the found key with the nearest free slot being lower than the found key
-          else if (insertAbove) {upper.run();}                                                                          // Known in advance that the key should be inserted above the found key with the nearest free slot being lower than the found key
-          else                                                                                                          // Determine at runtime whether to insert above or below the found key
-           {new If (f.lower)                                                                                            // Insert key lower than nearest found key slot
-             {void Then() {lower.run();}
-              void Else() {upper.run();}                                                                                // Insert above nearest found key slot
-             };
-           }
+          new If (f.lower)                                                                                            // Insert key lower than nearest found key slot
+           {void Then() {lower.run();}
+            void Else() {upper.run();}                                                                                // Insert above nearest found key slot
+           };
          }
 
         void Else()                                                                                                     // The nearest free slot is higher than nearest found key slot
@@ -816,14 +800,10 @@ class Slots extends Program                                                     
              }
            };
 
-          if      (insertBelow) {lower.run();}                                                                          // Known in advance that the key should be inserted below the found key
-          else if (insertAbove) {upper.run();}                                                                          // Known in advance that the key should be inserted above the found key
-          else                                                                                                          // Determine at runtime whether to insert the key above or below the found key
-           {new If (f.higher)                                                                                           // Insert higher than nearest found key slot
-             {void Then() {upper.run();}
-              void Else() {lower.run();}
-             };
-           }
+          new If (f.higher)                                                                                           // Insert higher than nearest found key slot
+           {void Then() {upper.run();}
+            void Else() {lower.run();}
+           };
          }
        };
 
@@ -945,6 +925,13 @@ class Slots extends Program                                                     
          }
        };
      }
+//    Find(Int Key, boolen Remote)
+//     {new RemoteExecution(new Int(?), computables())
+//       {void body()
+//         {
+//         }
+//       };                                                                                //
+//     }
    } // Find
 
   final class FindGe                                                                                                    // Find the slot referencing the first key greater or equal to a search key
@@ -2391,18 +2378,18 @@ usedSlots:    .   .   .   .   .   .   .   X   .   .   .   .   .   .
 usedKeys :    X   .   .   .   .   .   .
 keys     :    4   0   0   0   0   0   0
 """);
-        final Find f = new Find().set(new Int(7), true);  f.insert(new Int(2));
-        final Find F = new Find().set(new Int(7), false); F.insert(new Int(6));
-        //stop(s);
-        check(print(), """
-Slots    : size:  7, count:  3
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13
-slotsKeys:    0   0   0   1   0   0   0   0   0   0   0   2   0   0
-keysSlots:    7   3  11   0   0   0   0   0   0   0   0   0   0   0
-usedSlots:    .   .   .   X   .   .   .   X   .   .   .   X   .   .
-usedKeys :    X   X   X   .   .   .   .
-keys     :    4   2   6   0   0   0   0
-""");
+//        final Find f = new Find().set(new Int(7), true);  f.insert(new Int(2));
+//        final Find F = new Find().set(new Int(7), false); F.insert(new Int(6));
+//        //stop(s);
+//        check(print(), """
+//Slots    : size:  7, count:  3
+//positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13
+//slotsKeys:    0   0   0   1   0   0   0   0   0   0   0   2   0   0
+//keysSlots:    7   3  11   0   0   0   0   0   0   0   0   0   0   0
+//usedSlots:    .   .   .   X   .   .   .   X   .   .   .   X   .   .
+//usedKeys :    X   X   X   .   .   .   .
+//keys     :    4   2   6   0   0   0   0
+//""");
         maxSteps(9_999_999);
         execute();
        }
