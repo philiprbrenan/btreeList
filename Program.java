@@ -32,7 +32,7 @@ public class Program extends Test                                               
   final static boolean       suppressExecutionStatistics = true;                                                        // Print wasted read and write operations and other execution statistics
   final static boolean             suppressImmediateOnly = true;                                                        // Only run the immediate mode version to establish test results if false otherwise run immediate and delayed modes if true
   final static int                        verilogTimeOut = 4000;                                                        // Time out a Icarus Verilog run after this many seconds if running locally
-  final int                     instructionTraceLocation = 23805;                                                       // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
+  final int                     instructionTraceLocation = 23800;                                                       // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
   final int                deltaInstructionTraceLocation = 2000;                                                        // Definition of near for instructions
 
   final static FileNames                   verilogFolder = new FileNames().verilog();                                   // Verilog folder contains temporary files which hold the generated Verilog and related files
@@ -833,7 +833,7 @@ public class Program extends Test                                               
 
         if (LoadValue)
          {new I()                                                                                                       // Value of integer
-           {void   a() {if (m.read0Int == i()) wastedReads.inc(traceBack);
+           {void   a() {if (m.read0Int == i()) wastedReads.inc(traceBack);                                              // Track wasted reads
                         m.read0Int = i();      jTrace(f(f2,  pc(), lui(i))); incUsage(Register);}
             String v() {return                 vTrace(  f2, "pc",  m.memory(mi));}                                      // The memory module loads the corresponding value field automatically at the end of this instruction cycle
            };
@@ -1528,12 +1528,12 @@ public class Program extends Test                                               
 //D2 Memory references                                                                                                  // References to byte memory
 
     final class Ref                                                                                                     // Reference into memory
-     {final Int     offset = new Int();                                                                                 // Offset of this reference in memory in memory units
-      final Int offsetBits;                                                                                             // Offset of this reference in memory in bits
+     {final Int     offset = new Int("memory offset byes");                                                             // Offset of this reference in memory in memory units
+      final Int offsetBits = new Int("memory offset bits");                                                             // Offset of this reference in memory in bits
       final Memory       m = Memory.this;
 
-      Ref (int Offset) {offset.set(Offset).constant(); offsetBits = offset.Mul(Integer.SIZE).constant();}               // Offset this ref
-      Ref (Int Offset) {offset.set(Offset).constant(); offsetBits = offset.Mul(Integer.SIZE).constant();}               // Offset this ref
+      Ref (int Offset) {offset.set(Offset).constant(); offsetBits.set(offset.Mul(Integer.SIZE)).constant(); if (offsetBits.id == 1281) new I() {void a() {say("AAAA1111", Offset, offset, offsetBits, remoteExecutionMode(), remoteExecutionArea());} boolean trace() {return false;}};}            // Offset this ref
+      Ref (Int Offset) {offset.set(Offset).constant(); offsetBits.set(offset.Mul(Integer.SIZE)).constant(); if (offsetBits.id == 1281) new I() {void a() {say("AAAA2222", Offset, offset, offsetBits, remoteExecutionMode(), remoteExecutionArea());} boolean trace() {return false;}};;}            // Offset this ref
 
       Ref       copy (Ref Source, int Width){m.copy(Source.m, Source.offset, offset, Width); return this;}              // Copy the specified memory possibly from this or another memory
       Ref      clear (int Width)            {m.clear(offset, Width);                         return this;}              // Clear memory by setting its bytes to zero
