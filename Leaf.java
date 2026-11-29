@@ -705,6 +705,7 @@ Leaf           size:   8, count:   8
   static void test_mergeLeft(boolean Ex)
    {sayCurrentTestName();
     final Leaf r = new Leaf(new Build().maxSize(8).immediate(Ex));
+    r.at.set(r.new Int(0));
     r.insert(r.new Int(2), r.new Int(22));
     r.insert(r.new Int(4), r.new Int(44));
     r.insert(r.new Int(3), r.new Int(33));
@@ -727,6 +728,7 @@ Leaf           size:   8, count:   8
    7     8    88
 """);
     final Leaf l = new Leaf(new Build().maxSize(8).immediate(Ex).parent(r));
+    l.at.set(l.new Int(0));
     r.splitLeft(l);
     //r.new I() {void a() {testStop(l);}};
     l.check(l.print(), """
@@ -911,7 +913,8 @@ Leaf           size:   8, count:   8
    }
 
   static void newTests()                                                                                                // Tests being worked on
-   {oldTests();
+   {//oldTests();
+    test_mergeLeft();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
