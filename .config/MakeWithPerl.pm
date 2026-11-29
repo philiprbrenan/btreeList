@@ -103,7 +103,7 @@ if ($file =~ m(\.java\Z))                                                       
 
   my $folder  = fp $file;                                                                                               # Folder
   my @files   = grep {fp($_) eq $folder} searchDirectoryTreesForMatchingFiles($folder, qw(java));                       # Files to compile
-  my $shaFile = fpe $folder, q(sha);                                                                                    # Sh256 file sums for each known file to detect changes
+  my $shaFile = fpe $folder, q(makeWithPerlSha);                                                                        # Sh256 file sums for each known file to detect changes
      @files = changedFiles $shaFile, @files;                                                                            # Filter out files that have not changed
   @files = ($file) unless @files;                                                                                       # Compile current file if all files are up to date
   my $files = join " ", @files;                                                                                         # Files to be compiled
