@@ -198,7 +198,10 @@ class Branch extends Program implements Program.Locatable                       
     StepDown (Int Key)                                                                                                  // Return a reference to the next branch down whose sub tree might contain the specified key
      {key.set(Key);                                                                                                     // Record the search key
       new RemoteExecution(at.i(), computables(Key, at,
-        refSlots.offset,                   refSlots.offsetBits, refTop.offset,
+        refSlots.offset,                   refSlots.offsetBits,
+        refData.offset,                    refData.offsetBits,
+        refTop.offset,                     refTop.offsetBits,
+        refLevel.offset,                   refLevel.offsetBits,
         slots.refSlotsToKeys.offset,       slots.refSlotsToKeys.offsetBits,
         slots.refKeysToSlots.offset,       slots.refKeysToSlots.offsetBits,
         slots.refUsedSlotsToKeys.offset,   slots.refUsedSlotsToKeys.offsetBits,
@@ -206,10 +209,21 @@ class Branch extends Program implements Program.Locatable                       
         slots.refKeys.offset,              slots.refKeys.offsetBits,
         slots.usedKeys.memoryRef.offset,   slots.usedKeys.memoryRef.offsetBits,
         slots.usedKeys.memoryCount.offset, slots.usedKeys.memoryCount.offsetBits,
-        refData.offset, Zero), node, slot, eqKey
+        Zero), node, slot, eqKey
         )
        {void body()
          {//lockBranch();                                                                                               // Lock the branch
+say("AAAA1111", refSlots.offset.id,                   refSlots.offsetBits.id);
+say("AAAA1112", refData.offset.id,                    refData.offsetBits.id);
+say("AAAA1113", refTop.offset.id,                     refTop.offsetBits.id);
+say("AAAA1114", refLevel.offset.id,                   refLevel.offsetBits.id);
+say("AAAA1115", slots.refSlotsToKeys.offset.id,       slots.refSlotsToKeys.offsetBits.id);
+say("AAAA1116", slots.refKeysToSlots.offset.id,       slots.refKeysToSlots.offsetBits.id);
+say("AAAA1117", slots.refUsedSlotsToKeys.offset.id,   slots.refUsedSlotsToKeys.offsetBits.id);
+say("AAAA1118", slots.refUsedKeys.offset.id,          slots.refUsedKeys.offsetBits.id);
+say("AAAA1119", slots.refKeys.offset.id,              slots.refKeys.offsetBits.id);
+say("AAAA1 10", slots.usedKeys.memoryRef.offset.id,   slots.usedKeys.memoryRef.offsetBits.id);
+say("AAAA1 11", slots.usedKeys.memoryCount.offset.id, slots.usedKeys.memoryCount.offsetBits.id);
           final Slots.Find f = slots.new Find(Key);                                                                     // Find result
           eqKey.set(f.equal);                                                                                           // Did we find the key exactly
           new If (f.empty)                                                                                              // Found the index of a key that is greater than or equal to the search key
