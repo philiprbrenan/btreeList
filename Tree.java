@@ -2,6 +2,7 @@
 // Btree with stucks implemented as distributed sparse slots
 // Philip R Brenan at appaapps dot com, Appa Apps Ltd Inc., 2026
 //----------------------------------------------------------------------------------------------------------------------
+// Shorten remote execution parameter lists
 // Optimize merges by merging into the most full node from the least full node
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
@@ -875,23 +876,17 @@ class Tree extends Program                                                      
     private void mergeUp ()                                                                                             // Merge up from the leaf to the splitting point
      {subStart("Tree.mergeUp");
 
-      final Leaf l = leaf(leaf);
-      final Bit  e = new Bit("empty");                                                                                  // Leaf is now empty and so can be removed along with its empty parents from the tree
+      final Leaf l = leaf(leaf);                                                                                        // Start at the leaf
 
-      new RemoteExecution(new Int(l.at.i()), computables(l.slots.refUsedKeys.offset, l.slots.refUsedKeys.offsetBits), e)
-       {void body()
-         {e.set(l.empty());                                                                                             // Leaf is now empty and so can be removed along with its empty parents from the tree
-         }
-       };
-
-      new If (e)                                                                                                        // Leaf is now empty and so can be removed along with its empty parents from the tree
+      new If (l.emptyRemote())                                                                                          // Leaf is now empty and so can be removed along with its empty parents from the tree
        {void Then()
          {final Int q = new Int("q").set(leaf);                                                                         // Last child
           new For(mnl())                                                                                                // Back up along path
            {void body(Int Index, Bit Continue)
              {final Int    B = getPath(step.Dec());                                                                     // Parent branch node index
               final Branch b = branch(B);                                                                               // Parent branch
-              new If (b.top().eq(q))                                                                                    // Child is the top of its parent
+              final Int    t = b.topRemote();                                                                           // Top of remote branch
+              new If (t.eq(q))                                                                                          // Child is the top of its parent
                {void Then()
                  {new If (b.empty())                                                                                    // Parent is now empty and so can also be removed
                    {void Then()
@@ -903,8 +898,8 @@ class Tree extends Program                                                      
                   step.dec();                                                                                           // Path is now shorter
                  }
                 void Else()
-                 {final Branch.StepDown d = b.new StepDown(key);                                                        // The empty stalk terminates in the boy of a branch so we can remove it
-                  b.slots.delete(d.slot.i());
+                 {//b.new StepDown(key).delete();                                                                       // The empty stalk terminates in the boy of a branch so we can remove it
+                   b.stepDownAndDeleteRemote(key);                                                                      // The empty stalk terminates in the boy of a branch so we can remove it
                  }
                };
              }
@@ -920,8 +915,7 @@ class Tree extends Program                                                      
           final Branch.StepDown d = p.new StepDown(key);                                                                // Locate key slot
           new ForCount(new Int(4))                                                                                      // Try each merge possibility in turn
            {void body(Int Index)
-             {m.valid.clear();
-              new If (Index.eq(0)) {void Then() {mergeLeftLeft(  p, d.slot, m);}};
+             {new If (Index.eq(0)) {void Then() {mergeLeftLeft(  p, d.slot, m);}};
               new If (Index.eq(1)) {void Then() {mergeRightRight(p, d.slot, m);}};
               new If (Index.eq(2)) {void Then() {mergeLeft(      p, d.slot, m);}};                                      // Cannot unlock right hand sode after merge
               new If (Index.eq(3)) {void Then() {mergeRight(     p, d.slot, m);}};
@@ -968,13 +962,23 @@ class Tree extends Program                                                      
      }
    }
 
-  private void squashRoot ()                                                                                            // Squash the root down if possible, Assume the entire tree is unlocked at this point as it is  in a valid, if not ldeal, state
-   {if (immediate()) checkAllLocksHaveBeenReleased();                                                                   // Confirm that all the locks have been released
-    final Branch R = branch(root());                                                                                    // Its a branch because this method gets called after splitting a leaf to make room for a new key,data pair to be inserted
+  private void squashRoot ()                                                                                            // Reduce the height of the tree  by squashing the root down if the body of the root branch is empty
+   {final Branch R = branch(root());                                                                                    // Its a branch because this method gets called after splitting a leaf to make room for a new key,data pair to be inserted
 
-    new If (R.empty())                                                                                                  // Reduce the height of the tree if the body of the root is now empty
+    final Bint T = new Bint("Top");
+    new RemoteExecution(new Int(root()), computables(R.slots.usedKeys.memoryRef.offset, R.slots.usedKeys.memoryRef.offsetBits), T)
+     {void body()
+       {new If (R.empty())                                                                                              // Body of root branch is empty
+         {void Then()
+           {T.set(R.top());                                                                                             // Top of root branch with empty body
+           }
+         };
+       }
+     };
+
+    new If (T)                                                                                                          // Reduce the height of the tree if the body of the root branch is now empty
      {void Then()
-       {final Int t = R.top();                                                                                          // Top
+       {final Int t = T.i();                                                                                            // Top of empty root branch
         getLock(t);
         new If (isLeaf(t))                                                                                              // Root has leaves for children
          {void Then()
@@ -1183,14 +1187,20 @@ class Tree extends Program                                                      
       this.l.set(l);                                                                                                    // Index of left child
       this.r.set(r);                                                                                                    // Index of right child
      }
+    void clear()                                                                                                        // Set a parameter list
+     {valid.clear();
+      L.set(Zero);                                                                                                      // Left slot within parent or top if not defined
+      R.set(Zero);                                                                                                      // Right slot within parent or top if not defined
+      l.set(0);                                                                                                         // Index of left child
+      r.set(0);                                                                                                         // Index of right child
+     }
    }
 
   private void mergeLeftLeafIntoRightSibling (Branch Parent, Int LeftSlot, Leaf Left, Leaf Right, Bit Unlock)           // Merge the specified left leaf sibling into its right sibling if possible.  The left sibling is specified by the index of its slot in the specified parent, the right by a leaf description
    {subStart("Tree.mergeLeftLeafIntoRightSibling");
-    final Branch P = Parent;
     new If (Right.mergeLeft(Left))                                                                                      // Successfully merged
      {void Then()
-       {P.deleteSlot(LeftSlot);                                                                                         // The left sibling can now be unlocked and freed
+       {Parent.deleteSlot(LeftSlot);                                                                                    // The left sibling can now be unlocked and freed
         //Left.unlockLeaf();
         free(Left);
        }
@@ -1204,11 +1214,10 @@ class Tree extends Program                                                      
 
   private void mergeLeftBranchIntoRightSibling (Branch Parent, Int LeftSlot, Branch Left, Branch Right, Bit Unlock)     // Merge the specified left branch sibling into its right sibling if possible separating them with the specified splitting key.  The left sibling is specified by the index of its slot in the specified parent, the right by a leaf description
    {subStart("Tree.mergeLeftBranchIntoRightSibling");
-    final Branch P = Parent;
-    final Int    k = P.keyValue(LeftSlot);                                                                              // The parent key for the left sibling
+    final Int    k = Parent.keyValue(LeftSlot);                                                                         // The parent key for the left sibling
     new If (Right.mergeLeft(Left, k))                                                                                   // Successfully merged
      {void Then()                                                                                                       // The left sibling can now be freed
-       {P.deleteSlot(LeftSlot);                                                                                         // Remove from parent
+       {Parent.deleteSlot(LeftSlot);                                                                                    // Remove from parent
         //Left.unlockBranch();
         free(Left);
        }
@@ -1220,8 +1229,7 @@ class Tree extends Program                                                      
     subFinish();
    }
 
-  private void mergeLeftIntoRightSibling (                                                                              // Merge the specified left sibling into its right sibling if possible.  The left sibling is specified by the index of its slot in the specified parent
-    Branch Parent, Bint LeftSlot, Bint RightSlot, Int Left, Int Right, Bit Unlock)
+  private void mergeLeftIntoRightSibling (Branch Parent, Bint LeftSlot, Bint RightSlot, Int Left, Int Right, Bit Unlock)// Merge the specified left sibling into its right sibling if possible.  The left sibling is specified by the index of its slot in the specified parent
    {subStart("Tree.mergeLeftIntoRightSibling");
     final Branch P = Parent;
     new If (isLeaf(Left))                                                                                               // Parent has leaves for children - check the type of the left child rather than top as we would have to lock and unlock top while left is already locked
@@ -1246,25 +1254,30 @@ class Tree extends Program                                                      
 
   private void mergeLeft (Branch Parent, Bint Pos, Merge Merge)                                                         // Merge into the specified sibling, referenced as a slot, from its left hand sibling and remove the left hand sibling if this is possible. The specified position is the slot number of the key relative to which to merge. If the specified position is invalid top is assumed.  Ensure that both nodes in the merge are locked
    {subStart("Tree.mergeLeft");
-    final Branch P = Parent;                                                                                            // Parent containing siblings
-    final Bint   L = new Bint();                                                                                        // Left child slot
 
-    new If (Pos)                                                                                                        // Merging relative to top
-     {void Then() {L.copy(P.prevSlot(Pos.i()));}                                                                        // There might be a previous sibling to the left from a child in the body of the parent
-      void Else() {L.copy(P.lastSlot());}                                                                               // There might be a child in the body of the parent to merge with top
-     };
+    new RemoteExecution(new Int(Parent.at.i()), computables(), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
+     {void body()
+       {final Bint   L = new Bint();                                                                                        // Left child slot
+        Merge.clear();
 
-    new If (L)                                                                                                          // A left child exists
-     {void Then()
-       {final Int l = stepDownAt(Parent, L.i());                                                                        // Index of left  node
-        getLock(l);                                                                                                     // Lock left as not on already locked path, method "mergeLeftIntoRightSibling" will
-        final Int r = new Int();
-        new If (Pos)
-         {void Then() {r.set(stepDownAt (Parent, Pos.i()));}                                                            // Siblings entirely within body of parent
-          void Else() {r.set(stepDownTop(Parent));}                                                                     // Right node of merge is top of parent
+        new If (Pos)                                                                                                        // Merging relative to top
+         {void Then() {L.copy(Parent.prevSlot(Pos.i()));}                                                                   // There might be a previous sibling to the left from a child in the body of the parent
+          void Else() {L.copy(Parent.lastSlot());}                                                                          // There might be a child in the body of the parent to merge with top
          };
-        //mergeLeftIntoRightSibling(Parent, L, Pos, l, r, false);                                                         // Merge
-        Merge.set(L, Pos, l, r);
+
+        new If (L)                                                                                                          // A left child exists
+         {void Then()
+           {final Int l = stepDownAt(Parent, L.i());                                                                        // Index of left  node
+            getLock(l);                                                                                                     // Lock left as not on already locked path, method "mergeLeftIntoRightSibling" will
+            final Int r = new Int();
+            new If (Pos)
+             {void Then() {r.set(stepDownAt (Parent, Pos.i()));}                                                            // Siblings entirely within body of parent
+              void Else() {r.set(stepDownTop(Parent));}                                                                     // Right node of merge is top of parent
+             };
+            //mergeLeftIntoRightSibling(Parent, L, Pos, l, r, false);                                                       // Merge
+            Merge.set(L, Pos, l, r);
+           }
+         };
        }
      };
 
@@ -1273,23 +1286,27 @@ class Tree extends Program                                                      
 
   private void mergeLeftLeft (Branch Parent, Bint Pos, Merge Merge)                                                     // Merge into the left hand sibling of the specified sibling from the left hand sibling of the left hand sibling of the specified sibling if this is possible. The specified position is the slot number of the key relative to which to merge. If the specified position is invalid top is assumed.  Ensure that both nodes in the merge are locked
    {subStart("mergeLeftLeft");
-    final Bint R = new Bint();                                                                                          // Right child of merge
+    new RemoteExecution(new Int(Parent.at.i()), computables(), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
+     {void body()
+       {final Bint R = new Bint();                                                                                          // Right child of merge
+        Merge.clear();
+        new If (Pos)                                                                                                    // Merging relative to top
+         {void Then() {R.copy(Parent.prevSlot(Pos.i()));}                                                               // Merge entirely within body of parent
+          void Else() {R.copy(Parent.lastSlot());}                                                                      // Left once from top
+         };
 
-    new If (Pos)                                                                                                        // Merging relative to top
-     {void Then() {R.copy(Parent.prevSlot(Pos.i()));}                                                                   // Merge entirely within body of parent
-      void Else() {R.copy(Parent.lastSlot());}                                                                          // Left once from top
-     };
-
-    new If (R)                                                                                                          // There is a right child for the merge
-     {void Then()
-       {final Bint L = Parent.prevSlot(R.i());                                                                          // Left of right child
-        new If (L)                                                                                                      // There is a left position
+        new If (R)                                                                                                      // There is a right child for the merge
          {void Then()
-           {final Int l = stepDownAt(Parent, L.i());                                                                    // Index of left child for merge
-            final Int r = stepDownAt(Parent, R.i());                                                                    // Index of right child for merge
-            getLock(l); getLock(r);                                                                                     // Both nodes are off the already locked path so they will need to be locked
-            //mergeLeftIntoRightSibling(Parent, L, R, l, r, true);                                                        // Merge
-            Merge.set(L, R, l, r);
+           {final Bint L = Parent.prevSlot(R.i());                                                                      // Left of right child
+            new If (L)                                                                                                  // There is a left position
+             {void Then()
+               {final Int l = stepDownAt(Parent, L.i());                                                                // Index of left child for merge
+                final Int r = stepDownAt(Parent, R.i());                                                                // Index of right child for merge
+                getLock(l); getLock(r);                                                                                 // Both nodes are off the already locked path so they will need to be locked
+                //mergeLeftIntoRightSibling(Parent, L, R, l, r, true);                                                  // Merge
+                Merge.set(L, R, l, r);
+               }
+             };
            }
          };
        }
@@ -1301,44 +1318,54 @@ class Tree extends Program                                                      
 
   private void mergeRight (Branch Parent, Bint Pos, Merge Merge)                                                        // Merge the specified sibling into its right hand sibling if this is possible. The specified position is the slot number of the key relative to which to merge. Ensure that both nodes in the merge are locked
    {subStart("Tree.mergeRight");
-    final Bint   L = Pos;
-    new If (L)                                                                                                          // Lock right node of merge
-     {void Then()                                                                                                       // Not top
-       {final  Int l = stepDownAt(Parent, L.i());                                                                       // Index of left child for merge
-        final Bint R = Parent.nextSlot(L.i());                                                                               // Next right sibling
-        final Int  r = new Int("r");
-        new If (R)
-         {void Then() {r.set(stepDownAt(Parent, R.i()));}                                                               // Right sibling in body of parent is the right node of the merge
-          void Else() {r.set(stepDownTop(Parent));}                                                                     // Top of parent is the right node for the merge
+    new RemoteExecution(new Int(Parent.at.i()), computables(), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
+     {void body()
+       {final Bint   L = Pos;
+        Merge.clear();
+        new If (L)                                                                                                      // Lock right node of merge
+         {void Then()                                                                                                   // Not top
+           {final  Int l = stepDownAt(Parent, L.i());                                                                   // Index of left child for merge
+            final Bint R = Parent.nextSlot(L.i());                                                                      // Next right sibling
+            final Int  r = new Int("r");
+            new If (R)
+             {void Then() {r.set(stepDownAt(Parent, R.i()));}                                                           // Right sibling in body of parent is the right node of the merge
+              void Else() {r.set(stepDownTop(Parent));}                                                                 // Top of parent is the right node for the merge
+             };
+            getLock(r);                                                                                                 // Lock the right node as it is off the already locked path
+            //mergeLeftIntoRightSibling(Parent, L, R, l, r, true);                                                      // Merge freeing right because we have completed the merge cycle at this level
+            Merge.set(L, R, l, r);
+           }
+//        void Else() {freeLock(Parent.top());}                                                                         // Top has to be freed as the last merge at this level and we want to clear the locks on this level
          };
-        getLock(r);                                                                                                     // Lock the right node as it is off the already locked path
-        //mergeLeftIntoRightSibling(Parent, L, R, l, r, true);                                                            // Merge freeing right because we have completed the merge cycle at this level
-        Merge.set(L, R, l, r);
        }
-//    void Else() {freeLock(Parent.top());}                                                                             // Top has to be freed as the last merge at this level and we want to clear the locks on this level
      };
     subFinish();
    }
 
   private void mergeRightRight (Branch Parent, Bint Pos, Merge Merge)                                                   // Merge the right hand sibling of the specified sibling with the right hand sibling of the right hand sibling if this is possible. The specified position is the slot number of the key relative to which to merge. Ensure that both nodes in the merge are locked
    {subStart("Tree.mergeRightRight");
-    final Bint L = new Bint();                                                                                          // Left child of merge
+    new RemoteExecution(new Int(Parent.at.i()), computables(), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
+     {void body()
+       {final Bint L = new Bint();                                                                                      // Left child of merge
+        Merge.clear();
 
-    new If (Pos)                                                                                                        // Not on top so there is something on the right
-     {void Then()
-       {L.copy(Parent.nextSlot(Pos.i()));                                                                               // Right once to get left child of merge
-        new If (L)                                                                                                      // Left hand node of merge
-         {void Then()                                                                                                   // Left hand node is not top so we can find the right hand node of the merge
-           {final Int  l = stepDownAt(Parent, L.i());                                                                   // Index of left hand node for merge
-            final Bint R = Parent.nextSlot(L.i());                                                                      // Next right sibling
-            final Int  r = new Int("r");                                                                                // Index of right hand node of merge
-            new If (R)
-             {void Then() {r.set(stepDownAt(Parent, R.i()));}                                                           // Right hand node is a sibling in the body of the parent
-              void Else() {r.set(stepDownTop(Parent));}                                                                 // Right hand node is top of parent
+        new If (Pos)                                                                                                    // Not on top so there is something on the right
+         {void Then()
+           {L.copy(Parent.nextSlot(Pos.i()));                                                                           // Right once to get left child of merge
+            new If (L)                                                                                                  // Left hand node of merge
+             {void Then()                                                                                               // Left hand node is not top so we can find the right hand node of the merge
+               {final Int  l = stepDownAt(Parent, L.i());                                                               // Index of left hand node for merge
+                final Bint R = Parent.nextSlot(L.i());                                                                  // Next right sibling
+                final Int  r = new Int("r");                                                                            // Index of right hand node of merge
+                new If (R)
+                 {void Then() {r.set(stepDownAt(Parent, R.i()));}                                                       // Right hand node is a sibling in the body of the parent
+                  void Else() {r.set(stepDownTop(Parent));}                                                             // Right hand node is top of parent
+                 };
+                getLock(l); getLock(r);                                                                                 // Lock the nodes to be merged as they are off the already locked path
+                //mergeLeftIntoRightSibling(Parent, L, R, l, r, true);                                                  // Merge
+                Merge.set(L, R, l, r);
+               }
              };
-            getLock(l); getLock(r);                                                                                     // Lock the nodes to be merged as they are off the already locked path
-            //mergeLeftIntoRightSibling(Parent, L, R, l, r, true);                                                        // Merge
-            Merge.set(L, R, l, r);
            }
          };
        }
@@ -2990,7 +3017,7 @@ Leaf   at:  12 size:   2, count:   2
 
   static void test_rootFanOut3 (boolean Ex)
    {sayCurrentTestName();
-    //if (true) return;                                                                                                   // Not sure what this test proves
+    //if (true) return;                                                                                                 // Not sure what this test proves
     final int  N = 256;
     final Tree t = new Tree(new Build().maxLeafSize(8).maxBranchSize(9).rootFanLevels(2).branchFanOut(3).leafFanOut(2).numberOfNodes(N).immediate(Ex))
      {protected void treeCode()
@@ -3192,9 +3219,8 @@ Leaf   at:  12 size:   2, count:   2
 
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
-    //test_csDelete();
+    test_csDelete();
     //test_csFind();
-    test_deleteAscending();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
