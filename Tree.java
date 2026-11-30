@@ -162,6 +162,7 @@ class Tree extends Program                                                      
 
     freeChain  = new BitSet(build.freeChain.memory(refFreeChain).parent(this));                                         // Memory for free chain
                                                                                                                         // Copy memory references to target servers if operating in client server mode. Otherwise "integer unset" errors occur because the corresponding variables on the remote server have not been set
+// Con the following be removed
     new RemoteExecution(new Int(freeChainArea()), computables(refFreeChain.offset, refFreeChain.offsetBits, freeChain.memoryCount.offset, freeChain.bitSizeInt)) {void body() {}};
     new RemoteExecution(new Int(    countArea()), computables(refCount.offset))                                                                                  {void body() {}};
     new RemoteExecution(new Int(   heightArea()), computables(refHeight.offset))                                                                                 {void body() {}};
@@ -751,7 +752,7 @@ class Tree extends Program                                                      
              {leaf.set(p);                                                                                              // Show the key and matching leaf, free the read lock after the key and data have been read from the leaf
              }
             void Else()                                                                                                 // On a branch
-             {final Branch.StepDown d = branch(p).new StepDown(key);                                                    // Step down details
+             {final Branch.StepDown d = branch(p).new StepDown(key, true);                                                    // Step down details
               freeLock(p);
               p.set(d.node);                                                                                            // Step down to next level
               Continue.set();                                                                                           // Continue search
@@ -792,7 +793,7 @@ class Tree extends Program                                                      
        {new If (isBranch(p))                                                                                            // On a branch
          {void Then()
            {final Branch          b = branch(p);                                                                        // Current branch
-            final Branch.StepDown d = b.new StepDown(Key);                                                              // Step down on key
+            final Branch.StepDown d = b.new StepDown(Key, true);                                                              // Step down on key
             new If (d.eqKey)                                                                                            // Found the matching key
              {void Then()
                {final MaximumKey  m = new MaximumKey(d.node);                                                           // Maximum key in sub tree becomes the new key for this slot
@@ -876,7 +877,7 @@ class Tree extends Program                                                      
               leaf.set(p);                                                                                              // End the path on a leaf
              }
             void Else()                                                                                                 // On a branch
-             {final Branch.StepDown d = branch(p).new StepDown(key);                                                    // Step down
+             {final Branch.StepDown d = branch(p).new StepDown(key, true);                                                    // Step down
               new If (d.eqKey) {void Then() {eqKey.set();}};                                                            // Stepped through a key equal to the search key
               putPath(step, p);                                                                                         // Record index of node along path
               step.inc();                                                                                               // Next step along the path
@@ -935,7 +936,7 @@ class Tree extends Program                                                      
            {void body(Int Index)
              {final Branch r = branch(getPath(Index.Dec()));                                                            // Parent branch whose child should be split
               final Branch c = branch(getPath(Index)      );                                                            // Child branch that should be split
-              final Branch.StepDown d = r.new StepDown(key);                                                            // Step down
+              final Branch.StepDown d = r.new StepDown(key, true);                                                            // Step down
               final Branch l = branch();                                                                                // Create a new branch to split into
               final Int   sk = c.splitLeft(l);                                                                          // Splitting key
 
@@ -994,7 +995,7 @@ class Tree extends Program                                                      
        {void body(Int Index, Bit Continue)
          {final Int             i = step.Sub(Index).add(start).dec();                                                   // Index of parent branch that contains the split siblings
           final Branch          p = branch(getPath(i));                                                                 // Parent branch containing split children
-          final Branch.StepDown d = p.new StepDown(key);                                                                // Locate key slot
+          final Branch.StepDown d = p.new StepDown(key, true);                                                                // Locate key slot
           new ForCount(new Int(4))                                                                                      // Try each merge possibility in turn
            {void body(Int Index)
              {new If (Index.eq(0)) {void Then() {mergeLeftLeft(  p, d.slot, m);}};
@@ -1170,7 +1171,7 @@ class Tree extends Program                                                      
     final Leaf   l = leaf();                                                                                            // New leaf
     final Int   sk = r.splitLeft(l);                                                                                    // Split the full leaf into the new leaf
 
-    final Branch.StepDown d = P.new StepDown(Key);                                                                      // Step down from parent of last full branch in path
+    final Branch.StepDown d = P.new StepDown(Key, true);                                                                // Step down from parent of last full branch in path
 
     final Bint s = new Bint();                                                                                          // Record the slot through which we are stepping from the parent of the last full branch in the path
     new If (d.slot) {void Then() {s.copy(d.slot);}};                                                                    // If the leaf was reached by stepping through top then insert the new left leaf high
@@ -1188,7 +1189,7 @@ class Tree extends Program                                                      
 
   public Bint delete (Int Key)                                                                                          // Delete a key from the tree and return the associated data if the key was present in the tree
    {subStart("Tree.delete");
-    final Bint data = new Bint();                                                                                       // Data associated with key if the key is present in the tree
+    final Bint data = new Bint("data");                                                                                 // Data associated with key if the key is present in the tree
     getLock(root());                                                                                                    // Lock the root
 new I() {void a() {say("AAAA1111", Key);} boolean trace() {return false;}};
     new If (isRootLeaf())
@@ -1376,9 +1377,10 @@ new I() {void a() {say("AAAA5555", f.data);} boolean trace() {return false;}};
 
   private void mergeLeftLeft (Branch Parent, Bint Pos, Merge Merge)                                                     // Merge into the left hand sibling of the specified sibling from the left hand sibling of the left hand sibling of the specified sibling if this is possible. The specified position is the slot number of the key relative to which to merge. If the specified position is invalid top is assumed.  Ensure that both nodes in the merge are locked
    {subStart("mergeLeftLeft");
-    new RemoteExecution(new Int(Parent.at.i()), computables(), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
+new I() {void a() {say("XXXXX", Pos.i());} boolean trace() {return false;}};
+    new RemoteExecution(new Int(Parent.at.i()), computables(Pos), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
      {void body()
-       {final Bint R = new Bint();                                                                                          // Right child of merge
+       {final Bint R = new Bint();                                                                                      // Right child of merge
         Merge.clear();
         new If (Pos)                                                                                                    // Merging relative to top
          {void Then() {R.copy(Parent.prevSlot(Pos.i()));}                                                               // Merge entirely within body of parent
@@ -3276,12 +3278,11 @@ Leaf   at:  12 size:   2, count:   2
     final String f = "/tmp/memory/test_csDelete_via";
     final Tree T = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(saveFile))
      {protected void treeCode()
-       {find(new Int(0)).valid().ok(false);
-
-//      new ForCount(One, new Int(N+1))
-        new ForCount(One, new Int(2))
+       {new ForCount(One, new Int(3))
          {void body(Int Index)
-           {delete(Index).i().ok(Index.Mul(11));
+           {final Bint d = delete(new Int(Index));
+            d.i().ok(Index.Mul(11));
+
             dumpMainMemory(f);
            }
          };
@@ -3293,7 +3294,7 @@ Leaf   at:  12 size:   2, count:   2
 
     new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).memoryFile(f))
      {protected void treeCode()
-       {say("AAAA", printTree());
+       {say("TTTT", printTree());
        }
      };
    }
