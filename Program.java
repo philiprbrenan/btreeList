@@ -3118,7 +3118,8 @@ endmodule
     final Stack<Computable> outParameters = new Stack<>();                                                              // Output data fields
 
     RemoteExecution(Int Area, Computable[]In, Computable...Out)                                                         // Execute the code in method "body" on the specified "area" of memory after copying the variables named in "in" from the local variables to the target server. When the computation is complete copy the resulting "out" variables back into the local variables.
-     {if (inRemoteExecution != null) stop("Already in remote execution started at:", inRemoteExecution,"\n====\n");
+     {if (inRemoteExecution != null) stopIn("Already in remote execution started at:", inRemoteExecution,
+       "\nRemote execution started again at:\n");
       inRemoteExecution = traceBack();
       Collections.addAll(inParameters,  In);
       Collections.addAll(outParameters, Out);
