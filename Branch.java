@@ -2,6 +2,8 @@
 // Branch of a btree implemented using distributed sparse slots.
 // Philip R Brenan at appaapps dot com, Appa Apps Ltd Inc., 2026
 //----------------------------------------------------------------------------------------------------------------------
+// StepDown - make a branch inside the remote  execution block to avoid the long remote parameter list
+// Replace "at" as a "Bint" with "Int"
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
@@ -242,16 +244,33 @@ class Branch extends Program implements Program.Locatable                       
       getLock(node);                                                                                                // Lock the node we have stepped to unless we know that it is already locked
      }
 
-    void delete() {slots.delete(slot.i());}                                                                             // Delete the slot associated with the key
+    void delete()
+     {new I() {void a() {say("BBBB1111", remoteExecutionArea(), remoteExecutionMode());} boolean trace() {return false;}};
+      new I() {void a() {say("BBBB2222", slot.i());} boolean trace() {return false;}};
+      slots.delete(slot.i());
+      new I() {void a() {say("BBBB3333");} boolean trace() {return false;}};
+     }                                                                             // Delete the slot associated with the key
    } // StepDown
 
   void stepDownAndDeleteRemote(Int Key)                                                                                          // Delete the slot containing the specified key assuming it is present
    {final StepDown d = new StepDown(Key, true);
     new RemoteExecution(new Int(at.i()), computables(Key, at,
-      slots.usedSlotsToKeys.memoryCount.offset
-     ))
+        refSlots.offset,                   refSlots.offsetBits,
+        refData.offset,                    refData.offsetBits,
+        refTop.offset,                     refTop.offsetBits,
+        refLevel.offset,                   refLevel.offsetBits,
+        slots.refSlotsToKeys.offset,       slots.refSlotsToKeys.offsetBits,
+        slots.refKeysToSlots.offset,       slots.refKeysToSlots.offsetBits,
+        slots.refUsedSlotsToKeys.offset,   slots.refUsedSlotsToKeys.offsetBits,
+        slots.refUsedKeys.offset,          slots.refUsedKeys.offsetBits,
+        slots.refKeys.offset,              slots.refKeys.offsetBits,
+        slots.usedKeys.memoryRef.offset,   slots.usedKeys.memoryRef.offsetBits,
+        slots.usedKeys.memoryCount.offset, slots.usedKeys.memoryCount.offsetBits,
+        usedSlotsToKeys.memoryRef.offset,  usedSlotsToKeys.memoryRef.offsetBits,
+        Zero))
      {void body()
-       {d.delete();
+       {
+         d.delete();
        }
      };
    }
