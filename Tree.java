@@ -257,13 +257,13 @@ class Tree extends Program                                                      
     int value ()             {return value;}
    }
 
-  Int         root () {return Zero;}                                                                                    // The root is always at node zero
-  private Bit   isRootLeaf () {return checkType(root(), BranchOrLeaf.leaf  );}                                          // Whether the root is a leaf
+  Int                root () {return Zero;}                                                                             // The root is always at node zero
+  private Bit  isRootLeaf () {return checkType(root(), BranchOrLeaf.leaf  );}                                           // Whether the root is a leaf
 
-  private Bit checkType (Int Node, BranchOrLeaf Type)                                                                   // Check the type of a node
+  private Bit   checkType (Int Node, BranchOrLeaf Type)                                                                 // Check the type of a node remotely
    {final Int a = nodeAddress(Node);                                                                                    // Area of memory containing node
-
     final Int t = new Int("t");
+
     new RemoteExecution(Node, computables(Node), t)                                                                     // Get type of memory area
      {void body()
        {getLock(Node);
@@ -274,6 +274,16 @@ class Tree extends Program                                                      
 
     final Bit r = new Bit(t.eq(Type.value()));
     return r;
+   }
+
+  private Bit   checkTypeLocal (Int Node, BranchOrLeaf Type)                                                            // Check the type of a node locally
+   {final Int a = nodeAddress(Node);                                                                                    // Area of memory containing node
+
+    getLock(Node);
+    final Int t = mainMemory.getInt(nodeAddress(Node));                                                                // The type of the memory (Leaf or Branch) is held in the first integer of the memory
+    freeLock(Node);
+
+    return t.eq(Type.value());
    }
 
   private void setType (Int Node, BranchOrLeaf Type)                                                                    // Set the type of a node
@@ -790,23 +800,27 @@ class Tree extends Program                                                      
 
     new For(mnl())                                                                                                      // Step down from branch to branch
      {void body(Int Index, Bit Continue)
-       {new If (isBranch(p))                                                                                            // On a branch
-         {void Then()
-           {final Branch          b = branch(p);                                                                        // Current branch
-            final Branch.StepDown d = b.new StepDown(Key, true);                                                              // Step down on key
-            new If (d.eqKey)                                                                                            // Found the matching key
+       {new RemoteExecution(new Int(p), computables(p, Key))
+         {void body()
+           {new If (checkTypeLocal(p, BranchOrLeaf.branch))                                                             // On a branch
              {void Then()
-               {final MaximumKey  m = new MaximumKey(d.node);                                                           // Maximum key in sub tree becomes the new key for this slot
+               {final Branch          b = branch(p);                                                                    // Current branch
+                final Branch.StepDown d = b.new StepDown(Key, true);                                                    // Step down on key
+                new If (d.eqKey)                                                                                        // Found the matching key
+                 {void Then()
+                   {final MaximumKey  m = new MaximumKey(d.node);                                                       // Maximum key in sub tree becomes the new key for this slot
 
-                new If (m.maxKey)                                                                                       // Maximum was found
-                 {void Then() {b.setSlotAndKey(d.slot.i(),           b.keyIndex(d.slot.i()), m.maxKey.i());}            // Replace the existing key with the maximum of its sub tree in order to maintain the variant that the branch key is equal to the largest key in its sub tree
-                  void Else() {new If (d.slot) {void Then() {b.deleteSlotAndKey(d.slot.i());}};}                        // There is no maximum key in the sub tree so the tree must be empty so we can delete it
+                    new If (m.maxKey)                                                                                   // Maximum was found
+                     {void Then() {b.setSlotAndKey(d.slot.i(),           b.keyIndex(d.slot.i()), m.maxKey.i());}        // Replace the existing key with the maximum of its sub tree in order to maintain the variant that the branch key is equal to the largest key in its sub tree
+                      void Else() {new If (d.slot) {void Then() {b.deleteSlotAndKey(d.slot.i());}};}                    // There is no maximum key in the sub tree so the tree must be empty so we can delete it
+                     };
+                   };
+                  void Else() {getLock(d.node); freeLock(p); p.set(d.node); Continue.set();}                            // Step down to the next branch
                  };
-               };
-              void Else() {getLock(d.node); freeLock(p); p.set(d.node); Continue.set();}                                // Step down to the next branch
+               }
+              void Else() {freeLock(p);}                                                                                // Stepped down to a leaf so release the read lock on the parent branch because a branch containing the key was not found
              };
            }
-          void Else() {freeLock(p);}                                                                                    // Stepped down to a leaf so release the read lock on the parent branch because a branch containing the key was not found
          };
        }
      };
@@ -1219,7 +1233,7 @@ new I() {void a() {say("AAAA4444", f.data);} boolean trace() {return false;}};
             p.mergeUp();                                                                                                // Merge leaf and nodes above
             countDec();                                                                                                 // Count deleted key
 new I() {void a() {say("AAAA5555", f.data);} boolean trace() {return false;}};
-            new If (p.eqKey) {void Then() {FindBranchAndUpdateKey(Key);}};                                              // If the key being deleted was present in a branch we should find it and replace it with the new maximum key under the key being deleted to maintain the invariant that the key in the branch is equal to the maximum key in the tree below
+if (false)  new If (p.eqKey) {void Then() {FindBranchAndUpdateKey(Key);}};                                              // If the key being deleted was present in a branch we should find it and replace it with the new maximum key under the key being deleted to maintain the invariant that the key in the branch is equal to the maximum key in the tree below
            }
          };
        }
@@ -3293,6 +3307,7 @@ Leaf   at:  12 size:   2, count:   2
      };
 
     new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).memoryFile(f))
+//    new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).memoryFile("/tmp/memory/delete1207"))
      {protected void treeCode()
        {say("TTTT", printTree());
        }
