@@ -195,7 +195,7 @@ class Branch extends Program implements Program.Locatable                       
       return ""+s;
      }
 
-    StepDown (Int Key)                                                                                                  // Return a reference to the next branch down whose sub tree might contain the specified key
+    StepDown (Int Key, boolean Remote)                                                                                  // Return a reference to the next branch down whose sub tree might contain the specified key
      {key.set(Key);                                                                                                     // Record the search key
       new RemoteExecution(at.i(), computables(Key, at,
         refSlots.offset,                   refSlots.offsetBits,
@@ -211,39 +211,42 @@ class Branch extends Program implements Program.Locatable                       
         slots.usedKeys.memoryCount.offset, slots.usedKeys.memoryCount.offsetBits,
         Zero), node, slot, eqKey
         )
-       {void body()
-         {lockBranch();                                                                                                 // Lock the branch
-          final Slots.Find f = slots.new Find(Key);                                                                     // Find result
-          eqKey.set(f.equal);                                                                                           // Did we find the key exactly
-          new If (f.empty)                                                                                              // Found the index of a key that is greater than or equal to the search key
-           {void Then()                                                                                                 // Step through top because the body of the branch is empty
-             {node.set(top());
+       {void body() {stepDown(Key);}                                                                                    // Lock the branch
+       };
+     }
+
+    void stepDown (Int Key)                                                                                                  // Return a reference to the next branch down whose sub tree might contain the specified key
+     {lockBranch();                                                                                                 // Lock the branch
+      final Slots.Find f = slots.new Find(Key);                                                                     // Find result
+      eqKey.set(f.equal);                                                                                           // Did we find the key exactly
+      new If (f.empty)                                                                                              // Found the index of a key that is greater than or equal to the search key
+       {void Then()                                                                                                 // Step through top because the body of the branch is empty
+         {node.set(top());
+         }
+        void Else()
+         {new If (f.equal.or(f.lower))                                                                              // Found the index of a key that is greater than or equal to the search key. Lower refers to the relative position of the search key versus the found key
+           {void Then()
+             {slot.set(f.slot.i());                                                                                 // Step through slot
+              node.set(data(slots.getSlotToKeyIndex(f.slot.i())));                                                  // Next node
              }
-            void Else()
-             {new If (f.equal.or(f.lower))                                                                              // Found the index of a key that is greater than or equal to the search key. Lower refers to the relative position of the search key versus the found key
-               {void Then()
-                 {slot.set(f.slot.i());                                                                                 // Step through slot
-                  node.set(data(slots.getSlotToKeyIndex(f.slot.i())));                                                  // Next node
-                 }
-                void Else()                                                                                             // Found the index of a key that was less than the search key, so the next index up, if it exists must be the one we want
-                 {final Bint n = slots.nextSlot(f.slot.i());                                                            // Next slot
-                  new If (n)                                                                                            // Next slot is valid
-                   {void Then() {node.set(data(slots.getSlotToKeyIndex(n.i()))); slot.set(n.i());}                      // Node at next level down
-                    void Else() {node.set(top());}                                                                      // No next key so step down through top
-                   };
-                 }
+            void Else()                                                                                             // Found the index of a key that was less than the search key, so the next index up, if it exists must be the one we want
+             {final Bint n = slots.nextSlot(f.slot.i());                                                            // Next slot
+              new If (n)                                                                                            // Next slot is valid
+               {void Then() {node.set(data(slots.getSlotToKeyIndex(n.i()))); slot.set(n.i());}                      // Node at next level down
+                void Else() {node.set(top());}                                                                      // No next key so step down through top
                };
              }
            };
-          getLock(node);                                                                                                // Lock the node we have stepped to unless we know that it is already locked
          }
        };
+      getLock(node);                                                                                                // Lock the node we have stepped to unless we know that it is already locked
      }
+
     void delete() {slots.delete(slot.i());}                                                                             // Delete the slot associated with the key
    } // StepDown
 
   void stepDownAndDeleteRemote(Int Key)                                                                                          // Delete the slot containing the specified key assuming it is present
-   {final StepDown d = new StepDown(Key);
+   {final StepDown d = new StepDown(Key, true);
     new RemoteExecution(new Int(at.i()), computables(Key, at,
       slots.usedSlotsToKeys.memoryCount.offset
      ))
@@ -970,10 +973,10 @@ Branch         size:   7, count:   7, top:  88, level:   0
         insert(new Int(30), new Int(3));
         top   (             new Int(4));
         at.set(Zero);
-        final Branch.StepDown s1 = new StepDown(new Int(02)); s1.node.ok(1); s1.slot.ok(1);
-        final Branch.StepDown s2 = new StepDown(new Int(12)); s2.node.ok(2); s2.slot.ok(4);
-        final Branch.StepDown s3 = new StepDown(new Int(22)); s3.node.ok(3); s3.slot.ok(5);
-        final Branch.StepDown s4 = new StepDown(new Int(32)); s4.node.ok(4); s4.slot.notValid().ok(true);
+        final Branch.StepDown s1 = new StepDown(new Int(02), true); s1.node.ok(1); s1.slot.ok(1);
+        final Branch.StepDown s2 = new StepDown(new Int(12), true); s2.node.ok(2); s2.slot.ok(4);
+        final Branch.StepDown s3 = new StepDown(new Int(22), true); s3.node.ok(3); s3.slot.ok(5);
+        final Branch.StepDown s4 = new StepDown(new Int(32), true); s4.node.ok(4); s4.slot.notValid().ok(true);
         maxSteps(999_999);
         execute();
        }
