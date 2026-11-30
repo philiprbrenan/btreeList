@@ -32,7 +32,7 @@ public class Program extends Test                                               
   final static boolean       suppressExecutionStatistics = true;                                                        // Print wasted read and write operations and other execution statistics
   final static boolean             suppressImmediateOnly = true;                                                        // Only run the immediate mode version to establish test results if false otherwise run immediate and delayed modes if true
   final static int                        verilogTimeOut = 4000;                                                        // Time out a Icarus Verilog run after this many seconds if running locally
-  final int                     instructionTraceLocation = 213761;                                                      // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
+  final int                     instructionTraceLocation = 207230;                                                      // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
   final int                deltaInstructionTraceLocation = 2000;                                                        // Definition of near for instructions
 
   final static FileNames                   verilogFolder = new FileNames().verilog();                                   // Verilog folder contains temporary files which hold the generated Verilog and related files
@@ -1215,7 +1215,7 @@ public class Program extends Test                                               
       if (immediate() && !Value.v) stop("Invalid expected Int has been supplied for testing");
       new I()
        {void    a    ()
-         {if (!got.v) stopIn("Invalid Int id:", got, "being tested. Defined at:", got.traceBack, "\n=====\n");
+         {if (!got.v) stopIn("Invalid int id:", got.id, "name:", got.name, "being tested. Defined at:", got.traceBack);
           Test.ok(got.i(), Value.i());
          }
         String v() {return "/* Int ok(Int) */";}
@@ -3176,7 +3176,7 @@ endmodule
        {switch (c)
          {case Bit  B -> {X.putInt(B.b() ? 1 : 0);}
           case Int  I -> {X.putInt(I.i());}
-          case Bint C -> {X.putInt(C.b.v ? 1 : 0); if (C.b.v) X.putInt(C.ii());}                                        // Send the associated integer only if it is valid
+          case Bint C -> {X.putInt(C.b.i ? 1 : 0); if (C.b.i) X.putInt(C.ii());}                                            // Send the associated integer only if it is valid
           default     ->  stop("Unknown computable type:"+c);
          }
        }
