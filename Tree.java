@@ -7,6 +7,9 @@
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
+import java.io.*;
+import java.nio.*;
+import java.nio.file.*;
 
 class Tree extends Program                                                                                              // A tree that translates keys into values to be implemented as an application specific integrated circuit
  {final int           maxLeafSize;                                                                                      // The maximum number of entries in a leaf of the tree
@@ -485,6 +488,85 @@ class Tree extends Program                                                      
      };
     subFinish();
     return s;
+   }
+
+  void dumpMainMemory(String File)                                                                                      // Write main memory memory into a file
+   {final int[]m = mainMemory.units;
+    final int  N = m.length;
+
+    class Out
+     {final DataOutputStream out;
+
+      Out() throws IOException
+       {final java.nio.file.Path p = java.nio.file.Path.of(File);
+        final OpenOption []      o = {StandardOpenOption.CREATE, StandardOpenOption.APPEND};
+        out = new DataOutputStream(Files.newOutputStream(p, o));
+       }
+
+      void put(int Area, Int Index, String Title)
+       {new RemoteExecution(new Int(Area), computables())
+         {void body()
+           {new I()
+             {void a()
+               {try (DataOutputStream out = new Out().out)
+                 {out.writeInt(m[Index.i()]);
+                 }
+                catch(Exception E) {stop("Unable to write", Title, "count to file:", File,  E, traceBack(E));}
+               }
+              boolean trace() {return false;}
+             };
+           }
+         };
+       }
+     }
+
+    if (clientServerMode)                                                                                             // In client server mode we have to go to each server in turn to write the memory it controls
+     {new I()
+       {void a()
+         {makePath(fpx(File));
+          deleteFile(File);
+          try (DataOutputStream out = new Out().out)
+           {out.writeInt(N);                                                                                            // File length
+           }
+          catch(Exception E) {stop("Unable to write memory length to file:", File,  E, traceBack(E));}
+         }
+        boolean trace() {return false;}
+       };
+
+      for(int i = 0; i < numberOfNodes; ++i)                                                                        // Nodes
+       {final int I = i;
+        new RemoteExecution(new Int(i), computables())
+         {void body()
+           {new I()
+             {void a()
+               {try (DataOutputStream out = new Out().out)
+                 {for(int j = 0; j < nodeSize; ++j) out.writeInt(m[I*nodeSize+j]);
+                 }
+                catch(Exception E) {stop("Unable to write memory from area:", I, "to file:", File,  E, traceBack(E));}
+               }
+              boolean trace() {return false;}
+             };
+           }
+         };
+       }
+
+      new RemoteExecution(new Int(freeChainArea()), computables())
+       {void body()
+         {new I()
+           {void a()
+             {try (DataOutputStream out = new Out().out)
+               {for(int i = 0; i < build.unitsNeededForFree; ++i) out.writeInt(m[refFreeChain.offset.i()+i]);
+               }
+              catch(Exception E) {stop("Unable to write free chain to file:", File,  E, traceBack(E));}
+             }
+            boolean trace() {return false;}
+           };
+         }
+       };
+
+      try {new Out().put( countArea(), refCount.offset , "count");  } catch (Exception e) {stop();}
+      try {new Out().put(heightArea(), refHeight.offset, "height"); } catch (Exception e) {stop();}
+     }
    }
 
 //D1 Private Methods                                                                                                    // Private methods supporting Find, insert and delete
@@ -966,7 +1048,10 @@ class Tree extends Program                                                      
    {final Branch R = branch(root());                                                                                    // Its a branch because this method gets called after splitting a leaf to make room for a new key,data pair to be inserted
 
     final Bint T = new Bint("Top");
-    new RemoteExecution(new Int(root()), computables(R.slots.usedKeys.memoryRef.offset, R.slots.usedKeys.memoryRef.offsetBits), T)
+    new RemoteExecution(new Int(root()), computables(
+      R.slots.usedKeys.memoryRef.offset, R.slots.usedKeys.memoryRef.offsetBits,
+      R.refTop.offset
+      ), T)
      {void body()
        {new If (R.empty())                                                                                              // Body of root branch is empty
          {void Then()
@@ -1105,15 +1190,18 @@ class Tree extends Program                                                      
    {subStart("Tree.delete");
     final Bint data = new Bint();                                                                                       // Data associated with key if the key is present in the tree
     getLock(root());                                                                                                    // Lock the root
+new I() {void a() {say("AAAA1111", Key);} boolean trace() {return false;}};
     new If (isRootLeaf())
      {void Then()                                                                                                       // The root is a leaf
        {final Leaf             R = leaf(root());                                                                        // Load root
         final Leaf.FindLeafKey f = R.new FindLeafKey(Key);                                                              // Search for key in root
+new I() {void a() {say("AAAA2222", f.data);} boolean trace() {return false;}};
         new If (f.slot)                                                                                                 // Found the slot containing the data
          {void Then()                                                                                                   // Key exists in leaf
            {data.set(f.data);                                                                                           // Data associated with key
             f.deleteKey();                                                                                              // Remove key from root leaf comprising tree
             countDec();                                                                                                 // Count deleted key
+new I() {void a() {say("AAAA3333", f.data);} boolean trace() {return false;}};
            }
          };
         R.unlockLeaf();                                                                                                 // Unlock root
@@ -1122,12 +1210,14 @@ class Tree extends Program                                                      
        {final Path             p = new Path(Key);                                                                       // Path to leaf that should contain key
         final Leaf             l = leaf(p.leaf);                                                                        // Containing leaf
         final Leaf.FindLeafKey f = l.new FindLeafKey(Key);                                                              // Search for key in root
+new I() {void a() {say("AAAA4444", f.data);} boolean trace() {return false;}};
         new If (f.slot)                                                                                                 // Found the slot containing the key
          {void Then()                                                                                                   // Key exists in leaf
            {data.set(f.data);                                                                                           // Data associated with key
             f.deleteKey();                                                                                              // Remove key from leaf in tree tree
             p.mergeUp();                                                                                                // Merge leaf and nodes above
             countDec();                                                                                                 // Count deleted key
+new I() {void a() {say("AAAA5555", f.data);} boolean trace() {return false;}};
             new If (p.eqKey) {void Then() {FindBranchAndUpdateKey(Key);}};                                              // If the key being deleted was present in a branch we should find it and replace it with the new maximum key under the key being deleted to maintain the invariant that the key in the branch is equal to the maximum key in the tree below
            }
          };
@@ -3178,22 +3268,32 @@ Leaf   at:  12 size:   2, count:   2
            };
           maxSteps(9_999_999);
           execute();
-          mainMemory.dumpMemory(saveFile);
+          dumpMainMemory(saveFile);
          }
        };
      }
 
+    final String f = "/tmp/memory/test_csDelete_via";
     final Tree T = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(saveFile))
      {protected void treeCode()
        {find(new Int(0)).valid().ok(false);
-        new ForCount(One, new Int(N+1))
+
+//      new ForCount(One, new Int(N+1))
+        new ForCount(One, new Int(2))
          {void body(Int Index)
            {delete(Index).i().ok(Index.Mul(11));
+            dumpMainMemory(f);
            }
          };
         maxSteps(9_999_999);
         execute();
         //say("AAAA", printTree());
+       }
+     };
+
+    new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).memoryFile(f))
+     {protected void treeCode()
+       {say("AAAA", printTree());
        }
      };
    }
