@@ -32,7 +32,7 @@ public class Program extends Test                                               
   final static boolean       suppressExecutionStatistics = true;                                                        // Print wasted read and write operations and other execution statistics
   final static boolean             suppressImmediateOnly = true;                                                        // Only run the immediate mode version to establish test results if false otherwise run immediate and delayed modes if true
   final static int                        verilogTimeOut = 4000;                                                        // Time out a Icarus Verilog run after this many seconds if running locally
-  final int                     instructionTraceLocation = 23800;                                                       // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
+  final int                     instructionTraceLocation = 213761;                                                      // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
   final int                deltaInstructionTraceLocation = 2000;                                                        // Definition of near for instructions
 
   final static FileNames                   verilogFolder = new FileNames().verilog();                                   // Verilog folder contains temporary files which hold the generated Verilog and related files
@@ -90,6 +90,7 @@ public class Program extends Test                                               
   boolean                                      immediate = false;                                                       // Execute immediately if true else generate machine code and execute later
   boolean                        initializedForExecution = false;                                                       // Whether the program has been initialized for execution or not
   boolean                              generatingVerilog = false;                                                       // Whether or not we are generating Verilog at the moment
+  String                               inRemoteExecution = null;                                                        // Code location of remote execution block currently being executed
   final RemoteExecution.Modes        remoteExecutionMode;                                                               // Normally run in local mode, but client and server modes are also possible
   final Integer                      remoteExecutionArea;                                                               // The area of memory controlled by this program if it is running in server mode
   final boolean                               checkLocks;                                                               // Check that memory has been locked before accessing it.  IMplied by client server mode.
@@ -1214,7 +1215,7 @@ public class Program extends Test                                               
       if (immediate() && !Value.v) stop("Invalid expected Int has been supplied for testing");
       new I()
        {void    a    ()
-         {if (!got.v) stop("Invalid Int being tested at:", executing().instructionLocation());
+         {if (!got.v) stopIn("Invalid Int id:", got, "being tested. Defined at:", got.traceBack, "\n=====\n");
           Test.ok(got.i(), Value.i());
          }
         String v() {return "/* Int ok(Int) */";}
@@ -1532,8 +1533,8 @@ public class Program extends Test                                               
       final Int offsetBits = new Int("memory offset bits");                                                             // Offset of this reference in memory in bits
       final Memory       m = Memory.this;
 
-      Ref (int Offset) {offset.set(Offset).constant(); offsetBits.set(offset.Mul(new Int(Integer.SIZE))).constant(); if (offsetBits.id == 1281) new I() {void a() {say("AAAA1111", Offset, offset, offsetBits, remoteExecutionMode(), remoteExecutionArea());} boolean trace() {return false;}};}            // Offset this ref
-      Ref (Int Offset) {offset.set(Offset).constant(); offsetBits.set(offset.Mul(new Int(Integer.SIZE))).constant(); if (offsetBits.id == 1281) new I() {void a() {err("AAAA2222", Offset, offset, offsetBits, remoteExecutionMode(), remoteExecutionArea());} boolean trace() {return false;}};;}            // Offset this ref
+      Ref (int Offset) {offset.set(Offset).constant(); offsetBits.set(offset.Mul(Integer.SIZE)).constant();}            // Offset this ref
+      Ref (Int Offset) {offset.set(Offset).constant(); offsetBits.set(offset.Mul(Integer.SIZE)).constant();}            // Offset this ref
 
       Ref       copy (Ref Source, int Width){m.copy(Source.m, Source.offset, offset, Width); return this;}              // Copy the specified memory possibly from this or another memory
       Ref      clear (int Width)            {m.clear(offset, Width);                         return this;}              // Clear memory by setting its bytes to zero
@@ -2127,7 +2128,7 @@ endmodule
      }
 
     initializedForExecution = true;                                                                                     // The program is now ready for execution
-
+say("AAAA Execution Starts");
     new Execute(new Execute.Build());                                                                                   // Execute instructions
 
     if (steps >= maxSteps && pc >= 0 && pc < codeSize()) stop("Out of steps after step:", steps);                       // Show ran out of steps
@@ -3117,7 +3118,9 @@ endmodule
     final Stack<Computable> outParameters = new Stack<>();                                                              // Output data fields
 
     RemoteExecution(Int Area, Computable[]In, Computable...Out)                                                         // Execute the code in method "body" on the specified "area" of memory after copying the variables named in "in" from the local variables to the target server. When the computation is complete copy the resulting "out" variables back into the local variables.
-     {Collections.addAll(inParameters,  In);
+     {if (inRemoteExecution != null) stop("Already in remote execution started at:", inRemoteExecution,"\n====\n");
+      inRemoteExecution = traceBack();
+      Collections.addAll(inParameters,  In);
       Collections.addAll(outParameters, Out);
 
       new IfClient()                                                                                                    // Code marked for remote execution is not executed on the client but on the server. The instruction sequence must be identical on both client and server
@@ -3160,6 +3163,7 @@ endmodule
           finish = code.size();                                                                                         // Location of finish instruction
          }
        };
+      inRemoteExecution = null;
      }
     abstract void body ();                                                                                              // Instructions to be executed
 
