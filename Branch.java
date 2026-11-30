@@ -213,14 +213,15 @@ class Branch extends Program implements Program.Locatable                       
         )
        {void body()
          {//lockBranch();                                                                                               // Lock the branch
-//say("AAAA1111", refSlots.offset.id,                   refSlots.offsetBits.id);
-//say("AAAA1112", refData.offset.id,                    refData.offsetBits.id);
-//say("AAAA1113", refTop.offset.id,                     refTop.offsetBits.id);
-//say("AAAA1114", refLevel.offset.id,                   refLevel.offsetBits.id);
-//say("AAAA1115", slots.refSlotsToKeys.offset.id,       slots.refSlotsToKeys.offsetBits.id);
-//say("AAAA1116", slots.refKeysToSlots.offset.id,       slots.refKeysToSlots.offsetBits.id);
-//say("AAAA1117", slots.refUsedSlotsToKeys.offset.id,   slots.refUsedSlotsToKeys.offsetBits.id);
-new I() {void a() {say("AAAA1118", slots.refUsedKeys.offsetBits.id, slots.refUsedKeys.offsetBits, remoteExecutionMode(), remoteExecutionArea());} boolean trace() {return false;}};
+//new I() {void a() {say("AAAA1111", refSlots.offset.id,                   refSlots.offsetBits.id);} boolean trace() {return false;}};
+//new I() {void a() {say("AAAA1112", refData.offset.id,                    refData.offsetBits.id);} boolean trace() {return false;}};
+//new I() {void a() {say("AAAA1113", refTop.offset.id,                     refTop.offsetBits.id);} boolean trace() {return false;}};
+//new I() {void a() {say("AAAA1114", refLevel.offset.id,                   refLevel.offsetBits.id);} boolean trace() {return false;}};
+//new I() {void a() {say("AAAA1115", slots.refSlotsToKeys.offset.id,       slots.refSlotsToKeys.offsetBits.id);} boolean trace() {return false;}};
+//new I() {void a() {say("AAAA1116", slots.refKeysToSlots.offset.id,       slots.refKeysToSlots.offsetBits.id);} boolean trace() {return false;}};
+//new I() {void a() {say("AAAA1117", slots.refUsedSlotsToKeys.offset.id,   slots.refUsedSlotsToKeys.offsetBits.id);} boolean trace() {return false;}};
+//new I() {void a() {say("AAAA1118", slots.refUsedKeys.offset.id, slots.refUsedKeys.offset);} boolean trace() {return false;}};
+new I() {void a() {say("AAAA1128", program().steps, slots.refUsedKeys.offsetBits.id, slots.refUsedKeys.offsetBits, remoteExecutionMode(), remoteExecutionArea());} boolean trace() {return false;}};
 //say("AAAA1119", slots.refKeys.offset.id,              slots.refKeys.offsetBits.id);
 //say("AAAA1 10", slots.usedKeys.memoryRef.offset.id,   slots.usedKeys.memoryRef.offsetBits.id);
 //say("AAAA1 11", slots.usedKeys.memoryCount.offset.id, slots.usedKeys.memoryCount.offsetBits.id);
