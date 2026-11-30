@@ -212,19 +212,7 @@ class Branch extends Program implements Program.Locatable                       
         Zero), node, slot, eqKey
         )
        {void body()
-         {//lockBranch();                                                                                               // Lock the branch
-//new I() {void a() {say("AAAA1111", refSlots.offset.id,                   refSlots.offsetBits.id);} boolean trace() {return false;}};
-//new I() {void a() {say("AAAA1112", refData.offset.id,                    refData.offsetBits.id);} boolean trace() {return false;}};
-//new I() {void a() {say("AAAA1113", refTop.offset.id,                     refTop.offsetBits.id);} boolean trace() {return false;}};
-//new I() {void a() {say("AAAA1114", refLevel.offset.id,                   refLevel.offsetBits.id);} boolean trace() {return false;}};
-//new I() {void a() {say("AAAA1115", slots.refSlotsToKeys.offset.id,       slots.refSlotsToKeys.offsetBits.id);} boolean trace() {return false;}};
-//new I() {void a() {say("AAAA1116", slots.refKeysToSlots.offset.id,       slots.refKeysToSlots.offsetBits.id);} boolean trace() {return false;}};
-//new I() {void a() {say("AAAA1117", slots.refUsedSlotsToKeys.offset.id,   slots.refUsedSlotsToKeys.offsetBits.id);} boolean trace() {return false;}};
-//new I() {void a() {say("AAAA1118", slots.refUsedKeys.offset.id, slots.refUsedKeys.offset);} boolean trace() {return false;}};
-new I() {void a() {say("AAAA1128", program().steps, slots.refUsedKeys.offsetBits.id, slots.refUsedKeys.offsetBits, remoteExecutionMode(), remoteExecutionArea());} boolean trace() {return false;}};
-//say("AAAA1119", slots.refKeys.offset.id,              slots.refKeys.offsetBits.id);
-//say("AAAA1 10", slots.usedKeys.memoryRef.offset.id,   slots.usedKeys.memoryRef.offsetBits.id);
-//say("AAAA1 11", slots.usedKeys.memoryCount.offset.id, slots.usedKeys.memoryCount.offsetBits.id);
+         {lockBranch();                                                                                                 // Lock the branch
           final Slots.Find f = slots.new Find(Key);                                                                     // Find result
           eqKey.set(f.equal);                                                                                           // Did we find the key exactly
           new If (f.empty)                                                                                              // Found the index of a key that is greater than or equal to the search key
@@ -255,9 +243,12 @@ new I() {void a() {say("AAAA1128", program().steps, slots.refUsedKeys.offsetBits
    } // StepDown
 
   void stepDownAndDeleteRemote(Int Key)                                                                                          // Delete the slot containing the specified key assuming it is present
-   {new RemoteExecution(new Int(at.i()), computables())
+   {final StepDown d = new StepDown(Key);
+    new RemoteExecution(new Int(at.i()), computables(Key, at,
+      slots.usedSlotsToKeys.memoryCount.offset
+     ))
      {void body()
-       {new StepDown(Key).delete();
+       {d.delete();
        }
      };
    }
