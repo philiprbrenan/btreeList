@@ -2,7 +2,6 @@
 // Leaf of a B-tree implemented using distributed sparse slots.
 // Philip R Brenan at appaapps dot com, Appa Apps Ltd Inc., 2026
 //----------------------------------------------------------------------------------------------------------------------
-// Rename  mainMemoryRef with mainMemoryRef
 // Reduce the amount of data sent in FindLeafKey by creating a leaf description on the remote
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
