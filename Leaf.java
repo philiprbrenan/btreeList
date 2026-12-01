@@ -383,7 +383,7 @@ class Leaf extends Program implements Program.Locatable                         
     final Int i = getLocation();
 
     new If (i.gt(0))
-     {void Then()                                                                                                      // Print the index if it is not the root
+     {void Then()                                                                                                       // Print the index if it is not the root
        {new I() {void a() {s.append(f(" at: %3d", i.i()));} boolean trace() {return false;}};
        }
       void Else()
