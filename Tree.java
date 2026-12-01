@@ -245,7 +245,7 @@ class Tree extends Program                                                      
      {void body()
        {lockFreeChain();
         final Bint A = freeChain.firstOne();                                                                            // First element on free chain
-        A.elseStop("No more leaves or branches available for allocation");                                              // Out of memory check
+        A.elseStop("No more memory available for allocation of leaves or branches ");                                   // Out of memory check
         a.set(A);                                                                                                       // First element on free chain
         freeChain.clear(a);                                                                                             // Remove indexed node from free chain
         unlockFreeChain();                                                                                              // Unlock the free chain
@@ -257,9 +257,13 @@ class Tree extends Program                                                      
 
   private void free (Locatable Free)                                                                                    // Free a leaf or a branch and invalidate its contents
    {final Int a = Free.getLocation();
-    lockFreeChain();
-    freeChain.set(a);
-    unlockFreeChain();
+    new RemoteExecution(new Int(freeChainArea()), computables(a))
+     {void body()
+       {lockFreeChain();
+        freeChain.set(a);
+        unlockFreeChain();
+       }
+     };
    }
 
   private Bit isAllocated (Int Node)                                                                                    // Check whether a node is allocated
@@ -320,13 +324,12 @@ class Tree extends Program                                                      
   private Bit isBranch (Int Node) {return checkType(Node, BranchOrLeaf.branch);}                                        // Whether the indexed node a branch
   private Bit   isLeaf (Int Node) {return checkType(Node, BranchOrLeaf.leaf  );}                                        // Whether the indexed node a leaf
 
+  private Bit isBranchLocal (Int Node) {return checkTypeLocal(Node, BranchOrLeaf.branch);}                              // Whether the indexed node a branch
+  private Bit   isLeafLocal (Int Node) {return checkTypeLocal(Node, BranchOrLeaf.leaf  );}                              // Whether the indexed node a leaf
+
   private Leaf leaf (Int Node) {return leaf(Node, true);}                                                               // Index an existing leaf in memory            confirming that it really is a leaf
   private Leaf leaf (Int Node, boolean Check)                                                                           // Index an existing leaf in memory optionally confirming that it really is a leaf
-   {new RemoteExecution(Node, computables(Node))
-    {void body()
-      {getLock(Node);                                                                                                   // Lock the leaf  - that is mark the specified node as executing the current transaction
-      }
-    };
+   {getLock(Node);                                                                                                   // Lock the leaf  - that is mark the specified node as executing the current transaction
 
     if (immediate() && Check && !isLeaf(Node).b()) stop("Not a leaf:", Node);                                           // Check the location actually holds a leaf
     final Memory.Ref r = mainMemory.new Ref(nodeAddress(Node));                                                         // Address leaf
@@ -829,15 +832,15 @@ class Tree extends Program                                                      
 
     new For(mnl())                                                                                                      // Step down from branch to branch
      {void body(Int Index, Bit Continue)
-     //  {new RemoteExecution(new Int(p), computables(p, Key))
-        // {void body()
+       {new RemoteExecution(new Int(p), computables(p, Key))
+         {void body()
            {new If (checkTypeLocal(p, BranchOrLeaf.branch))                                                             // On a branch
              {void Then()
                {final Branch          b = branch(p);                                                                    // Current branch
                 final Branch.StepDown d = b.new StepDown(Key, true);                                                    // Step down on key
                 new If (d.eqKey)                                                                                        // Found the matching key
                  {void Then()
-                   {final MaximumKey  m = new MaximumKey(d.node);                                                       // Maximum key in sub tree becomes the new key for this slot
+                   {final MaximumKey  m = new MaximumKey(d.node, false);                                                // Maximum key in sub tree becomes the new key for this slot
 
                     new If (m.maxKey)                                                                                   // Maximum was found
                      {void Then() {b.setSlotAndKey(d.slot.i(),           b.keyIndex(d.slot.i()), m.maxKey.i());}        // Replace the existing key with the maximum of its sub tree in order to maintain the variant that the branch key is equal to the largest key in its sub tree
@@ -850,8 +853,8 @@ class Tree extends Program                                                      
               void Else() {freeLock(p);}                                                                                // Stepped down to a leaf so release the read lock on the parent branch because a branch containing the key was not found
              };
            }
-   //      };
-   //    }
+         };
+       }
      };
 
     subFinish();
@@ -861,7 +864,7 @@ class Tree extends Program                                                      
    {final  Int branch = new Int("branch index");                                                                        // Index of the branch containing the key if the key was found
     final Bint maxKey = new Bint("maximum key");                                                                        // Maximum key
 
-    private MaximumKey (Int Branch)                                                                                     // Maximum key under a specified branch
+    private MaximumKey (Int Branch, boolean Remote)                                                                     // Maximum key under a specified branch
      {subStart("Tree.MaximumKey");
       branch.set(Branch);
       final Int p = branch.dup();                                                                                       // Start at branch
@@ -869,7 +872,7 @@ class Tree extends Program                                                      
 
       new For(mnl())                                                                                                    // Step down from branch to branch
        {void body(Int Index, Bit Continue)
-         {new If (isBranch(p))                                                                                          // On a branch
+         {new If (Remote ? isBranch(p) : isBranchLocal(p))                                                              // On a branch
            {void Then()
              {final Int t = branch(p).top();                                                                            // Step through top towards maximum element
               getLock(t); freeLock(p); p.set(t); Continue.set();                                                        // Step down through top to the next branch
@@ -1861,10 +1864,10 @@ Height        :    1
         final FirstEntry F   = new FirstEntry(); freeLock(F.leaf.i()); F.leaf.ok(3);
         final LastEntry  L   = new  LastEntry(); freeLock(L.leaf.i()); L.leaf.ok(2);
 
-        final MaximumKey m_0 = new MaximumKey(new Int( 0));
-        final MaximumKey m21 = new MaximumKey(new Int(21));
-        final MaximumKey m14 = new MaximumKey(new Int(14));
-        final MaximumKey m_9 = new MaximumKey(new Int( 9));
+        final MaximumKey m_0 = new MaximumKey(new Int( 0), false);
+        final MaximumKey m21 = new MaximumKey(new Int(21), false);
+        final MaximumKey m14 = new MaximumKey(new Int(14), false);
+        final MaximumKey m_9 = new MaximumKey(new Int( 9), false);
 
         ok(()->m_0, "Branch:  0,  maximum key: 32\n");
         ok(()->m21, "Branch: 21,  maximum key: 24\n");
