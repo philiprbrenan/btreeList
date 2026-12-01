@@ -13,7 +13,7 @@ class Leaf extends Program implements Program.Locatable                         
  {final int         maxSize;                                                                                            // The maximum number of entries in a leaf of the tree
   final Slots         slots;                                                                                            // Slots used to order keys in leaf
   Memory.Ref  unitMemoryRef = null;                                                                                     // Byte memory reference containing the tree
-  final Bint             at = new Bint();                                                                               // An optional representation of the location of the leaf sufficient to be able to free it
+  final Int              at = new Int();                                                                                // An optional representation of the location of the leaf sufficient to be able to free it
   final Memory.Ref refSlots;                                                                                            // The slot associated with each key being used
   final Memory.Ref refData;                                                                                             // Bitset showing which slots are being mapped to keys
   final Build        build;                                                                                             // Build used to construct this leaf
@@ -74,10 +74,10 @@ class Leaf extends Program implements Program.Locatable                         
 
   protected void leafCode () {}                                                                                         // Override this method to provide code for testing the leaf
 
-  void   lockLeaf () {program().getLock(at.i());}                                                                       // Lock a leaf
-  void unlockLeaf () {program().freeLock(at.i());}                                                                      // Unlock a leaf
+  void   lockLeaf () {program().getLock(at);}                                                                           // Lock a leaf
+  void unlockLeaf () {program().freeLock(at);}                                                                          // Unlock a leaf
 
-  public Bint getLocation () {return at;}                                                                               // The location of this node in memory
+  public Int  getLocation () {return at;}                                                                               // The location of this node in memory
 
   Bit               empty ()                     {return slots.empty();}                                                // Is the leaf empty
   Bit                full ()                     {return slots.full ();}                                                // Is the leaf full
@@ -105,7 +105,7 @@ class Leaf extends Program implements Program.Locatable                         
   Bit emptyRemote ()                                                                                                    // Is a remote leaf empty
    {final Bit e = new Bit("empty leaf");
 
-    new RemoteExecution(new Int(at.i()), computables(slots.refUsedKeys.offset, slots.refUsedKeys.offsetBits), e)
+    new RemoteExecution(at, computables(slots.refUsedKeys.offset, slots.refUsedKeys.offsetBits), e)
      {void body()
        {e.set(empty());
        }
@@ -115,7 +115,7 @@ class Leaf extends Program implements Program.Locatable                         
 
   Int countRemote ()                                                                                                    // Count of key value pairs in a remote leaf
    {final Int c = new Int("count key/value pairs in leaf");
-    new RemoteExecution(new Int(at.i()), computables(slots.usedKeys.memoryCount.offset), c)
+    new RemoteExecution(at, computables(slots.usedKeys.memoryCount.offset), c)
      {void body()
        {c.set(slots.count());
        }
@@ -176,7 +176,7 @@ class Leaf extends Program implements Program.Locatable                         
 
     FindLeafKey (Int Key)
      {key.set(Key);                                                                                                     // Record the search key
-      new RemoteExecution(at.i(), computables(key,
+      new RemoteExecution(at, computables(key,
         refSlots.offset,                         refSlots.offsetBits,
         slots.refSlotsToKeys.offset,             slots.refSlotsToKeys.offsetBits,
         slots.refKeysToSlots.offset,             slots.refKeysToSlots.offsetBits,
@@ -192,27 +192,23 @@ class Leaf extends Program implements Program.Locatable                         
 
         Zero),  slot, data)
        {void body()
-         {
-new I() {void a() {say("EEEEE11111", remoteExecutionMode(), remoteExecutionArea());} boolean trace() {return false;}};
-          final Slots.Find f = slots.new Find(key);                                                                     // Locate the specified key in the leaf
+         {final Slots.Find f = slots.new Find(key);                                                                     // Locate the specified key in the leaf
           new If (f.equal)                                                                                              // Found a matching key
            {void Then()                                                                                                 // Key exists in leaf
              {slot.set(f.slot.i());                                                                                     // Record indexing slot to show that the key was found
               final Int ki = keyIndex(f.slot.i());
               final Int di = data(ki);
-new I() {void a() {say("EEEEE2222", ki, di);} boolean trace() {return false;}};
               data.set(data(keyIndex(f.slot.i())));                                                                     // Data associated with key
              }
             void Else()                                                                                                 // Key does not exist in the leaf
              {data.set(0);                                                                                              // There is no data because the key was not found, but we set data to zero to avoid having to transfer the validity of each bit and integer across the network
-new I() {void a() {say("EEEEE3333");} boolean trace() {return false;}};
              }
            };
          }
        };
      }
     void deleteKey ()                                                                                                   // Delete the key assuming that it exists
-     {new RemoteExecution(new Int(at.i()), computables(slot.i(),
+     {new RemoteExecution(at, computables(slot,
         refSlots.offset,                 refSlots.offsetBits,
         slots.refSlotsToKeys.offset,     slots.refSlotsToKeys.offsetBits,
         slots.refKeysToSlots.offset,     slots.refKeysToSlots.offsetBits,
@@ -384,22 +380,14 @@ new I() {void a() {say("EEEEE3333");} boolean trace() {return false;}};
 
     final StringBuilder s = new StringBuilder();
     new I() {void a() {s.setLength(0); s.append(f("Leaf  "));}  boolean trace() {return false;}};
-    final Bint l = getLocation();
+    final Int i = getLocation();
 
-    new If (l)
-     {void Then()
-       {final Int i = new Int("i").set(l);
-        new If (i.gt(0))
-         {void Then()                                                                                                   // Print the index if it is not the root
-           {new I() {void a() {s.append(f(" at: %3d", i.i()));} boolean trace() {return false;}};
-           }
-          void Else()
-           {new I() {void a() {s.append(" ".repeat(8)); }       boolean trace() {return false;}};
-           }
-         };
+    new If (i.gt(0))
+     {void Then()                                                                                                      // Print the index if it is not the root
+       {new I() {void a() {s.append(f(" at: %3d", i.i()));} boolean trace() {return false;}};
        }
       void Else()
-       {new I()     {void a() {s.append(" ".repeat(8)); }       boolean trace() {return false;}};
+       {new I() {void a() {s.append(" ".repeat(8)); }       boolean trace() {return false;}};
        }
      };
 
