@@ -682,7 +682,6 @@ Branch         size:   7, count:   3, top:  99, level:   0
    {sayCurrentTestName();
     final Branch r = new Branch(new Build().maxSize(7).immediate(Ex));
     r.at.set(0);
-    r.at.set(0);
     r.insert(r.new Int(2), r.new Int(22));
     r.insert(r.new Int(4), r.new Int(44));
     r.insert(r.new Int(3), r.new Int(33));
@@ -821,7 +820,7 @@ Branch         size:   7, count:   7, top:  99, level:   0
    5     7    77
 """);
     final Branch l = new Branch(new Build().maxSize(7).immediate(Ex).parent(r));
-    r.at.set(0);
+    l.at.set(0);
     r.splitLeft(l);
     //r.new I() {void a() {testStop(l);}};
     l.check(l.print(), """
@@ -864,6 +863,7 @@ Branch         size:   7, count:   7, top:  99, level:   0
   static void test_find(boolean Ex)
    {sayCurrentTestName();
     final Branch l = new Branch(new Build().maxSize(7).immediate(Ex));
+    l.at.set(0);
     l.insert(l.new Int(2), l.new Int(22));
     l.insert(l.new Int(4), l.new Int(44));
     l.insert(l.new Int(3), l.new Int(33));
@@ -967,6 +967,7 @@ Branch         size:   7, count:   7, top:  88, level:   0
     final Branch l = new Branch(new Build().maxSize(7).immediate(Ex))
      {protected void branchCode()
        {final Branch l = this;
+        l.at.set(0);
         l.data(One, new Int(A));
         l.data(One)  .ok(A);
         final Branch r = new Branch(new Build().maxSize(7).immediate(Ex).parent(l));
@@ -991,11 +992,11 @@ Branch         size:   7, count:   7, top:  88, level:   0
     final int    N = 4;
     final Branch a = new Branch(new Build().maxSize(N-1).immediate(Ex))
      {protected void branchCode()
-       {insert(new Int(10), One);
+       {at.set(0);
+        insert(new Int(10), One);
         insert(new Int(20), new Int(2));
         insert(new Int(30), new Int(3));
         top   (             new Int(4));
-        at.set(Zero);
         final Branch.StepDown s1 = new StepDown(new Int(02), true); s1.node.ok(1); s1.slot.ok(1);
         final Branch.StepDown s2 = new StepDown(new Int(12), true); s2.node.ok(2); s2.slot.ok(4);
         final Branch.StepDown s3 = new StepDown(new Int(22), true); s3.node.ok(3); s3.slot.ok(5);
@@ -1015,7 +1016,8 @@ Branch         size:   7, count:   7, top:  88, level:   0
    {sayCurrentTestName();
     new Branch(new Build().maxSize(7).immediate(Ex))
      {protected void branchCode()
-       {insertEmpty(new Int(4), new Int(44));
+       {at.set(0);
+        insertEmpty(new Int(4), new Int(44));
         check(print(), """
 Branch         size:   7, count:   1, top:   0, level:   0
  Ref   Key  Data
