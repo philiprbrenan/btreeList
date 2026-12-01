@@ -530,7 +530,8 @@ class Tree extends Program                                                      
     return s;
    }
 
-  void dumpMainMemory(String File)                                                                                      // Write main memory memory into a file
+  void dumpMainMemory(String File) {dumpMainMemory(File, null);}                                                        // Write main memory memory into a file
+  void dumpMainMemory(String File, Int FileNo)                                                                          // Write main memory memory into an indexed file
    {final int[]m = mainMemory.units;
     final int  N = m.length;
 
@@ -538,12 +539,14 @@ class Tree extends Program                                                      
      {final DataOutputStream out;
 
       Out() throws IOException
-       {final java.nio.file.Path p = java.nio.file.Path.of(File);
+       {final java.nio.file.Path p = java.nio.file.Path.of(File+(FileNo != null ? ""+FileNo.i() : ""));
         final OpenOption []      o = {StandardOpenOption.CREATE, StandardOpenOption.APPEND};
         out = new DataOutputStream(Files.newOutputStream(p, o));
        }
+     }
 
-      void put(int Area, Int Index, String Title)
+    class Put
+     {Put(int Area, Int Index, String Title)
        {new RemoteExecution(new Int(Area), computables())
          {void body()
            {new I()
@@ -604,8 +607,8 @@ class Tree extends Program                                                      
          }
        };
 
-      try {new Out().put( countArea(), refCount.offset , "count");  } catch (Exception e) {stop();}
-      try {new Out().put(heightArea(), refHeight.offset, "height"); } catch (Exception e) {stop();}
+      new Put( countArea(), refCount.offset , "count");
+      new Put(heightArea(), refHeight.offset, "height");
      }
     else
      {new I() {void a() {mainMemory.dumpMemory(File);} boolean trace() {return false;}};
@@ -3320,12 +3323,12 @@ Leaf   at:  12 size:   2, count:   2
     final String f = "/tmp/memory/test_csDelete_via";
     final Tree T = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(saveFile))
      {protected void treeCode()
-       {new ForCount(One, new Int(5))
+       {new ForCount(One, new Int(N+1))
          {void body(Int Index)
            {final Bint d = delete(new Int(Index));
             d.i().ok(Index.Mul(11));
 
-            dumpMainMemory(f);
+            dumpMainMemory(f, Index);
            }
          };
         maxSteps(9_999_999);
@@ -3334,12 +3337,13 @@ Leaf   at:  12 size:   2, count:   2
        }
      };
 
-    new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).memoryFile(f))
-//    new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).memoryFile("/tmp/memory/delete1207"))
-     {protected void treeCode()
-       {say("TTTT", printTree());
-       }
-     };
+    for(int i = 1; i <= N; ++i)
+     {new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).memoryFile(f+i))
+       {protected void treeCode()
+         {say("TTTT", printTree());
+         }
+       };
+     }
    }
 
   static void oldTests()                                                                                                // Tests thought to be in good shape
