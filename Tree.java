@@ -188,7 +188,6 @@ class Tree extends Program                                                      
 
     freeChain  = new BitSet(build.freeChain.memory(refFreeChain).parent(this));                                         // Memory for free chain
 
-
     if (clientServerMode)                                                                                               // Load leaf and branch constants into each remote node and other constants required by the fixed memory areas
      {final Int node = new Int("area");
       new RemoteExecution(node.set(freeChainArea()),                                                                    // Free chain constants
@@ -197,7 +196,7 @@ class Tree extends Program                                                      
       new RemoteExecution(node.set( countArea()), computables(refCount .offset)) {void body() {}};                      // Copy memory references to target servers if operating in client server mode. Otherwise "integer unset" errors occur because the corresponding variables on the remote server have not been set
       new RemoteExecution(node.set(heightArea()), computables(refHeight.offset)) {void body() {}};                      // Copy the following invariants to each server
 
-      for(int i = 0; i < numberOfNodes; ++i)
+      for(int i = 0; i < numberOfNodes; ++i)                                                                            // Invariants for each node describing each node as a leaf or a branch
        {node.set(i);
         final Leaf   l =   leaf(node, false);
         final Branch b = branch(node, false);
@@ -249,8 +248,8 @@ class Tree extends Program                                                      
       height(One);                                                                                                      // Current height of the tree is the one leaf root
 
       leaf().unlockLeaf();                                                                                              // Initialize the root as a leaf and unlock it
-      leaf();                                                                                                           // Initialize the root as a leaf
-    }
+     }
+
     treeCode();
    }
 
@@ -3422,8 +3421,8 @@ Leaf   at:  12 size:   2, count:   2
 
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
-    test_csDelete();
-    //test_csFind();
+    //test_csDelete();
+    test_tree();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
