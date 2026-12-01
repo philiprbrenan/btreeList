@@ -1556,7 +1556,7 @@ public class Test                                                               
       return b;                                                                                                         // Return the resulting messsage
      }
 
-    static ByteBuffer readMessageFromSocket (SocketChannel Socket)                                                       // Read a message whose entire length is expressed in an integer at the start of a message
+    static ByteBuffer readMessageFromSocket (SocketChannel Socket)                                                      // Read a message whose entire length is expressed in an integer at the start of a message
      {final int H = Integer.BYTES;                                                                                      // Header size
       final int L = 256;                                                                                                // Maximum message size in bytes including header
       try
