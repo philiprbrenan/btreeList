@@ -122,7 +122,11 @@ class Slots extends Program                                                     
   void delKey (Int Index)                                                                                               // Clear a key
    {subStart("Slots.delKey");
     putKeyValue(Index, Zero);                                                                                           // Clear the key by zeroing it - this is not strictly necessary - it does make tests neater
-    usedKeys.set  (Index, false);
+new I() {void a() {say("CCCC1111", Index);} boolean trace() {return false;}};
+say("CCCC2222", printSlots());
+    usedKeys.set(Index, false);
+new I() {void a() {say("CCCC3333", Index);} boolean trace() {return false;}};
+say("CCCC4444", printSlots());
     subFinish();
    }
 
@@ -236,7 +240,11 @@ class Slots extends Program                                                     
 
   void delSlotAndKey (Int P)                                                                                            // Delete an occupied slot and its corresponding key
    {if (immediate() && !getSlotToKeysInUse(P).b()) stop("Slot not in use:", P);                                         // Slot not occupied
-    delKey(getSlotToKeyIndex(P)); delSlotToKeys(P);                                                                     // Free key assumed to exist and slots referring to it
+    final Int l = getSlotToKeyIndex(P);                                                                                // Last slot
+    delKey(getSlotToKeyIndex(P));                                                                                       // Free key assumed to exist and slots referring to it
+    delSlotToKeys(P);                                                                                                   // Free key assumed to exist and slots referring to it
+new I() {void a() {say("CCCCC5555");} boolean trace() {return false;}};
+say("CCCC66666", printSlots());
    }
 
   private void moveSlot (Bint T, Bint S, Bit Continue)                                                                  // Move a slot from source to target
@@ -944,13 +952,13 @@ class Slots extends Program                                                     
          }
        };
      }
-//    Find(Int Key, boolen Remote)
-//     {new RemoteExecution(new Int(?), computables())
-//       {void body()
-//         {
-//         }
-//       };                                                                                //
-//     }
+    Find(Int Key, Int Area)
+     {new RemoteExecution(Area, computables(), slot, lower, higher, equal, empty)
+       {void body()
+         {new Find(Key);
+         }
+       };
+     }
    } // Find
 
   final class FindGe                                                                                                    // Find the slot referencing the first key greater or equal to a search key
@@ -1061,7 +1069,7 @@ class Slots extends Program                                                     
 
 //D2 Print                                                                                                              // Print the slots
 
-  StringBuilder print ()                                                                                                // Print the slots
+  StringBuilder printSlots ()                                                                                                // Print the slots
    {final StringBuilder s = new StringBuilder();
     final int[]N = range(numberOfSlotsToKeys());
     final int[]R = range(numberOfKeys);
@@ -1084,7 +1092,7 @@ class Slots extends Program                                                     
     return s;
    }
 
-  public String toString () {return ""+print();}                                                                        // Print the slots as a string
+  public String toString () {return ""+printSlots();}                                                                   // Print the slots as a string
 
 //D1 Tests                                                                                                              // Tests
 
@@ -1109,7 +1117,7 @@ class Slots extends Program                                                     
         final Slots s = this;
         final Slots t = new Slots(s.build.parent(s).memory(null));                                                      // Create some more memory and copy the slots into it
         t.copy(s);
-        s.check(s.print(), """
+        s.check(s.printSlots(), """
 Slots    : size:  8, count:  2
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    1   0   3   0   0   0   0   0   0   0   0   0   0   0   0   0
@@ -1118,7 +1126,7 @@ usedSlots:    X   .   X   .   .   .   .   .   .   .   .   .   .   .   .   .
 usedKeys :    .   X   .   X   .   .   .   .
 keys     :    0  11   0  22   0   0   0   0
 """);
-        t.check(t.print(), """
+        t.check(t.printSlots(), """
 Slots    : size:  8, count:  2
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    1   0   3   0   0   0   0   0   0   0   0   0   0   0   0   0
@@ -1131,7 +1139,7 @@ keys     :    0  11   0  22   0   0   0   0
         s.delSlotToKeys(new Int(2));
         s.delKey       (new Int(3));
         //stop(s);
-        s.check(s.print(), """
+        s.check(s.printSlots(), """
 Slots    : size:  8, count:  1
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    1   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
@@ -1149,7 +1157,7 @@ keys     :    0  11   0   0   0   0   0   0
         delKey(new Int(4)); locateFirstUnusedKey().ok(3);
         delKey(new Int(2)); locateFirstUnusedKey().ok(2);
 
-        t.check(t.print(), """
+        t.check(t.printSlots(), """
 Slots    : size:  8, count:  2
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    1   0   3   0   0   0   0   0   0   0   0   0   0   0   0   0
@@ -1176,7 +1184,7 @@ keys     :    0  11   0  22   0   0   0   0
        {setSlots(2, 4, 5, 6, 9, 10, 12);
         final Slots s = this;
         //stop(s);
-        check(print(), """
+        check(printSlots(), """
 Slots    : size: 16, count:  0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15  16  17  18  19  20  21  22  23  24  25  26  27  28  29  30  31
 slotsKeys:    0   0   1   0   2   3   4   0   0   5   6   0   7   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
@@ -1214,7 +1222,7 @@ keys     :    0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
        {putKey(new Int(2),  One);
         final Slots s = this;
         //stop(s);
-        check(print(), """
+        check(printSlots(), """
 Slots    : size:  4, count:  1
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    0   0   0   0   0   0   0   0
@@ -1228,7 +1236,7 @@ keys     :    0   0   1   0
         final Int k1 = allocKey(); putKey(k1,  new Int(3));
         final Int k4 = allocKey(); putKey(k4,  new Int(4));
         //stop(s);
-        check(print(), """
+        check(printSlots(), """
 Slots    : size:  4, count:  4
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    0   0   0   0   0   0   0   0
@@ -1256,7 +1264,7 @@ keys     :    2   3   1   4
         setSlotAndKey(new Int(4),  new Int(3),  new Int(2));
         final Slots s = this;
         //stop(s);
-        check(print(), """
+        check(printSlots(), """
 Slots    : size:  4, count:  2
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    0   0   0   2   3   0   0   0
@@ -1268,7 +1276,7 @@ keys     :    0   0   1   2
 
         delete(new Int(3));
         //stop(s);
-        check(print(), """
+        check(printSlots(), """
 Slots    : size:  4, count:  1
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    0   0   0   0   3   0   0   0
@@ -1296,7 +1304,7 @@ keys     :    0   0   0   2
         setSlotAndKey(new Int(4),  new Int(3),  new Int(2));
         final Slots s = this;
         //stop(s);
-        check(print(), """
+        check(printSlots(), """
 Slots    : size:  4, count:  2
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    0   0   1   0   3   0   0   0
@@ -1308,7 +1316,7 @@ keys     :    0   1   0   2
 
         compactSlotsLeft();
         //stop(s);
-        s.check(s.print(), """
+        s.check(s.printSlots(), """
 Slots    : size:  4, count:  2
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    1   3   0   0   0   0   0   0
@@ -1320,7 +1328,7 @@ keys     :    0   1   0   2
 
         compactSlotsRight();
         //stop(s);
-        s.check(s.print(), """
+        s.check(s.printSlots(), """
 Slots    : size:  4, count:  2
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    0   0   0   0   0   0   1   3
@@ -1334,7 +1342,7 @@ keys     :    0   1   0   2
         compactKeysLeft((b, a)->{new I() {void a() {T.append(a.i()+"->"+b.i()+";");} boolean trace() {return false;}};});
         //stop(s);}};
         ok(()->T, "3->0;");
-        s.check(s.print(), """
+        s.check(s.printSlots(), """
 Slots    : size:  4, count:  2
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    0   0   0   0   0   0   1   0
@@ -1348,7 +1356,7 @@ keys     :    2   1   0   0
         compactKeysRight((b, a)->{new I() {void a() {U.append(a.i()+"->"+b.i()+";");} boolean trace() {return false;}};});
         //stop(s);}};
         ok(()->U, "0->3;1->2;");
-        s.check(s.print(), """
+        s.check(s.printSlots(), """
 Slots    : size:  4, count:  2
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    0   0   0   0   0   0   2   3
@@ -1363,7 +1371,7 @@ keys     :    0   0   1   2
         compactSlotsLeft();
         //stop(s);}};
         ok(()->W, "3->0;2->1;");
-        s.check(s.print(), """
+        s.check(s.printSlots(), """
 Slots    : size:  4, count:  2
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    1   0   0   0   0   0   0   0
@@ -1378,7 +1386,7 @@ keys     :    2   1   0   0
         compactSlotsRight();
         //stop(s);}};
         ok(()->X, "0->3;1->2;");
-        s.check(s.print(), """
+        s.check(s.printSlots(), """
 Slots    : size:  4, count:  2
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    0   0   0   0   0   0   2   3
@@ -1412,7 +1420,7 @@ keys     :    0   0   1   2
         setSlotAndKey(new Int(14),  Zero,  new Int(7));
         final Slots s = this;
         //stop(s);
-        check(print(), """
+        check(printSlots(), """
 Slots    : size:  8, count:  7
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   0   1   0   3   0   0   2   4   0   0   0   5   6   0   0
@@ -1424,7 +1432,7 @@ keys     :    7   1   3   2   4   5   6   0
 
         redistribute();
         //stop(s);
-        check(print(), """
+        check(printSlots(), """
 Slots    : size:  8, count:  7
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   1   0   3   0   2   0   4   0   5   0   6   0   0   0   0
@@ -1457,7 +1465,7 @@ keys     :    7   1   3   2   4   5   6   0
         setSlotAndKey(new Int(14),  Zero,  new Int(7));
         final Slots s = this;
         //stop(s);
-        check(print(), """
+        check(printSlots(), """
 Slots    : size:  8, count:  7
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   0   1   0   3   0   0   2   4   0   0   0   5   6   0   0
@@ -1470,7 +1478,7 @@ keys     :    7   1   3   2   4   5   6   0
 
         shiftUpOne(new Int(2), One);
         //stop(s);
-        check(print(), """
+        check(printSlots(), """
 Slots    : size:  8, count:  7
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   0   0   1   3   0   0   2   4   0   0   0   5   6   0   0
@@ -1483,7 +1491,7 @@ keys     :    7   1   3   2   4   5   6   0
         shiftUpOne(new Int(3), new Int(2));
         shiftUpOne(new Int(4), new Int(2));
         //stop(s);
-        check(print(), """
+        check(printSlots(), """
 Slots    : size:  8, count:  7
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   0   0   0   0   1   3   2   4   0   0   0   5   6   0   0
@@ -1497,7 +1505,7 @@ keys     :    7   1   3   2   4   5   6   0
         shiftDownOne(new Int(13), new Int(3));
         shiftDownOne(new Int(12), new Int(3));
         //stop(s);
-        check(print(), """
+        check(printSlots(), """
 Slots    : size:  8, count:  7
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   0   0   0   0   1   3   2   4   5   6   0   0   0   0   0
@@ -1534,7 +1542,7 @@ keys     :    7   1   3   2   4   5   6   0
            }
          };
         mergeFromRightEven(r).ok(true);
-        l.check(l.print(), """
+        l.check(l.printSlots(), """
 Slots    : size:  4, count:  4
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    1   0   0   0   3   0   2   0
@@ -1543,7 +1551,7 @@ usedSlots:    X   .   X   .   X   .   X   .
 usedKeys :    X   X   X   X
 keys     :    2   1   4   3
 """);
-        r.check(r.print(), """
+        r.check(r.printSlots(), """
 Slots    : size:  4, count:  2
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    0   3   0   0   0   2   0   0
@@ -1580,7 +1588,7 @@ keys     :    0   0   4   3
          };
         mergeFromLeftEven(l).ok(true);
         //stop(l);
-        l.check(l.print(), """
+        l.check(l.printSlots(), """
 Slots    : size:  4, count:  2
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    0   1   0   0   0   0   0   0
@@ -1590,7 +1598,7 @@ usedKeys :    X   X   .   .
 keys     :    2   1   0   0
 """);
         //stop(r);
-        r.check(r.print(), """
+        r.check(r.printSlots(), """
 Slots    : size:  4, count:  4
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    1   0   0   0   3   0   2   0
@@ -1625,7 +1633,7 @@ keys     :    2   1   4   3
            }
          };
         //stop(l);
-        l.check(l.print(), """
+        l.check(l.printSlots(), """
 Slots    : size:  5, count:  2
 positions:    0   1   2   3   4   5   6   7   8   9
 slotsKeys:    0   0   1   0   0   0   0   0   0   0
@@ -1635,7 +1643,7 @@ usedKeys :    X   X   .   .   .
 keys     :    2   1   0   0   0
 """);
         //stop(r);
-        r.check(r.print(), """
+        r.check(r.printSlots(), """
 Slots    : size:  5, count:  2
 positions:    0   1   2   3   4   5   6   7   8   9
 slotsKeys:    0   0   0   0   0   0   0   0   1   0
@@ -1648,7 +1656,7 @@ keys     :    4   5   0   0   0
 
         //stop(l);
         //stop(r);
-        l.check(l.print(), """
+        l.check(l.printSlots(), """
 Slots    : size:  5, count:  5
 positions:    0   1   2   3   4   5   6   7   8   9
 slotsKeys:    1   0   0   0   2   0   4   0   3   0
@@ -1657,7 +1665,7 @@ usedSlots:    X   .   X   .   X   .   X   .   X   .
 usedKeys :    X   X   X   X   X
 keys     :    2   1   3   5   4
 """);
-        r.check(r.print(), """
+        r.check(r.printSlots(), """
 Slots    : size:  5, count:  2
 positions:    0   1   2   3   4   5   6   7   8   9
 slotsKeys:    0   0   4   0   0   0   0   3   0   0
@@ -1693,7 +1701,7 @@ keys     :    0   0   0   5   4
            }
          };
         //stop(r);
-        r.check(r.print(), """
+        r.check(r.printSlots(), """
 Slots    : size:  5, count:  2
 positions:    0   1   2   3   4   5   6   7   8   9
 slotsKeys:    0   0   0   0   0   0   0   0   1   0
@@ -1703,7 +1711,7 @@ usedKeys :    X   X   .   .   .
 keys     :    4   5   0   0   0
 """);
         //stop(l);
-        l.check(l.print(), """
+        l.check(l.printSlots(), """
 Slots    : size:  5, count:  2
 positions:    0   1   2   3   4   5   6   7   8   9
 slotsKeys:    0   0   0   0   0   0   0   0   1   0
@@ -1716,7 +1724,7 @@ keys     :    1   2   0   0   0
         r.mergeFromLeftOdd(l, new Int(3)).ok(true);
 
         //stop(r);
-        r.check(r.print(), """
+        r.check(r.printSlots(), """
 Slots    : size:  5, count:  5
 positions:    0   1   2   3   4   5   6   7   8   9
 slotsKeys:    0   0   1   0   2   0   4   0   3   0
@@ -1752,7 +1760,7 @@ keys     :    1   2   3   5   4
 
         final Slots s = this;
         //stop(s);
-        check(print(), """
+        check(printSlots(), """
 Slots    : size:  8, count:  4
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    1   0   3   0   5   0   0   0   0   0   0   0   0   0   0   0
@@ -1818,7 +1826,7 @@ Zero:
 
         final Slots s = this;
         //stop(s);
-        check(print(), """
+        check(printSlots(), """
 Slots    : size:  8, count:  4
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    1   0   3   0   5   0   0   0   0   0   0   0   0   0   0   0
@@ -1884,7 +1892,7 @@ Zero:
 
         final Slots s = this;
         //stop(s);
-        check(print(), """
+        check(printSlots(), """
 Slots    : size:  8, count:  4
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   0   0   0   0   0   0   0   0   1   0   3   0   5   0   0
@@ -1957,7 +1965,7 @@ Zero:
 
             k.TW();                                                                                                     // Write target register into variable
             insert(k);
-            final StringBuilder p = s.print();
+            final StringBuilder p = s.printSlots();
             new I() {void a() {t.append(p);}  boolean trace() {return false;}};
            }
          };
@@ -2054,7 +2062,7 @@ keys     :   14  13  16  15  18  17  12  11
            }
          };
         //stop(this);
-        check(print(), """
+        check(printSlots(), """
 Slots    : size:  8, count:  8
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   0   0   0   1   0   2   7   3   0   4   0   5   0   6   0
@@ -2089,7 +2097,7 @@ keys     :   11  12  13  15  16  17  18  14
         insert(new Int(14));
         final Slots s = this;
         //stop(s);
-        check(print(), """
+        check(printSlots(), """
 Slots    : size:  8, count:  8
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   0   0   0   1   0   2   7   3   0   4   0   5   0   6   0
@@ -2102,7 +2110,7 @@ keys     :   11  12  13  15  16  17  18  14
         t.insert(new Int(11));
         s.splitRightEven(t).ok(14);
         //stop(s);
-        s.check(s.print(), """
+        s.check(s.printSlots(), """
 Slots    : size:  8, count:  4
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   0   0   0   0   1   0   0   0   2   0   0   0   7   0   0
@@ -2112,7 +2120,7 @@ usedKeys :    X   X   X   .   .   .   .   X
 keys     :   11  12  13   0   0   0   0  14
 """);
         //stop(t);
-        t.check(t.print(), """
+        t.check(t.printSlots(), """
 Slots    : size:  8, count:  4
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   3   0   0   0   4   0   0   0   5   0   0   0   6   0   0
@@ -2147,7 +2155,7 @@ keys     :    0   0   0  15  16  17  18   0
         insert(new Int(14));
         final Slots r = this;
         //stop(r);
-        r.check(r.print(), """
+        r.check(r.printSlots(), """
 Slots    : size:  8, count:  8
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   0   0   0   1   0   2   7   3   0   4   0   5   0   6   0
@@ -2161,7 +2169,7 @@ keys     :   11  12  13  15  16  17  18  14
         r.splitLeftEven(l).ok(14);
         //stop(l);
         //stop(r);
-        l.check(l.print(), """
+        l.check(l.printSlots(), """
 Slots    : size:  8, count:  4
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   0   0   0   0   1   0   0   0   2   0   0   0   7   0   0
@@ -2170,7 +2178,7 @@ usedSlots:    .   X   .   .   .   X   .   .   .   X   .   .   .   X   .   .
 usedKeys :    X   X   X   .   .   .   .   X
 keys     :   11  12  13   0   0   0   0  14
 """);
-        r.check(r.print(), """
+        r.check(r.printSlots(), """
 Slots    : size:  8, count:  4
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   3   0   0   0   4   0   0   0   5   0   0   0   6   0   0
@@ -2204,7 +2212,7 @@ keys     :    0   0   0  15  16  17  18   0
         insert(new Int(14));
         final Slots s = this;
         //stop(s);
-        check(print(), """
+        check(printSlots(), """
 Slots    : size:  7, count:  7
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13
 slotsKeys:    0   0   0   0   0   1   0   0   2   6   0   3   4   5
@@ -2217,7 +2225,7 @@ keys     :   11  12  13  15  16  17  14
         t.insert(new Int(11));
         s.splitRightOdd(t).ok(6);
         //stop(s);
-        s.check(s.print(), """
+        s.check(s.printSlots(), """
 Slots    : size:  7, count:  3
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13
 slotsKeys:    0   0   0   0   0   0   1   0   0   0   2   0   0   0
@@ -2227,7 +2235,7 @@ usedKeys :    X   X   X   .   .   .   .
 keys     :   11  12  13   0   0   0  14
 """);
         //stop(t);
-        t.check(t.print(), """
+        t.check(t.printSlots(), """
 Slots    : size:  7, count:  3
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13
 slotsKeys:    0   0   3   0   0   0   4   0   0   0   5   0   0   0
@@ -2261,7 +2269,7 @@ keys     :    0   0   0  15  16  17   0
         insert(new Int(14));
         final Slots r = this;
         //stop(s);
-        check(print(), """
+        check(printSlots(), """
 Slots    : size:  7, count:  7
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13
 slotsKeys:    0   0   0   0   0   1   0   0   2   6   0   3   4   5
@@ -2275,7 +2283,7 @@ keys     :   11  12  13  15  16  17  14
         r.splitLeftOdd(l).ok(6);
         //stop(t);
         //stop(s);
-        l.check(l.print(), """
+        l.check(l.printSlots(), """
 Slots    : size:  7, count:  3
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13
 slotsKeys:    0   0   0   0   0   0   1   0   0   0   2   0   0   0
@@ -2284,7 +2292,7 @@ usedSlots:    .   .   X   .   .   .   X   .   .   .   X   .   .   .
 usedKeys :    X   X   X   .   .   .   .
 keys     :   11  12  13   0   0   0   0
 """);
-        r.check(r.print(), """
+        r.check(r.printSlots(), """
 Slots    : size:  7, count:  3
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13
 slotsKeys:    0   0   3   0   0   0   4   0   0   0   5   0   0   0
@@ -2318,7 +2326,7 @@ keys     :    0   0   0  15  16  17  14
         insert(new Int(14));
         final Slots s = this;
         //stop(s);
-        check(print(), """
+        check(printSlots(), """
 Slots    : size:  7, count:  7
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13
 slotsKeys:    0   0   0   0   0   1   0   0   2   6   0   3   4   5
@@ -2329,7 +2337,7 @@ keys     :   11  12  13  15  16  17  14
 """);
         initializeMemory();
         //stop(s);
-        check(print(), """
+        check(printSlots(), """
 Slots    : size:  7, count:  0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13
 slotsKeys:    0   0   0   0   0   0   0   0   0   0   0   0   0   0
@@ -2388,7 +2396,7 @@ keys     :    0   0   0   0   0   0   0
        {final Slots s = this;
         insertEmpty(new Int(4)).ok(7);
         //stop(s);
-        check(print(), """
+        check(printSlots(), """
 Slots    : size:  7, count:  1
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13
 slotsKeys:    0   0   0   0   0   0   0   0   0   0   0   0   0   0
@@ -2400,7 +2408,7 @@ keys     :    4   0   0   0   0   0   0
         final Find f = new Find().requestBelowNotAbove(new Int(7), true);  f.insert(new Int(2));
         final Find F = new Find().requestBelowNotAbove(new Int(7), false); F.insert(new Int(6));
         //stop(s);
-        check(print(), """
+        check(printSlots(), """
 Slots    : size:  7, count:  3
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13
 slotsKeys:    0   0   0   1   0   0   0   0   0   0   0   2   0   0
@@ -2432,7 +2440,7 @@ keys     :    4   2   6   0   0   0   0
         insert(new Int(3)); count().ok(3);
         insert(One); count().ok(4);
         //stop(s);
-        check(print(), """
+        check(printSlots(), """
 Slots    : size:  4, count:  4
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    3   1   2   0   0   0   0   0
@@ -2446,7 +2454,7 @@ keys     :    4   2   3   1
 
         delete(new Int(2)); count().ok(3);
         //stop(s);
-        check(print(), """
+        check(printSlots(), """
 Slots    : size:  4, count:  3
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    3   1   0   0   0   0   0   0
@@ -2458,7 +2466,7 @@ keys     :    4   2   0   1
 
         delete(One); count().ok(2);
         //stop(s);
-        check(print(), """
+        check(printSlots(), """
 Slots    : size:  4, count:  2
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    3   0   0   0   0   0   0   0
@@ -2472,7 +2480,7 @@ keys     :    4   0   0   1
 
         delete(Zero); count().ok(1);
         //stop(s);
-        check(print(), """
+        check(printSlots(), """
 Slots    : size:  4, count:  1
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    0   0   0   0   0   0   0   0
@@ -2486,7 +2494,7 @@ keys     :    4   0   0   0
 
         delete(new Int(4)); count().ok(0);
         //stop(s);
-        check(print(), """
+        check(printSlots(), """
 Slots    : size:  4, count:  0
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    0   0   0   0   0   0   0   0
