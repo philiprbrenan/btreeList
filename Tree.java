@@ -32,6 +32,7 @@ class Tree extends Program                                                      
   final Memory          mergePath;                                                                                      // Memory for the steps taken along the merge path - each integer corresponds to the location of a branch in the path from the root to the leaf that should contain the key
   final String         memoryFile;                                                                                      // An optional file containing the contents of memory for this tree
   final static int freeChainOffset = 0, countOffset = 1, heightOffset = 2;                                              // Offset of control areas beyond the nodes comprising the tree
+  final Build.AddressToArea addressToArea;                                                                              // Translate memory addresses into server memory areas
 
 //D1 Construction                                                                                                       // Construct and layout a tree
 
@@ -57,6 +58,7 @@ class Tree extends Program                                                      
     Leaf  .Build       leaf;
     int unitsNeededForNodes;                                                                                            // Bytes needed for all the nodes
     int  unitsNeededForFree;                                                                                            // Bytes needed for free chain
+    AddressToArea     addressToArea;                                                                                    // Translate addresses in main memory to areas of memory controlled by each server
     MemoryPositions memoryPositions;                                                                                    // Layout of memory
 
     Build     immediate (boolean Immediate    ) {immediate     = Immediate;     return this;}
@@ -84,11 +86,11 @@ class Tree extends Program                                                      
       memoryPositions       = new MemoryPositions();
 
       if (name != null) p.name(name);                                                                                   // Optional name of program containing tree code
-      p.memory(size(), new AddressToArea());                                                                            // Memory size and address to area lambda
+      p.memory(size(), addressToArea = new AddressToArea());                                                            // Memory size and address to area lambda
       p.immediate(immediate);                                                                                           // Immediate or delayed execution mode
 //    p.checkLocks(true);                                                                                               // Check locking
       p.checkLocks(false);    // While implementing remote execution
-      if (memoryFile != null) p.load(memoryFile);                                                                     // Load memory from this file if possible
+      if (memoryFile != null) p.load(memoryFile);                                                                       // Load memory from this file if possible
       if (clientServer) p.cs(numberOfNodes+3);                                                                          // Number of separate memory areas
       return p;
      }
@@ -104,7 +106,8 @@ class Tree extends Program                                                      
     int size () {return memoryPositions.size;}                                                                          // Bytes needed for the slots
 
     class AddressToArea extends Program.AddressToArea                                                                   // Translate addresses into areas in memory to be locked
-     {final int logTwo;                                                                                                 // Lock number is normally the index of the node
+     {Program program;
+      final int logTwo;                                                                                                 // Lock number is normally the index of the node
       final int freeChain;                                                                                              // Lock number for free chain
       final int count;                                                                                                  // Lock number for count field
       final int height;                                                                                                 // Lock number for height field
@@ -123,6 +126,27 @@ class Tree extends Program                                                      
         if (Address < count)     return numberOfNodes + freeChainOffset;                                                // Lock number for free chain
         if (Address < height)    return numberOfNodes + countOffset;                                                    // Lock number for count field
                                  return numberOfNodes + heightOffset;                                                   // Lock number for height field
+       }
+
+      Int addressToArea(Int Address)                                                                                    // Overridable convert an address in memory to a lock index
+       {final Program P = program;
+        final Int a = Address.dup();
+
+        P.new If (Address.lt(freeChain))
+         {void Then() {a.down(logTwoSizeOfNode);}                                                                       // Nodes
+          void Else()
+           {P.new If (Address.lt(count))
+             {void Then() {a.set(numberOfNodes + freeChainOffset);}                                                     // Free chain
+              void Else()
+               {P.new If (Address.lt(height))
+                 {void Then() {a.set(numberOfNodes + countOffset);}                                                     // Count
+                  void Else() {a.set(numberOfNodes + heightOffset);}                                                    // Height
+                 };
+               }
+             };
+           }
+         };
+        return a;
        }
      }
    }
@@ -159,6 +183,8 @@ class Tree extends Program                                                      
     refCount         = unitMemoryRef.step(build.memoryPositions.posCount);                                              // Memory for key count
     refHeight        = unitMemoryRef.step(build.memoryPositions.posHeight);                                             // Memory for height of tree
     mergePath        = new Memory(mnl2(), "mergePath", new Memory.ReadWrite(), null, null);                             // Memory for the steps taken along the merge path - each integer corresponds to the location of a branch in the path from the root to the leaf that should contain the key
+    addressToArea    = build.addressToArea;                                                                             // Record address to area translate function for this tree
+    addressToArea.program = (Program)this;                                                                              // Update address to area translation with the program associated with this tree as the class "AddressToArea" had to be declared as static to make it possible to construct a parameter list describing the tree to be created
 
     freeChain  = new BitSet(build.freeChain.memory(refFreeChain).parent(this));                                         // Memory for free chain
                                                                                                                         // Copy memory references to target servers if operating in client server mode. Otherwise "integer unset" errors occur because the corresponding variables on the remote server have not been set
@@ -1210,10 +1236,11 @@ new I() {void a() {say("DDDDD2222");} boolean trace() {return false;}};
    {subStart("Tree.delete");
     final Bint data = new Bint("data");                                                                                 // Data associated with key if the key is present in the tree
     getLock(root());                                                                                                    // Lock the root
-new I() {void a() {say("AAAA1111", Key);} boolean trace() {return false;}};
+new I() {void a() {say("AAAA1111", Key, remoteExecutionArea(), remoteExecutionMode());} boolean trace() {return false;}};
     new If (isRootLeaf())
      {void Then()                                                                                                       // The root is a leaf
        {final Leaf             R = leaf(root());                                                                        // Load root
+say("AAAAaaaa", R.slots.printSlots());
         final Leaf.FindLeafKey f = R.new FindLeafKey(Key);                                                              // Search for key in root
 new I() {void a() {say("AAAA2222", f.data);} boolean trace() {return false;}};
         new If (f.slot)                                                                                                 // Found the slot containing the data
@@ -1221,6 +1248,7 @@ new I() {void a() {say("AAAA2222", f.data);} boolean trace() {return false;}};
            {data.set(f.data);                                                                                           // Data associated with key
             f.deleteKey();                                                                                              // Remove key from root leaf comprising tree
             countDec();                                                                                                 // Count deleted key
+new I() {void a() {say("AAAA3333");} boolean trace() {return false;}};
 new I() {void a() {say("AAAA3333", f.data);} boolean trace() {return false;}};
            }
          };
@@ -1230,6 +1258,7 @@ new I() {void a() {say("AAAA3333", f.data);} boolean trace() {return false;}};
        {final Path             p = new Path(Key);                                                                       // Path to leaf that should contain key
         final Leaf             l = leaf(p.leaf);                                                                        // Containing leaf
         final Leaf.FindLeafKey f = l.new FindLeafKey(Key);                                                              // Search for key in root
+new I() {void a() {say("AAAA4444");} boolean trace() {return false;}};
 new I() {void a() {say("AAAA4444", f.data);} boolean trace() {return false;}};
         new If (f.slot)                                                                                                 // Found the slot containing the key
          {void Then()                                                                                                   // Key exists in leaf
@@ -1237,12 +1266,14 @@ new I() {void a() {say("AAAA4444", f.data);} boolean trace() {return false;}};
             f.deleteKey();                                                                                              // Remove key from leaf in tree tree
             p.mergeUp();                                                                                                // Merge leaf and nodes above
             countDec();                                                                                                 // Count deleted key
+new I() {void a() {say("AAAA5555");} boolean trace() {return false;}};
 new I() {void a() {say("AAAA5555", f.data);} boolean trace() {return false;}};
             new If (p.eqKey) {void Then() {FindBranchAndUpdateKey(Key);}};                                              // If the key being deleted was present in a branch we should find it and replace it with the new maximum key under the key being deleted to maintain the invariant that the key in the branch is equal to the maximum key in the tree below
            }
          };
        }
      };
+new I() {void a() {say("AAAA666");} boolean trace() {return false;}};
     subFinish();
     return data;                                                                                                        // Data associated with key if valid else no such key
    }
