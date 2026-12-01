@@ -517,6 +517,7 @@ class Branch extends Program implements Program.Locatable                       
   static void test_branch (boolean Ex)
    {sayCurrentTestName();
     final Branch l = new Branch(new Build().maxSize(7).immediate(Ex));
+    l.at.set(0);
                                            l.count().ok(0);
     l.insert(l.new Int(2), l.new Int(22)); l.count().ok(1);
     l.insert(l.new Int(4), l.new Int(44)); l.count().ok(2);
@@ -557,6 +558,7 @@ Branch         size:   7, count:   4, top:   0, level:   1
   static void test_compactLeft(boolean Ex)
    {sayCurrentTestName();
     final Branch l = new Branch(new Build().maxSize(7).immediate(Ex));
+    l.at.set(0);
     l.insert(l.new Int(2), l.new Int(22));
     l.insert(l.new Int(4), l.new Int(44));
     l.insert(l.new Int(3), l.new Int(33));
@@ -591,6 +593,7 @@ Branch         size:   7, count:   3, top:   0, level:   0
   static void test_compactRight(boolean Ex)
    {sayCurrentTestName();
     final Branch l = new Branch(new Build().maxSize(7).immediate(Ex));
+    l.at.set(0);
     l.insert(l.new Int(2), l.new Int(22));
     l.insert(l.new Int(4), l.new Int(44));
     l.insert(l.new Int(3), l.new Int(33));
@@ -626,6 +629,7 @@ Branch         size:   7, count:   4, top:   0, level:   0
   static void test_splitRight(boolean Ex)
    {sayCurrentTestName();
     final Branch l = new Branch(new Build().maxSize(7).immediate(Ex));
+    l.at.set(0);
     l.insert(l.new Int(2), l.new Int(22));
     l.insert(l.new Int(4), l.new Int(44));
     l.insert(l.new Int(3), l.new Int(33));
@@ -647,6 +651,7 @@ Branch         size:   7, count:   7, top:  99, level:   0
    5     7    77
 """);
     final Branch r = new Branch(new Build().maxSize(7).immediate(Ex).parent(l));
+    r.at.set(0);
     l.splitRight(r).ok(4);
     //l.new I() {void a() {testStop(l);}};
     l.check(l.print(), """
@@ -676,6 +681,8 @@ Branch         size:   7, count:   3, top:  99, level:   0
   static void test_splitLeft(boolean Ex)
    {sayCurrentTestName();
     final Branch r = new Branch(new Build().maxSize(7).immediate(Ex));
+    r.at.set(0);
+    r.at.set(0);
     r.insert(r.new Int(2), r.new Int(22));
     r.insert(r.new Int(4), r.new Int(44));
     r.insert(r.new Int(3), r.new Int(33));
@@ -697,6 +704,7 @@ Branch         size:   7, count:   7, top:  99, level:   0
    5     7    77
 """);
     final Branch l = new Branch(new Build().maxSize(7).immediate(Ex).parent(r));
+    l.at.set(0);
     r.splitLeft(l).ok(4);
     //r.new I() {void a() {testStop(l);}};
     l.check(l.print(), """
@@ -726,6 +734,7 @@ Branch         size:   7, count:   3, top:  99, level:   0
   static void test_mergeRight(boolean Ex)
    {sayCurrentTestName();
     final Branch l = new Branch(new Build().maxSize(7).immediate(Ex));
+    l.at.set(0);
     l.insert(l.new Int(2), l.new Int(22));
     l.insert(l.new Int(4), l.new Int(44));
     l.insert(l.new Int(3), l.new Int(33));
@@ -747,6 +756,7 @@ Branch         size:   7, count:   7, top:  99, level:   0
    5     7    77
 """);
     final Branch r = new Branch(new Build().maxSize(7).immediate(Ex).parent(l));
+    r.at.set(0);
     l.splitRight(r).ok(4);
     //l.new I() {void a() {testStop(l);}};
     l.check(l.print(), """
@@ -789,6 +799,7 @@ Branch         size:   7, count:   7, top:  99, level:   0
   static void test_mergeLeft(boolean Ex)
    {sayCurrentTestName();
     final Branch r = new Branch(new Build().maxSize(7).immediate(Ex));
+    r.at.set(0);
     r.insert(r.new Int(2), r.new Int(22));
     r.insert(r.new Int(4), r.new Int(44));
     r.insert(r.new Int(3), r.new Int(33));
@@ -810,6 +821,7 @@ Branch         size:   7, count:   7, top:  99, level:   0
    5     7    77
 """);
     final Branch l = new Branch(new Build().maxSize(7).immediate(Ex).parent(r));
+    r.at.set(0);
     r.splitLeft(l);
     //r.new I() {void a() {testStop(l);}};
     l.check(l.print(), """
@@ -906,7 +918,8 @@ Branch         size:   7, count:   0, top:   0, level:   0
    {sayCurrentTestName();
     new Branch(new Build().maxSize(7).immediate(Ex))
      {protected void branchCode()
-       {insert(new Int(2), new Int(22));
+       {at.set(0);
+        insert(new Int(2), new Int(22));
         insert(new Int(4), new Int(44));
         insert(new Int(3), new Int(33));
         insert(One, new Int(11));
@@ -957,6 +970,7 @@ Branch         size:   7, count:   7, top:  88, level:   0
         l.data(One, new Int(A));
         l.data(One)  .ok(A);
         final Branch r = new Branch(new Build().maxSize(7).immediate(Ex).parent(l));
+        r.at.set(0);
         r.copy(l);
 
         l.clear();
