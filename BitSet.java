@@ -557,7 +557,7 @@ public class BitSet extends Program                                             
     final Bint Next = new Bint();                                                                                       // Next one if any
     final Int  p    = new Int(Start);                                                                                   // Start position
 
-    new For(logBitSize())                                                                                              // Traverse down through the tree to the root
+    new For(logBitSize())                                                                                               // Traverse down through the tree to the root
      {void body(Int I, Bit C)
        {final Int q = p.Inc();                                                                                          // Next bit over
         new If (q.le(limitUpperOne(p)))                                                                                 // Found adjacent bit set to one to the right of the path up from the start bit
