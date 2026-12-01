@@ -11,7 +11,7 @@ import java.util.*;
 class Branch extends Program implements Program.Locatable                                                               // A branch in a btree that translates keys into values to be implemented as an application specific integrated circuit
  {final int         maxSize;                                                                                            // The maximum number of entries in a branch of the tree
   final Slots         slots;                                                                                            // Slots used to order keys in branch
-  final Bint             at = new Bint();                                                                               // A representation of the location of the branch sufficient to be able to free it
+  final Int              at = new Int();                                                                               // A representation of the location of the branch sufficient to be able to free it
   Memory.Ref  unitMemoryRef = null;                                                                                     // Byte memory reference containing the tree
   final Memory.Ref refSlots;                                                                                            // The slot associated with each key being used
   final Memory.Ref  refData;                                                                                            // Bitset showing which slots are being mapped to keys
@@ -77,7 +77,7 @@ class Branch extends Program implements Program.Locatable                       
     branchCode();                                                                                                       // Generate machine code if any assembler code has been supplied
    }
 
-  public Bint       getLocation ()                     {return at;}                                                     // The location of this node in memory
+  public Int        getLocation ()                     {return at;}                                                     // The location of this node in memory
   Bit                     empty ()                     {return slots.empty();}                                          // Is the body of the branch empty
   Bit                      full ()                     {return slots.full ();}                                          // Is the body of the branch full
   Int                     count ()                     {return slots.count();}                                          // Number of key/data pairs in the branch
@@ -105,12 +105,12 @@ class Branch extends Program implements Program.Locatable                       
 
   protected void     branchCode ()                     {}                                                               // Override this method to provide code for testing the branch
 
-  void                lockBranch()                     {program(). getLock(at.i());}                                    // Lock a branch
-  void              unlockBranch()                     {program().freeLock(at.i());}                                    // Unlock a branch
+  void                lockBranch()                     {program(). getLock(at);}                                        // Lock a branch
+  void              unlockBranch()                     {program().freeLock(at);}                                        // Unlock a branch
 
   Int topRemote ()                                                                                                      // Get value of top for a remote branch
    {final Int t = new Int("top");
-    new RemoteExecution(new Int(at.i()), computables(refTop.offset), t)
+    new RemoteExecution(at, computables(refTop.offset), t)
      {void body()
        {t.set(top());
        }
@@ -121,7 +121,7 @@ class Branch extends Program implements Program.Locatable                       
   Bit emptyRemote ()                                                                                                    // Is a remote branch empty
    {final Bit e = new Bit("empty branch");
 
-    new RemoteExecution(new Int(at.i()), computables(slots.refUsedKeys.offset, slots.refUsedKeys.offsetBits), e)
+    new RemoteExecution(at, computables(slots.refUsedKeys.offset, slots.refUsedKeys.offsetBits), e)
      {void body()
        {e.set(empty());
        }
@@ -131,7 +131,7 @@ class Branch extends Program implements Program.Locatable                       
 
   Int countRemote ()                                                                                                    // Count of key value pairs in a remote branch
    {final Int c = new Int("count key/value pairs in branch");
-    new RemoteExecution(new Int(at.i()), computables(slots.usedKeys.memoryCount.offset), c)
+    new RemoteExecution(at, computables(slots.usedKeys.memoryCount.offset), c)
      {void body()
        {c.set(slots.count());
        }
@@ -199,7 +199,7 @@ class Branch extends Program implements Program.Locatable                       
 
     StepDown (Int Key, boolean Remote)                                                                                  // Return a reference to the next branch down whose sub tree might contain the specified key
      {key.set(Key);                                                                                                     // Record the search key
-      new RemoteExecution(at.i(), computables(Key, at,
+      new RemoteExecution(at, computables(Key, at,
         refSlots.offset,                   refSlots.offsetBits,
         refData.offset,                    refData.offsetBits,
         refTop.offset,                     refTop.offsetBits,
@@ -217,45 +217,40 @@ class Branch extends Program implements Program.Locatable                       
        };
      }
 
-    void stepDown (Int Key)                                                                                                  // Return a reference to the next branch down whose sub tree might contain the specified key
-     {lockBranch();                                                                                                 // Lock the branch
-      final Slots.Find f = slots.new Find(Key);                                                                     // Find result
+    void stepDown (Int Key)                                                                                             // Return a reference to the next branch down whose sub tree might contain the specified key
+     {lockBranch();                                                                                                     // Lock the branch
+      final Slots.Find f = slots.new Find(Key);                                                                         // Find result
       slot.invalidate();
-      eqKey.set(f.equal);                                                                                           // Did we find the key exactly
-      new If (f.empty)                                                                                              // Found the index of a key that is greater than or equal to the search key
-       {void Then()                                                                                                 // Step through top because the body of the branch is empty
+      eqKey.set(f.equal);                                                                                               // Did we find the key exactly
+      new If (f.empty)                                                                                                  // Found the index of a key that is greater than or equal to the search key
+       {void Then()                                                                                                     // Step through top because the body of the branch is empty
          {node.set(top());
          }
         void Else()
-         {new If (f.equal.or(f.lower))                                                                              // Found the index of a key that is greater than or equal to the search key. Lower refers to the relative position of the search key versus the found key
+         {new If (f.equal.or(f.lower))                                                                                  // Found the index of a key that is greater than or equal to the search key. Lower refers to the relative position of the search key versus the found key
            {void Then()
-             {slot.set(f.slot.i());                                                                                 // Step through slot
-              node.set(data(slots.getSlotToKeyIndex(f.slot.i())));                                                  // Next node
+             {slot.set(f.slot.i());                                                                                     // Step through slot
+              node.set(data(slots.getSlotToKeyIndex(f.slot.i())));                                                      // Next node
              }
-            void Else()                                                                                             // Found the index of a key that was less than the search key, so the next index up, if it exists must be the one we want
-             {final Bint n = slots.nextSlot(f.slot.i());                                                            // Next slot
-              new If (n)                                                                                            // Next slot is valid
-               {void Then() {node.set(data(slots.getSlotToKeyIndex(n.i()))); slot.set(n.i());}                      // Node at next level down
-                void Else() {node.set(top());}                                                                      // No next key so step down through top
+            void Else()                                                                                                 // Found the index of a key that was less than the search key, so the next index up, if it exists must be the one we want
+             {final Bint n = slots.nextSlot(f.slot.i());                                                                // Next slot
+              new If (n)                                                                                                // Next slot is valid
+               {void Then() {node.set(data(slots.getSlotToKeyIndex(n.i()))); slot.set(n.i());}                          // Node at next level down
+                void Else() {node.set(top());}                                                                          // No next key so step down through top
                };
              }
            };
          }
        };
-      getLock(node);                                                                                                // Lock the node we have stepped to unless we know that it is already locked
+      getLock(node);                                                                                                    // Lock the node we have stepped to unless we know that it is already locked
      }
 
-    void delete()
-     {new I() {void a() {say("BBBB1111", remoteExecutionArea(), remoteExecutionMode());} boolean trace() {return false;}};
-      new I() {void a() {say("BBBB2222", slot.i());} boolean trace() {return false;}};
-      slots.delete(slot.i());
-      new I() {void a() {say("BBBB3333");} boolean trace() {return false;}};
-     }                                                                             // Delete the slot associated with the key
+    void delete() {slots.delete(slot.i());}                                                                             // Delete the slot associated with the key
    } // StepDown
 
-  void stepDownAndDeleteRemote(Int Key)                                                                                          // Delete the slot containing the specified key assuming it is present
+  void stepDownAndDeleteRemote(Int Key)                                                                                 // Delete the slot containing the specified key assuming it is present
    {final StepDown d = new StepDown(Key, true);
-    new RemoteExecution(new Int(at.i()), computables(Key, d.slot, at,
+    new RemoteExecution(at, computables(Key, d.slot, at,
         refSlots.offset,                   refSlots.offsetBits,
         refData.offset,                    refData.offsetBits,
         refTop.offset,                     refTop.offsetBits,
@@ -332,7 +327,7 @@ class Branch extends Program implements Program.Locatable                       
   private void compactLeft ()                                                                                           // Compact a branch to the left
    {subStart("Branch.compactLeft");
     slots.compactSlotsLeft();                                                                                           // Compact the slots to match
-    slots.compactKeysLeft((t, s)->{data(t, data(s));});                                                                // Compact the slots to match
+    slots.compactKeysLeft((t, s)->{data(t, data(s));});                                                                 // Compact the slots to match
     subFinish();
    }
 
@@ -482,16 +477,10 @@ class Branch extends Program implements Program.Locatable                       
     final StringBuilder s = new StringBuilder();
     new I() {void a() {s.setLength(0); s.append(f("Branch")); } boolean trace() {return false;}};
 
-    final Bint l = getLocation();                                                                                       // Index in memory if present
-    new If (l)
-     {void Then()
-       {final Int i = new Int().set(l);
-        new If (i.gt(0))
-         {void Then() {new I() {void a() {s.append(f(" at: %3d", i.i()));} boolean trace() {return false;}};}
-          void Else() {new I() {void a() {s.append(" ".repeat(8));       } boolean trace() {return false;}};}
-         };
-       }
-      void Else() {new I() {void a() {s.append(" ".repeat(8));           } boolean trace() {return false;}};}
+    final Int i = getLocation();                                                                                       // Index in memory if present
+    new If (i.gt(0))
+     {void Then() {new I() {void a() {s.append(f(" at: %3d", i.i()));} boolean trace() {return false;}};}
+      void Else() {new I() {void a() {s.append(" ".repeat(8));       } boolean trace() {return false;}};}
      };
 
     final Int c = count(), t = top(), v = level();
