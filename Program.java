@@ -4,7 +4,7 @@
 //----------------------------------------------------------------------------------------------------------------------
 // Log changes to memory so that the changes can be undone
 // Add current transaction field to the end of memory after height so that each memory area can record the transaction currently being used to process it and thus make the memory area wait for a transaction to finish before another transaction can start processing the same block of memory
-// Remove initializeJavaMemory(), initializeJavaVars() if possible and move loadMemory call to Memory constructor
+// Remove initializeJavaMemory(), initializeJavaVars() if possible and move loadMemory call to Memory constructor except initialize vars is needed to debug remoteExecution
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
@@ -32,7 +32,7 @@ public class Program extends Test                                               
   final static boolean       suppressExecutionStatistics = true;                                                        // Print wasted read and write operations and other execution statistics
   final static boolean             suppressImmediateOnly = true;                                                        // Only run the immediate mode version to establish test results if false otherwise run immediate and delayed modes if true
   final static int                        verilogTimeOut = 4000;                                                        // Time out a Icarus Verilog run after this many seconds if running locally
-  final int                     instructionTraceLocation = 208260;                                                      // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
+  final int                     instructionTraceLocation = 197680;                                                       // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
   final int                deltaInstructionTraceLocation = 2000;                                                        // Definition of near for instructions
 
   final static FileNames                   verilogFolder = new FileNames().verilog();                                   // Verilog folder contains temporary files which hold the generated Verilog and related files
@@ -1215,7 +1215,7 @@ public class Program extends Test                                               
       if (immediate() && !Value.v) stop("Invalid expected Int has been supplied for testing");
       new I()
        {void    a    ()
-         {if (!got.v) stopIn("Invalid int id:", got.id, "name:", got.name, "being tested. Defined at:", got.traceBack);
+         {if (!got.v) stopIn("Invalid int id:", got.id, "name: '"+got.name+"' being tested. Defined at:", got.traceBack);
           Test.ok(got.i(), Value.i());
          }
         String v() {return "/* Int ok(Int) */";}
@@ -1364,14 +1364,26 @@ public class Program extends Test                                               
     Memory copy (Memory SourceMemory, Int SourceOffset, Int TargetOffset, int Width)                                    // Copy from the specified memory into the current one. Example: copy one left into another during split
      {subStart("Program.Memory.copy");
       if (readOnly) stop("Target memory is read only and so can not be copied into");
-      final Memory S = SourceMemory;
+      final Memory S = SourceMemory;                                                                                    // Source memory
+      final Int    v = new Int("value of memory");                                                                      // Value being transferred between memories
 
-      new ForCount(Width)
+      new ForCount(Width)                                                                                               // Copy the specified number of bytes from the source memory to the target memory
        {void body(Int Index)
-         {final Int s = SourceOffset.Add(Index);
-          final Int t = TargetOffset.Add(Index);
-          final Int v = SourceMemory.getInt(s);                                                                         // Set source memory data value
-                                     putInt(t, v);                                                                      // Save source memory data value in target memory
+         {final Int s = SourceOffset.Add(Index);                                                                        // Source address
+          final Int t = TargetOffset.Add(Index);                                                                        // Target address
+final Int S = addressToArea.addressToArea(s), T = addressToArea.addressToArea(t);
+new I() {void a() {say("KKKK0000 s", s, "t", t, "S", S, "T", T, remoteExecutionArea(), remoteExecutionMode());} boolean trace() {return false;}};
+
+          new RemoteExecution(new Int(addressToArea.addressToArea(s)), computables(s), v)                           // Get value from source memory
+           {void body()
+             {v.set(SourceMemory.getInt(s));
+             }
+           };
+          new RemoteExecution(new Int(addressToArea.addressToArea(t)), computables(t, v))
+           {void body()
+             {putInt(t, v);                                                                                             // Put value into target memory
+             }
+           };
          }
        };
       subFinish();
@@ -1792,11 +1804,12 @@ endmodule
      }
 
     void lockMemory (Int I)                                                                                             // Check that the memory area associated with an address is locked. This is crucial in client server mode to ensure that each memory area is processed by one transaction at a time even when there are gaps between remote execution requests while the transaction does something else before accessing the data in the locked area again
-     {if (!checkLocks) return;                                                                                          // Lock checking is being suppressed to aid debugging
-      if (addressToArea == null) return;                                                                                // Only create locks on permanent memory that might be accessed from more than one transaction
+     {if (addressToArea == null) return;                                                                                // Only create locks on permanent memory that might be accessed from more than one transaction
       new I()
        {void a()
-         {if (remoteExecutionMode() == RemoteExecution.Modes.Local) return;                                             // Require memory to be locked before use in client/server mode.
+         {
+say("KKKK1111", I, remoteExecutionArea(), remoteExecutionMode());
+          if (remoteExecutionMode() == RemoteExecution.Modes.Local) return;                                             // Require memory to be locked before use in client/server mode.
           final int a = addressToArea.addressToArea(I.i());                                                             // Area from memory address
           if (clientServerMode())                                                                                       // If we are in client server mode then memory accesses can only occur on the server
            {final I i = executing;
@@ -1808,10 +1821,12 @@ endmodule
              {stopIn("On wrong server for area, server:", remoteExecutionArea, "area:", a, executing.traceBack);        // The area associated with the server must match the area associated with the address being dereferenced
              }
            }
-          final Locks.Lock l = locks.lockDetails(a);                                                                    // Get the lock for this memory area
-          if (l == null) stopIn("Attempting access to unlocked memory area at location:", I.i(), "area:", a);           // Confirm memory is locked
-          else if (l.transactionId != transactionId)                                                                    // Check the lock is owned by the current transaction
-           {stopIn(l.lockFailTransaction("Unable to access memory locked by a different transaction."));
+          if (checkLocks)                                                                                               // Lock checking can be suppressed to aid debugging of remote execution
+           {final Locks.Lock l = locks.lockDetails(a);                                                                  // Get the lock for this memory area
+            if (l == null) stopIn("Attempting access to unlocked memory area at location:", I.i(), "area:", a);         // Confirm memory is locked
+            else if (l.transactionId != transactionId)                                                                  // Check the lock is owned by the current transaction
+             {stopIn(l.lockFailTransaction("Unable to access memory locked by a different transaction."));
+             }
            }
          }
         boolean trace() {return false;}
@@ -2128,7 +2143,7 @@ endmodule
      }
 
     initializedForExecution = true;                                                                                     // The program is now ready for execution
-say("AAAA Execution Starts");
+
     new Execute(new Execute.Build());                                                                                   // Execute instructions
 
     if (steps >= maxSteps && pc >= 0 && pc < codeSize()) stop("Out of steps after step:", steps);                       // Show ran out of steps
@@ -2283,10 +2298,10 @@ cd {f}; yosys -q {y}                                                            
 //void initializeJavaMemory () {for(Memory m : memories()) for (int i = 0, N = m.size(); i < N;++i) m.units[i] = 0;}    // Clear all of memory to zero
   void dumpJavaMemories ()     {for(Memory m : memories()) appendJavaTrace(m.dumpJavaMemoryInDecimal());}               // Dump all the memories
 
-//void initializeJavaVars ()                                                                                            // Initialize Java variables so that they start with a known value despite being invalid because the valid bit is not tracked in the Verilog version
-// {for (Int i : ints()) if (!i.constant) {i.i(0);      i.v = false;}
-//  for (Bit b : bits()) if (!b.constant) {b.i = false; b.v = false;}
-// }
+  void initializeJavaVars ()                                                                                            // Initialize Java variables so that they start with a known value despite being invalid because the valid bit is not tracked in the Verilog version
+   {for (Int i : ints()) if (!i.constant) {i.i(0);      i.v = false;}
+    for (Bit b : bits()) if (!b.constant) {b.i = false; b.v = false;}
+   }
 
   StringBuilder dumpAllJavaVariables ()                                                                                 // Dump all memories and variables to the Java trace file
    {final StringBuilder s = new StringBuilder();
@@ -3105,9 +3120,9 @@ endmodule
   Memory.Locks.Lock      lockDetails (int Area) {return program().lockDetails(mainMemory, Area);}                       // Get details of a lock in the specified memory
   void checkAllLocksHaveBeenReleased ()         {program().checkAllLocksHaveBeenReleased(mainMemory);}                  // Confirm that all locks have been released unless this is a sub program
 
-  static abstract class AddressToArea   {                   abstract int addressToArea(int a);}                         // Translate an address in memory to an area of memory to be locked
-  static AddressToArea addressToZero () {return new AddressToArea() {int addressToArea(int a) {return 0;}};}            // Area is always zero
-  static AddressToArea addressToOne  () {return new AddressToArea() {int addressToArea(int a) {return a;}};}            // Area is always same as address
+  static abstract class AddressToArea   {                   abstract int addressToArea(int a);   abstract Int addressToArea(Int a);}                            // Translate an address in memory to an area of memory to be locked
+  static AddressToArea addressToZero () {return new AddressToArea() {int addressToArea(int a) {return 0;} Int addressToArea(Int a) {return a.dup().set(0);}};}  // Area is always zero
+  static AddressToArea addressToOne  () {return new AddressToArea() {int addressToArea(int a) {return a;} Int addressToArea(Int a) {return a;             }};}  // Area is always same as address
 
 //D1 Remote execution                                                                                                   // Methods to enable remote execution of delayed mode code
 
@@ -3201,6 +3216,9 @@ endmodule
      {final ByteBuffer X = Buffer;
       X.getInt();                                                                                                       // Skip length
       if (Instructions) {start  = X.getInt(); finish = X.getInt();}                                                     // Optionally get instruction range
+
+      if (Instructions) initializeJavaVars();                                                                           // Reset non constants on the servers so that unset variables are detected if they have not been as remote execution parameters
+
       if (X.position() < X.limit())                                                                                     // Data exists in the buffer so unpack it
        {for (Computable c : Parameters)
          {switch (c)
@@ -4571,8 +4589,8 @@ Locks, size: 2
    }
 
   static void newTests()                                                                                                // Tests being worked on
-   {oldTests();
-    //test_remoteExecutionVars();
+   {//oldTests();
+    test_memoryRef();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
