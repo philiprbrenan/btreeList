@@ -578,6 +578,9 @@ class Tree extends Program                                                      
       try {new Out().put( countArea(), refCount.offset , "count");  } catch (Exception e) {stop();}
       try {new Out().put(heightArea(), refHeight.offset, "height"); } catch (Exception e) {stop();}
      }
+    else
+     {new I() {void a() {mainMemory.dumpMemory(File);} boolean trace() {return false;}};
+     }
    }
 
 //D1 Private Methods                                                                                                    // Private methods supporting Find, insert and delete
@@ -800,8 +803,8 @@ class Tree extends Program                                                      
 
     new For(mnl())                                                                                                      // Step down from branch to branch
      {void body(Int Index, Bit Continue)
-       {new RemoteExecution(new Int(p), computables(p, Key))
-         {void body()
+     //  {new RemoteExecution(new Int(p), computables(p, Key))
+        // {void body()
            {new If (checkTypeLocal(p, BranchOrLeaf.branch))                                                             // On a branch
              {void Then()
                {final Branch          b = branch(p);                                                                    // Current branch
@@ -821,8 +824,8 @@ class Tree extends Program                                                      
               void Else() {freeLock(p);}                                                                                // Stepped down to a leaf so release the read lock on the parent branch because a branch containing the key was not found
              };
            }
-         };
-       }
+   //      };
+   //    }
      };
 
     subFinish();
@@ -995,8 +998,10 @@ class Tree extends Program                                                      
                   step.dec();                                                                                           // Path is now shorter
                  }
                 void Else()
-                 {//b.new StepDown(key).delete();                                                                       // The empty stalk terminates in the boy of a branch so we can remove it
-                   b.stepDownAndDeleteRemote(key);                                                                      // The empty stalk terminates in the boy of a branch so we can remove it
+                 {new I() {void a() {say("DDDDD1111");} boolean trace() {return false;}};
+                 //b.new StepDown(key, true).delete();                                                                   // The empty stalk terminates in the body of a branch so we can remove it
+                   b.stepDownAndDeleteRemote(key);                                                                    // The empty stalk terminates in the body of a branch so we can remove it
+new I() {void a() {say("DDDDD2222");} boolean trace() {return false;}};
                  }
                };
              }
@@ -1009,7 +1014,7 @@ class Tree extends Program                                                      
        {void body(Int Index, Bit Continue)
          {final Int             i = step.Sub(Index).add(start).dec();                                                   // Index of parent branch that contains the split siblings
           final Branch          p = branch(getPath(i));                                                                 // Parent branch containing split children
-          final Branch.StepDown d = p.new StepDown(key, true);                                                                // Locate key slot
+          final Branch.StepDown d = p.new StepDown(key, true);                                                          // Locate key slot
           new ForCount(new Int(4))                                                                                      // Try each merge possibility in turn
            {void body(Int Index)
              {new If (Index.eq(0)) {void Then() {mergeLeftLeft(  p, d.slot, m);}};
@@ -1233,7 +1238,7 @@ new I() {void a() {say("AAAA4444", f.data);} boolean trace() {return false;}};
             p.mergeUp();                                                                                                // Merge leaf and nodes above
             countDec();                                                                                                 // Count deleted key
 new I() {void a() {say("AAAA5555", f.data);} boolean trace() {return false;}};
-if (false)  new If (p.eqKey) {void Then() {FindBranchAndUpdateKey(Key);}};                                              // If the key being deleted was present in a branch we should find it and replace it with the new maximum key under the key being deleted to maintain the invariant that the key in the branch is equal to the maximum key in the tree below
+            new If (p.eqKey) {void Then() {FindBranchAndUpdateKey(Key);}};                                              // If the key being deleted was present in a branch we should find it and replace it with the new maximum key under the key being deleted to maintain the invariant that the key in the branch is equal to the maximum key in the tree below
            }
          };
        }
@@ -3292,7 +3297,7 @@ Leaf   at:  12 size:   2, count:   2
     final String f = "/tmp/memory/test_csDelete_via";
     final Tree T = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(saveFile))
      {protected void treeCode()
-       {new ForCount(One, new Int(3))
+       {new ForCount(One, new Int(4))
          {void body(Int Index)
            {final Bint d = delete(new Int(Index));
             d.i().ok(Index.Mul(11));
