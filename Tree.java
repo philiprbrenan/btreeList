@@ -256,9 +256,9 @@ class Tree extends Program                                                      
    }
 
   private void free (Locatable Free)                                                                                    // Free a leaf or a branch and invalidate its contents
-   {final Bint a = Free.getLocation();
+   {final Int a = Free.getLocation();
     lockFreeChain();
-    freeChain.set(a.i());
+    freeChain.set(a);
     unlockFreeChain();
    }
 
@@ -306,7 +306,7 @@ class Tree extends Program                                                      
    {final Int a = nodeAddress(Node);                                                                                    // Area of memory containing node
 
     getLock(Node);
-    final Int t = mainMemory.getInt(nodeAddress(Node));                                                                // The type of the memory (Leaf or Branch) is held in the first integer of the memory
+    final Int t = mainMemory.getInt(nodeAddress(Node));                                                                 // The type of the memory (Leaf or Branch) is held in the first integer of the memory
     freeLock(Node);
 
     return t.eq(Type.value());
@@ -557,7 +557,7 @@ class Tree extends Program                                                      
        }
      }
 
-    if (clientServerMode)                                                                                             // In client server mode we have to go to each server in turn to write the memory it controls
+    if (clientServerMode)                                                                                               // In client server mode we have to go to each server in turn to write the memory it controls
      {new I()
        {void a()
          {makePath(fpx(File));
@@ -570,7 +570,7 @@ class Tree extends Program                                                      
         boolean trace() {return false;}
        };
 
-      for(int i = 0; i < numberOfNodes; ++i)                                                                        // Nodes
+      for(int i = 0; i < numberOfNodes; ++i)                                                                            // Nodes
        {final int I = i;
         new RemoteExecution(new Int(i), computables())
          {void body()
@@ -791,7 +791,7 @@ class Tree extends Program                                                      
              {leaf.set(p);                                                                                              // Show the key and matching leaf, free the read lock after the key and data have been read from the leaf
              }
             void Else()                                                                                                 // On a branch
-             {final Branch.StepDown d = branch(p).new StepDown(key, true);                                                    // Step down details
+             {final Branch.StepDown d = branch(p).new StepDown(key, true);                                              // Step down details
               freeLock(p);
               p.set(d.node);                                                                                            // Step down to next level
               Continue.set();                                                                                           // Continue search
@@ -920,7 +920,7 @@ class Tree extends Program                                                      
               leaf.set(p);                                                                                              // End the path on a leaf
              }
             void Else()                                                                                                 // On a branch
-             {final Branch.StepDown d = branch(p).new StepDown(key, true);                                                    // Step down
+             {final Branch.StepDown d = branch(p).new StepDown(key, true);                                              // Step down
               new If (d.eqKey) {void Then() {eqKey.set();}};                                                            // Stepped through a key equal to the search key
               putPath(step, p);                                                                                         // Record index of node along path
               step.inc();                                                                                               // Next step along the path
@@ -967,11 +967,11 @@ class Tree extends Program                                                      
              {final SplitRootBranch s = new SplitRootBranch();                                                          // Split the root branch
               final Branch b = s.root;                                                                                  // Root branch
               new If (key.le(s.splitKey))                                                                               // Update the path if the key to be inserted is less then the splitting key as the path will now go through the split out left branch
-               {void Then() {putPath(start, s.left .at.i()); s.right.unlockBranch();}                                   // Step through left node which is known to exist because we just inserted it. Unlock the right branch as we are going through the left branch
-                void Else() {putPath(start, s.right.at.i()); s.left .unlockBranch();}                                   // Divert through first element of root now that it has been split. Free the left branch as we are going through the right branch
+               {void Then() {putPath(start, s.left .at); s.right.unlockBranch();}                                       // Step through left node which is known to exist because we just inserted it. Unlock the right branch as we are going through the left branch
+                void Else() {putPath(start, s.right.at); s.left .unlockBranch();}                                       // Divert through first element of root now that it has been split. Free the left branch as we are going through the right branch
                };
 
-              start.dec(); putPath(start, s.root.at.i());                                                               // Add the root back to the path after addressing a path element in which to record the root
+              start.dec(); putPath(start, s.root.at);                                                                   // Add the root back to the path after addressing a path element in which to record the root
               split.set(split.i().inc());                                                                               // Step up over split root which no longer needs splitting
              }
            };
@@ -979,18 +979,18 @@ class Tree extends Program                                                      
            {void body(Int Index)
              {final Branch r = branch(getPath(Index.Dec()));                                                            // Parent branch whose child should be split
               final Branch c = branch(getPath(Index)      );                                                            // Child branch that should be split
-              final Branch.StepDown d = r.new StepDown(key, true);                                                            // Step down
+              final Branch.StepDown d = r.new StepDown(key, true);                                                      // Step down
               final Branch l = branch();                                                                                // Create a new branch to split into
               final Int   sk = c.splitLeft(l);                                                                          // Splitting key
 
               new If (d.slot)                                                                                           // Stepped through top
-               {void Then() {r.insert(sk, l.getLocation().i(), d.slot);}                                                // Insert split out branch just below the key in this slot
-                void Else() {r.insert(sk, l.getLocation().i(), new Bint());}                                            // Insert split out branch as last element of parent branch body
+               {void Then() {r.insert(sk, l.getLocation(), d.slot);}                                                    // Insert split out branch just below the key in this slot
+                void Else() {r.insert(sk, l.getLocation(), new Bint());}                                                // Insert split out branch as last element of parent branch body
                };
 
               new If (key.le(sk))                                                                                       // Update the path if the key to be inserted is less then the splitting key as the path will now go through the split out left branch
-               {void Then() {putPath(Index, l.getLocation().i()); r.unlockBranch();}                                    // Update path with diversion through left branch
-                void Else() {                                     l.unlockBranch();}                                    // Diversion continues through right branch so we can unlock the left branch
+               {void Then() {putPath(Index, l.getLocation()); r.unlockBranch();}                                        // Update path with diversion through left branch
+                void Else() {                                 l.unlockBranch();}                                        // Diversion continues through right branch so we can unlock the left branch
                };
              }
            };
@@ -1024,10 +1024,8 @@ class Tree extends Program                                                      
                   step.dec();                                                                                           // Path is now shorter
                  }
                 void Else()
-                 {new I() {void a() {say("DDDDD1111");} boolean trace() {return false;}};
-                 //b.new StepDown(key, true).delete();                                                                   // The empty stalk terminates in the body of a branch so we can remove it
-                   b.stepDownAndDeleteRemote(key);                                                                    // The empty stalk terminates in the body of a branch so we can remove it
-new I() {void a() {say("DDDDD2222");} boolean trace() {return false;}};
+                 {//b.new StepDown(key, true).delete();                                                                 // The empty stalk terminates in the body of a branch so we can remove it
+                   b.stepDownAndDeleteRemote(key);                                                                      // The empty stalk terminates in the body of a branch so we can remove it
                  }
                };
              }
@@ -1164,8 +1162,8 @@ new I() {void a() {say("DDDDD2222");} boolean trace() {return false;}};
                 l.copy(R);                                                                                              // Duplicate the root
                 final Int    k = l.splitRight(r);                                                                       // Split the root leaf in two
                 final Branch b = makeBranch(root());                                                                    // Make the root into a branch
-                b.insert(k, l.getLocation().i());                                                                       // Insert the left leaf
-                b.top(r.getLocation().i());                                                                             // The right leaf becomes top of the root branch
+                b.insert(k, l.getLocation());                                                                           // Insert the left leaf
+                b.top(r.getLocation());                                                                                 // The right leaf becomes top of the root branch
                 new If (Key.le(k))                                                                                      // Insert left or right leaf depending on key versus splitting key
                  {void Then() {l.insert(Key, Data);}
                   void Else() {r.insert(Key, Data);}
@@ -1221,7 +1219,7 @@ new I() {void a() {say("DDDDD2222");} boolean trace() {return false;}};
     final Bint s = new Bint();                                                                                          // Record the slot through which we are stepping from the parent of the last full branch in the path
     new If (d.slot) {void Then() {s.copy(d.slot);}};                                                                    // If the leaf was reached by stepping through top then insert the new left leaf high
 
-    P.insert(sk, l.getLocation().i(), s);                                                                               // Insert new left leaf below the key in the indicated slot
+    P.insert(sk, l.getLocation(), s);                                                                                   // Insert new left leaf below the key in the indicated slot
 
     new If (Key.le(sk))                                                                                                 // Insert the key in the left leaf if it less than the splitting key
      {void Then() {l.insert(Key, Data);}                                                                                // Insert key in the left leaf and unlock the right leaf as it is no longer part of the path to the key
@@ -1236,20 +1234,16 @@ new I() {void a() {say("DDDDD2222");} boolean trace() {return false;}};
    {subStart("Tree.delete");
     final Bint data = new Bint("data");                                                                                 // Data associated with key if the key is present in the tree
     getLock(root());                                                                                                    // Lock the root
-new I() {void a() {say("AAAA1111", Key, remoteExecutionArea(), remoteExecutionMode());} boolean trace() {return false;}};
+
     new If (isRootLeaf())
      {void Then()                                                                                                       // The root is a leaf
        {final Leaf             R = leaf(root());                                                                        // Load root
-say("AAAAaaaa", R.slots.printSlots());
         final Leaf.FindLeafKey f = R.new FindLeafKey(Key);                                                              // Search for key in root
-new I() {void a() {say("AAAA2222", f.data);} boolean trace() {return false;}};
         new If (f.slot)                                                                                                 // Found the slot containing the data
          {void Then()                                                                                                   // Key exists in leaf
            {data.set(f.data);                                                                                           // Data associated with key
             f.deleteKey();                                                                                              // Remove key from root leaf comprising tree
             countDec();                                                                                                 // Count deleted key
-new I() {void a() {say("AAAA3333");} boolean trace() {return false;}};
-new I() {void a() {say("AAAA3333", f.data);} boolean trace() {return false;}};
            }
          };
         R.unlockLeaf();                                                                                                 // Unlock root
@@ -1258,22 +1252,17 @@ new I() {void a() {say("AAAA3333", f.data);} boolean trace() {return false;}};
        {final Path             p = new Path(Key);                                                                       // Path to leaf that should contain key
         final Leaf             l = leaf(p.leaf);                                                                        // Containing leaf
         final Leaf.FindLeafKey f = l.new FindLeafKey(Key);                                                              // Search for key in root
-new I() {void a() {say("AAAA4444");} boolean trace() {return false;}};
-new I() {void a() {say("AAAA4444", f.data);} boolean trace() {return false;}};
         new If (f.slot)                                                                                                 // Found the slot containing the key
          {void Then()                                                                                                   // Key exists in leaf
            {data.set(f.data);                                                                                           // Data associated with key
             f.deleteKey();                                                                                              // Remove key from leaf in tree tree
             p.mergeUp();                                                                                                // Merge leaf and nodes above
             countDec();                                                                                                 // Count deleted key
-new I() {void a() {say("AAAA5555");} boolean trace() {return false;}};
-new I() {void a() {say("AAAA5555", f.data);} boolean trace() {return false;}};
             new If (p.eqKey) {void Then() {FindBranchAndUpdateKey(Key);}};                                              // If the key being deleted was present in a branch we should find it and replace it with the new maximum key under the key being deleted to maintain the invariant that the key in the branch is equal to the maximum key in the tree below
            }
          };
        }
      };
-new I() {void a() {say("AAAA666");} boolean trace() {return false;}};
     subFinish();
     return data;                                                                                                        // Data associated with key if valid else no such key
    }
@@ -1301,10 +1290,10 @@ new I() {void a() {say("AAAA666");} boolean trace() {return false;}};
 
       final Int    k = splitKey = l.splitRight(r);                                                                      // Splitting key
       R.clear();                                                                                                        // Clear the root
-      makeBranch(R.getLocation().i());                                                                                  // Mark the root as a branch
+      makeBranch(R.getLocation());                                                                                      // Mark the root as a branch
 
-      R.insertEmpty(k, l.getLocation().i());                                                                            // Insert the left branch below the splitting key
-      R.top(r.getLocation().i());                                                                                       // Insert right as top of root
+      R.insertEmpty(k, l.getLocation());                                                                                // Insert the left branch below the splitting key
+      R.top(r.getLocation());                                                                                           // Insert right as top of root
 
       R.level(l.level().inc());                                                                                         // Level of root is no one more than that of the branches below
       heightInc();                                                                                                      // Increase height of tree
@@ -1396,26 +1385,26 @@ new I() {void a() {say("AAAA666");} boolean trace() {return false;}};
   private void mergeLeft (Branch Parent, Bint Pos, Merge Merge)                                                         // Merge into the specified sibling, referenced as a slot, from its left hand sibling and remove the left hand sibling if this is possible. The specified position is the slot number of the key relative to which to merge. If the specified position is invalid top is assumed.  Ensure that both nodes in the merge are locked
    {subStart("Tree.mergeLeft");
 
-    new RemoteExecution(new Int(Parent.at.i()), computables(), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
+    new RemoteExecution(Parent.at, computables(), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
      {void body()
-       {final Bint   L = new Bint();                                                                                        // Left child slot
+       {final Bint   L = new Bint();                                                                                    // Left child slot
         Merge.clear();
 
-        new If (Pos)                                                                                                        // Merging relative to top
-         {void Then() {L.copy(Parent.prevSlot(Pos.i()));}                                                                   // There might be a previous sibling to the left from a child in the body of the parent
-          void Else() {L.copy(Parent.lastSlot());}                                                                          // There might be a child in the body of the parent to merge with top
+        new If (Pos)                                                                                                    // Merging relative to top
+         {void Then() {L.copy(Parent.prevSlot(Pos.i()));}                                                               // There might be a previous sibling to the left from a child in the body of the parent
+          void Else() {L.copy(Parent.lastSlot());}                                                                      // There might be a child in the body of the parent to merge with top
          };
 
-        new If (L)                                                                                                          // A left child exists
+        new If (L)                                                                                                      // A left child exists
          {void Then()
-           {final Int l = stepDownAt(Parent, L.i());                                                                        // Index of left  node
-            getLock(l);                                                                                                     // Lock left as not on already locked path, method "mergeLeftIntoRightSibling" will
+           {final Int l = stepDownAt(Parent, L.i());                                                                    // Index of left  node
+            getLock(l);                                                                                                 // Lock left as not on already locked path, method "mergeLeftIntoRightSibling" will
             final Int r = new Int();
             new If (Pos)
-             {void Then() {r.set(stepDownAt (Parent, Pos.i()));}                                                            // Siblings entirely within body of parent
-              void Else() {r.set(stepDownTop(Parent));}                                                                     // Right node of merge is top of parent
+             {void Then() {r.set(stepDownAt (Parent, Pos.i()));}                                                        // Siblings entirely within body of parent
+              void Else() {r.set(stepDownTop(Parent));}                                                                 // Right node of merge is top of parent
              };
-            //mergeLeftIntoRightSibling(Parent, L, Pos, l, r, false);                                                       // Merge
+            //mergeLeftIntoRightSibling(Parent, L, Pos, l, r, false);                                                   // Merge
             Merge.set(L, Pos, l, r);
            }
          };
@@ -1427,8 +1416,8 @@ new I() {void a() {say("AAAA666");} boolean trace() {return false;}};
 
   private void mergeLeftLeft (Branch Parent, Bint Pos, Merge Merge)                                                     // Merge into the left hand sibling of the specified sibling from the left hand sibling of the left hand sibling of the specified sibling if this is possible. The specified position is the slot number of the key relative to which to merge. If the specified position is invalid top is assumed.  Ensure that both nodes in the merge are locked
    {subStart("mergeLeftLeft");
-new I() {void a() {say("XXXXX", Pos.i());} boolean trace() {return false;}};
-    new RemoteExecution(new Int(Parent.at.i()), computables(Pos), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
+
+    new RemoteExecution(Parent.at, computables(Pos), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
      {void body()
        {final Bint R = new Bint();                                                                                      // Right child of merge
         Merge.clear();
@@ -1460,7 +1449,7 @@ new I() {void a() {say("XXXXX", Pos.i());} boolean trace() {return false;}};
 
   private void mergeRight (Branch Parent, Bint Pos, Merge Merge)                                                        // Merge the specified sibling into its right hand sibling if this is possible. The specified position is the slot number of the key relative to which to merge. Ensure that both nodes in the merge are locked
    {subStart("Tree.mergeRight");
-    new RemoteExecution(new Int(Parent.at.i()), computables(), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
+    new RemoteExecution(Parent.at, computables(), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
      {void body()
        {final Bint   L = Pos;
         Merge.clear();
@@ -1486,7 +1475,7 @@ new I() {void a() {say("XXXXX", Pos.i());} boolean trace() {return false;}};
 
   private void mergeRightRight (Branch Parent, Bint Pos, Merge Merge)                                                   // Merge the right hand sibling of the specified sibling with the right hand sibling of the right hand sibling if this is possible. The specified position is the slot number of the key relative to which to merge. Ensure that both nodes in the merge are locked
    {subStart("Tree.mergeRightRight");
-    new RemoteExecution(new Int(Parent.at.i()), computables(), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
+    new RemoteExecution(Parent.at, computables(), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
      {void body()
        {final Bint L = new Bint();                                                                                      // Left child of merge
         Merge.clear();
@@ -1714,9 +1703,9 @@ new I() {void a() {say("XXXXX", Pos.i());} boolean trace() {return false;}};
     b.insert(t.new Int(4), t.new Int(44)); t.countInc();
     c.insert(t.new Int(5), t.new Int(55));
 
-    final Leaf   A = t.leaf  (a.at.i());   t.isAllocated(a.at.i()).ok(true);
-    final Leaf   B = t.leaf  (b.at.i());   t.isAllocated(b.at.i()).ok(true);
-    final Branch C = t.branch(c.at.i());   t.isAllocated(c.at.i()).ok(true);
+    final Leaf   A = t.leaf  (a.at);   t.isAllocated(a.at).ok(true);
+    final Leaf   B = t.leaf  (b.at);   t.isAllocated(b.at).ok(true);
+    final Branch C = t.branch(c.at);   t.isAllocated(c.at).ok(true);
 
     A.insert(t.One, t.new Int(11)); t.countInc();
     B.insert(t.new Int(3), t.new Int(33)); t.countInc();
@@ -1752,8 +1741,8 @@ Branch at:   2 size:   3, count:   2, top:   0, level:   0
    1     6    66
 """);
 
-               t.isAllocated(a.at.i()).ok(true);
-    t.free(A); t.isAllocated(a.at.i()).ok(false);  t.countDec(); t.countDec();
+               t.isAllocated(a.at).ok(true);
+    t.free(A); t.isAllocated(a.at).ok(false);  t.countDec(); t.countDec();
     t.dumpProgramState("BBBB");
 
     //stop(t.mainMemoryMd5Sum());
@@ -1779,8 +1768,8 @@ Branch at:   2 size:   3, count:   2, top:   0, level:   0
    0     5    55
    1     6    66
 """);
-               t.isAllocated(b.at.i()).ok(true);
-    t.free(b); t.isAllocated(b.at.i()).ok(false);   t.countDec(); t.countDec();
+               t.isAllocated(b.at).ok(true);
+    t.free(b); t.isAllocated(b.at).ok(false);   t.countDec(); t.countDec();
     t.dumpProgramState("CCCC");
 
     //stop(t.mainMemoryMd5Sum());
@@ -1803,8 +1792,8 @@ Branch at:   2 size:   3, count:   2, top:   0, level:   0
    1     6    66
 """);
 
-               t.isAllocated(c.at.i()).ok(true);
-    t.free(c); t.isAllocated(c.at.i()).ok(false);
+               t.isAllocated(c.at).ok(true);
+    t.free(c); t.isAllocated(c.at).ok(false);
     t.dumpProgramState("DDDD");
 
     //stop(t.mainMemoryMd5Sum());
