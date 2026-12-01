@@ -2,8 +2,7 @@
 // Leaf of a B-tree implemented using distributed sparse slots.
 // Philip R Brenan at appaapps dot com, Appa Apps Ltd Inc., 2026
 //----------------------------------------------------------------------------------------------------------------------
-// Replace "at" as a "Bint" with "Int"
-// Rename  unitMemoryRef with mainMemoryRef
+// Rename  mainMemoryRef with mainMemoryRef
 // Reduce the amount of data sent in FindLeafKey by creating a leaf description on the remote
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
@@ -12,7 +11,7 @@ import java.util.*;
 class Leaf extends Program implements Program.Locatable                                                                 // A leaf in a B-tree that translates keys into values to be implemented as an application specific integrated circuit
  {final int         maxSize;                                                                                            // The maximum number of entries in a leaf of the tree
   final Slots         slots;                                                                                            // Slots used to order keys in leaf
-  Memory.Ref  unitMemoryRef = null;                                                                                     // Byte memory reference containing the tree
+  Memory.Ref  mainMemoryRef = null;                                                                                     // Byte memory reference containing the tree
   final Int              at = new Int();                                                                                // An optional representation of the location of the leaf sufficient to be able to free it
   final Memory.Ref refSlots;                                                                                            // The slot associated with each key being used
   final Memory.Ref refData;                                                                                             // Bitset showing which slots are being mapped to keys
@@ -25,13 +24,13 @@ class Leaf extends Program implements Program.Locatable                         
     Int                          at;                                                                                    // The location of the leaf
     boolean               immediate = true;                                                                             // Immediate execution mode
     Program                  parent;                                                                                    // Parent program if any
-    Memory.Ref        unitMemoryRef;                                                                                    // Program memory to be used
+    Memory.Ref        mainMemoryRef;                                                                                    // Program memory to be used
     MemoryPositions memoryPositions;                                                                                    // Layout of memory
     Slots.Build               slots;                                                                                    // Bytes needed for slots
 
     Build immediate (boolean Immediate ) {immediate     = Immediate; return this;}
     Build   maxSize (int     MaxSize   ) {maxSize       = MaxSize;   return this;}
-    Build    memory (Memory.Ref Ref    ) {unitMemoryRef = Ref;       return this;}
+    Build    memory (Memory.Ref Ref    ) {mainMemoryRef = Ref;       return this;}
     Build    parent (Program Parent    ) {parent        = Parent;    return this;}
     Build        at (Int     At        ) {at            = At;        return this;}
 
@@ -40,7 +39,7 @@ class Leaf extends Program implements Program.Locatable                         
       final Slots.Build   s = slots = new Slots.Build().numberOfKeys(maxSize);
       final Program.Build S = s.build();                                                                                // Has the side effect of computing the size of the slots
       memoryPositions       = new MemoryPositions();
-      if (unitMemoryRef == null) p.memory(size());
+      if (mainMemoryRef == null) p.memory(size());
       if (parent        != null) p.parent(parent);
       p.immediate(immediate);
       return p;
@@ -64,9 +63,9 @@ class Leaf extends Program implements Program.Locatable                         
     if (maxSize % 2 == 1) stop("MaxSize should be even not odd:", maxSize);                                             // Not strictly true but slightly easier to cope with
     if (maxSize < 2)      stop("MaxSize must be at least 2:",     maxSize);
     final Build.MemoryPositions m = build.memoryPositions;
-    unitMemoryRef = Build.unitMemoryRef != null ? Build.unitMemoryRef : mainMemory.new Ref(0);                          // Either a reference to some memory has been supplied or create a reference to some locally allocated memory to contain the bitset
-    refSlots      = unitMemoryRef.step(m.posSlots);                                                                     // Slots provide an order to order the keys which are stored unordered.  Using one level of indirection to the keys speeds up insertions by allowing the narrower slot references to be moved rather than the wider keys
-    refData       = unitMemoryRef.step(m.posData);                                                                      // Slots in use
+    mainMemoryRef = Build.mainMemoryRef != null ? Build.mainMemoryRef : mainMemory.new Ref(0);                          // Either a reference to some memory has been supplied or create a reference to some locally allocated memory to contain the bitset
+    refSlots      = mainMemoryRef.step(m.posSlots);                                                                     // Slots provide an order to order the keys which are stored unordered.  Using one level of indirection to the keys speeds up insertions by allowing the narrower slot references to be moved rather than the wider keys
+    refData       = mainMemoryRef.step(m.posData);                                                                      // Slots in use
     if (build.at != null) at.set(build.at);                                                                             // The location of the leaf, if supplied
     slots         = new Slots(new Slots.Build().numberOfKeys(maxSize).memory(refSlots).parent(program()));              // Slots for leaf
     leafCode();                                                                                                         // Generate machine code if any assembler code has been supplied
@@ -89,8 +88,8 @@ class Leaf extends Program implements Program.Locatable                         
   private void       data (Int Index, Int Value) {refData.putInt(Index, Value);}                                        // Set the data at the index specified directly
   private void   slotData (Int Index, Int Value) {refData.putInt(keyIndex(Index), Value);}                              // Set the data at the index specified by slot
   private int bytesNeeded ()                     {return build.size();}                                                 // Number of bytes needed to contain a leaf
-  void              clear ()                     {unitMemoryRef.clear(bytesNeeded());}                                  // Clear memory associated with the leaf
-  void               copy (Leaf Source)          {unitMemoryRef.copy(Source.unitMemoryRef, bytesNeeded());}             // Copy one leaf into another leaf
+  void              clear ()                     {mainMemoryRef.clear(bytesNeeded());}                                  // Clear memory associated with the leaf
+  void               copy (Leaf Source)          {mainMemoryRef.copy(Source.mainMemoryRef, bytesNeeded());}             // Copy one leaf into another leaf
 
   private Bint  firstSlot ()                     {return slots.firstSlot();}                                            // First occupied slot
   private Bint   nextSlot (Int Pos)              {return slots.nextSlot(Pos);}                                          // Next occupied slot after the given slot
