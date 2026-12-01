@@ -21,8 +21,8 @@ class Tree extends Program                                                      
   final int         numberOfNodes;                                                                                      // Maximum number of leaves plus branches in this tree
   final int maximumNumberOfLevels;                                                                                      // Maximum number of levels in tree to prevent runaways while debugging
   final int              nodeSize;                                                                                      // The size of each node in the tree: a node must be able to hold a branch or a leaf
-  final int      logTwoSizeOfNode;                                                                                      // LOg two of the size of a node
-  final Memory.Ref  unitMemoryRef;                                                                                      // Memory used by tree leaves and branches
+  final int      logTwoSizeOfNode;                                                                                      // Log two of the size of a node
+  final Memory.Ref  mainMemoryRef;                                                                                      // Memory used by tree leaves and branches
   final Memory.Ref       refNodes;                                                                                      // The nodes associated with this tree
   final Memory.Ref   refFreeChain;                                                                                      // The free chain for this tree
   final Memory.Ref       refCount;                                                                                      // The number of keys in this tree
@@ -177,11 +177,11 @@ class Tree extends Program                                                      
     build            = Build;                                                                                           // Keep the build for future reference
     nodeSize         = build.nodeSize;                                                                                  // Size of a node in the tree
     logTwoSizeOfNode = logTwo(nodeSize);                                                                                // Size of a node in the tree
-    unitMemoryRef    = mainMemory.new Ref(0);                                                                           // Memory used by tree
-    refNodes         = unitMemoryRef.step(build.memoryPositions.posNodes);                                              // Memory for nodes
-    refFreeChain     = unitMemoryRef.step(build.memoryPositions.posFreeChain);                                          // Memory for free chain
-    refCount         = unitMemoryRef.step(build.memoryPositions.posCount);                                              // Memory for key count
-    refHeight        = unitMemoryRef.step(build.memoryPositions.posHeight);                                             // Memory for height of tree
+    mainMemoryRef    = mainMemory.new Ref(0);                                                                           // Memory used by tree
+    refNodes         = mainMemoryRef.step(build.memoryPositions.posNodes);                                              // Memory for nodes
+    refFreeChain     = mainMemoryRef.step(build.memoryPositions.posFreeChain);                                          // Memory for free chain
+    refCount         = mainMemoryRef.step(build.memoryPositions.posCount);                                              // Memory for key count
+    refHeight        = mainMemoryRef.step(build.memoryPositions.posHeight);                                             // Memory for height of tree
     mergePath        = new Memory(mnl2(), "mergePath", new Memory.ReadWrite(), null, null);                             // Memory for the steps taken along the merge path - each integer corresponds to the location of a branch in the path from the root to the leaf that should contain the key
     addressToArea    = build.addressToArea;                                                                             // Record address to area translate function for this tree
     addressToArea.program = (Program)this;                                                                              // Update address to area translation with the program associated with this tree as the class "AddressToArea" had to be declared as static to make it possible to construct a parameter list describing the tree to be created
@@ -361,7 +361,7 @@ class Tree extends Program                                                      
   private Leaf makeLeaf (Int Node)                                                                                      // Make a leaf from the specified node given the locked status of the node
    {final Leaf l = leaf(Node, false);
 
-    new RemoteExecution(Node, computables(Zero, l.unitMemoryRef.offset))
+    new RemoteExecution(Node, computables(Zero, l.mainMemoryRef.offset))
      {void body()
        {l.clear();
         setType(Node, BranchOrLeaf.leaf);
