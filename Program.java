@@ -32,7 +32,7 @@ public class Program extends Test                                               
   final static boolean       suppressExecutionStatistics = true;                                                        // Print wasted read and write operations and other execution statistics
   final static boolean             suppressImmediateOnly = true;                                                        // Only run the immediate mode version to establish test results if false otherwise run immediate and delayed modes if true
   final static int                        verilogTimeOut = 4000;                                                        // Time out a Icarus Verilog run after this many seconds if running locally
-  final int                     instructionTraceLocation = 197680;                                                       // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
+  final int                     instructionTraceLocation = 197680;                                                      // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
   final int                deltaInstructionTraceLocation = 2000;                                                        // Definition of near for instructions
 
   final static FileNames                   verilogFolder = new FileNames().verilog();                                   // Verilog folder contains temporary files which hold the generated Verilog and related files
@@ -1371,10 +1371,8 @@ public class Program extends Test                                               
        {void body(Int Index)
          {final Int s = SourceOffset.Add(Index);                                                                        // Source address
           final Int t = TargetOffset.Add(Index);                                                                        // Target address
-final Int S = addressToArea.addressToArea(s), T = addressToArea.addressToArea(t);
-new I() {void a() {say("KKKK0000 s", s, "t", t, "S", S, "T", T, remoteExecutionArea(), remoteExecutionMode());} boolean trace() {return false;}};
 
-          new RemoteExecution(new Int(addressToArea.addressToArea(s)), computables(s), v)                           // Get value from source memory
+          new RemoteExecution(new Int(addressToArea.addressToArea(s)), computables(s), v)                               // Get value from source memory
            {void body()
              {v.set(SourceMemory.getInt(s));
              }
@@ -1807,9 +1805,7 @@ endmodule
      {if (addressToArea == null) return;                                                                                // Only create locks on permanent memory that might be accessed from more than one transaction
       new I()
        {void a()
-         {
-say("KKKK1111", I, remoteExecutionArea(), remoteExecutionMode());
-          if (remoteExecutionMode() == RemoteExecution.Modes.Local) return;                                             // Require memory to be locked before use in client/server mode.
+         {if (remoteExecutionMode() == RemoteExecution.Modes.Local) return;                                             // Require memory to be locked before use in client/server mode.
           final int a = addressToArea.addressToArea(I.i());                                                             // Area from memory address
           if (clientServerMode())                                                                                       // If we are in client server mode then memory accesses can only occur on the server
            {final I i = executing;
@@ -1911,7 +1907,7 @@ say("KKKK1111", I, remoteExecutionArea(), remoteExecutionMode());
      }
    } // Memory
 
-  interface Locatable {Bint getLocation();}                                                                             // The location of an object in memory
+  interface Locatable {Int getLocation();}                                                                              // The location of an object in memory
 
   String mainMemoryMd5Sum () {return md5Sum(mainMemory.units);}                                                         // Get md5 sum of main memory
 
@@ -3192,7 +3188,7 @@ endmodule
        {switch (c)
          {case Bit  B -> {X.putInt(B.b() ? 1 : 0);}
           case Int  I -> {X.putInt(I.i());}
-          case Bint C -> {X.putInt(C.b.i ? 1 : 0); if (C.b.i) X.putInt(C.ii());}                                            // Send the associated integer only if it is valid
+          case Bint C -> {X.putInt(C.b.i ? 1 : 0); if (C.b.i) X.putInt(C.ii());}                                        // Send the associated integer only if it is valid
           default     ->  stop("Unknown computable type:"+c);
          }
        }
@@ -4613,4 +4609,5 @@ Locks, size: 2
  }
 //https://github.com/philiprbrenan/btreeList/compare/oldSha...newSha                                                    // Compare github commits
 // ^.{10,119}//                                                                                                         // Misplaced comment markers
+// ^.{121,}//                                                                                                         // Misplaced comment markers
 // \b[A-Za-z_$][A-Za-z0-9_$]*(?:| {2,})\(.*?\)(?: *//[^\r\n]*)?(?:\r?\n *//[^\r\n]*)* *\{                               // Methods declared without intervening space
