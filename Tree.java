@@ -3320,7 +3320,7 @@ Leaf   at:  12 size:   2, count:   2
     final String f = "/tmp/memory/test_csDelete_via";
     final Tree T = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(saveFile))
      {protected void treeCode()
-       {new ForCount(One, new Int(4))
+       {new ForCount(One, new Int(5))
          {void body(Int Index)
            {final Bint d = delete(new Int(Index));
             d.i().ok(Index.Mul(11));
