@@ -3,7 +3,6 @@
 // Philip R Brenan at appaapps dot com, Appa Apps Ltd Inc., 2026
 //----------------------------------------------------------------------------------------------------------------------
 // StepDown - make a branch inside the remote  execution block to avoid the long remote parameter list
-// Replace "at" as a "Bint" with "Int"
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
@@ -12,7 +11,7 @@ class Branch extends Program implements Program.Locatable                       
  {final int         maxSize;                                                                                            // The maximum number of entries in a branch of the tree
   final Slots         slots;                                                                                            // Slots used to order keys in branch
   final Int              at = new Int();                                                                               // A representation of the location of the branch sufficient to be able to free it
-  Memory.Ref  unitMemoryRef = null;                                                                                     // Byte memory reference containing the tree
+  Memory.Ref  mainMemoryRef = null;                                                                                     // Byte memory reference containing the tree
   final Memory.Ref refSlots;                                                                                            // The slot associated with each key being used
   final Memory.Ref  refData;                                                                                            // Bitset showing which slots are being mapped to keys
   final Memory.Ref   refTop;                                                                                            // Target for keys greater than all the keys in the branch bitset
@@ -26,13 +25,13 @@ class Branch extends Program implements Program.Locatable                       
     Int                          at;                                                                                    // The location of the branch
     boolean               immediate = true;                                                                             // Immediate execution mode
     Program                  parent;                                                                                    // Parent program if any
-    Memory.Ref        unitMemoryRef;                                                                                    // Program memory to be used
+    Memory.Ref        mainMemoryRef;                                                                                    // Program memory to be used
     MemoryPositions memoryPositions;                                                                                    // Layout of memory
     Slots.Build               slots;                                                                                    // Bytes needed for slots
 
     Build immediate (boolean Immediate) {immediate     = Immediate; return this;}
     Build   maxSize (int       MaxSize) {maxSize       = MaxSize;   return this;}
-    Build    memory (Memory.Ref    Ref) {unitMemoryRef = Ref;       return this;}
+    Build    memory (Memory.Ref    Ref) {mainMemoryRef = Ref;       return this;}
     Build    parent (Program    Parent) {parent        = Parent;    return this;}
     Build        at (Int            At) {at            = At;        return this;}
 
@@ -41,7 +40,7 @@ class Branch extends Program implements Program.Locatable                       
       final Slots.Build   s = slots = new Slots.Build().numberOfKeys(maxSize);
       final Program.Build S = s.build();                                                                                // Has the side effect of computing the size of the slots
       memoryPositions       = new MemoryPositions();
-      if (unitMemoryRef == null) p.memory(size());
+      if (mainMemoryRef == null) p.memory(size());
       if (parent        != null) p.parent(parent);
       p.immediate(immediate);
       return p;
@@ -67,11 +66,11 @@ class Branch extends Program implements Program.Locatable                       
     if (maxSize % 2 == 0) stop("MaxSize should be odd not even:", maxSize);                                             // Not strictly true but slightly easier to cope with and so frequently used
     if (maxSize < 3)      stop("MaxSize must be at least 3:",     maxSize);
     final Build.MemoryPositions m = build.memoryPositions;
-    unitMemoryRef = Build.unitMemoryRef != null ? Build.unitMemoryRef : mainMemory.new Ref(0);                          // Either a reference to some memory has been supplied or create a reference to some locally allocated memory to contain the bitset
-    refSlots      = unitMemoryRef.step(m.posSlots);                                                                     // Slots provide an ordering of the keys which are stored unordered.  Using one level of indirection to the keys speeds up insertions by allowing the narrower slot references to be moved rather than the wider keys
-    refTop        = unitMemoryRef.step(m.posTop);                                                                       // Top - target when the key is larger than all the keys in the branch
-    refLevel      = unitMemoryRef.step(m.posLevel);                                                                     // Level of this branch in the tree.  The first layer of branches above the leaves has level one, the next layer level two and so on, all the way up to the root
-    refData       = unitMemoryRef.step(m.posData);                                                                      // Slots in use
+    mainMemoryRef = Build.mainMemoryRef != null ? Build.mainMemoryRef : mainMemory.new Ref(0);                          // Either a reference to some memory has been supplied or create a reference to some locally allocated memory to contain the bitset
+    refSlots      = mainMemoryRef.step(m.posSlots);                                                                     // Slots provide an ordering of the keys which are stored unordered.  Using one level of indirection to the keys speeds up insertions by allowing the narrower slot references to be moved rather than the wider keys
+    refTop        = mainMemoryRef.step(m.posTop);                                                                       // Top - target when the key is larger than all the keys in the branch
+    refLevel      = mainMemoryRef.step(m.posLevel);                                                                     // Level of this branch in the tree.  The first layer of branches above the leaves has level one, the next layer level two and so on, all the way up to the root
+    refData       = mainMemoryRef.step(m.posData);                                                                      // Slots in use
     if (build.at != null) at.set(build.at);                                                                             // The location of the branch if supplied
     slots         = new Slots(new Slots.Build().numberOfKeys(maxSize).memory(refSlots).parent(program()));              // Slots for branch
     branchCode();                                                                                                       // Generate machine code if any assembler code has been supplied
@@ -87,8 +86,8 @@ class Branch extends Program implements Program.Locatable                       
   private int              data (int Index)            {return refData.getInt(Index);}                                  // Get data at an index
   private void             data (Int Index, Int Value) {refData.putInt(Index, Value);}                                  // Set data at the specified index
   int               bytesNeeded ()                     {return build.size();}                                           // Number of bytes needed to contain a branch
-  void                    clear ()                     {unitMemoryRef.clear(bytesNeeded());}                            // Clear memory associated with the branch and mark as a branch to create a new branch in a known state ready for use
-  void                     copy (Branch Source)        {unitMemoryRef.copy(Source.unitMemoryRef, bytesNeeded());}       // Copy one branch into another branch
+  void                    clear ()                     {mainMemoryRef.clear(bytesNeeded());}                            // Clear memory associated with the branch and mark as a branch to create a new branch in a known state ready for use
+  void                     copy (Branch Source)        {mainMemoryRef.copy(Source.mainMemoryRef, bytesNeeded());}       // Copy one branch into another branch
   Int                       top ()                     {return refTop  .getInt();}                                      // Get value of top
   void                      top (Int Top)              {refTop  .putInt(Top);}                                          // Set value of top
   Int                     level ()                     {return refLevel.getInt();}                                      // Get value of level
