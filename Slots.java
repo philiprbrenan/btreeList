@@ -122,11 +122,7 @@ class Slots extends Program                                                     
   void delKey (Int Index)                                                                                               // Clear a key
    {subStart("Slots.delKey");
     putKeyValue(Index, Zero);                                                                                           // Clear the key by zeroing it - this is not strictly necessary - it does make tests neater
-new I() {void a() {say("CCCC1111", Index);} boolean trace() {return false;}};
-say("CCCC2222", printSlots());
     usedKeys.set(Index, false);
-new I() {void a() {say("CCCC3333", Index);} boolean trace() {return false;}};
-say("CCCC4444", printSlots());
     subFinish();
    }
 
@@ -240,7 +236,7 @@ say("CCCC4444", printSlots());
 
   void delSlotAndKey (Int P)                                                                                            // Delete an occupied slot and its corresponding key
    {if (immediate() && !getSlotToKeysInUse(P).b()) stop("Slot not in use:", P);                                         // Slot not occupied
-    final Int l = getSlotToKeyIndex(P);                                                                                // Last slot
+    final Int l = getSlotToKeyIndex(P);                                                                                 // Last slot
     delKey(getSlotToKeyIndex(P));                                                                                       // Free key assumed to exist and slots referring to it
     delSlotToKeys(P);                                                                                                   // Free key assumed to exist and slots referring to it
    }
@@ -601,7 +597,7 @@ say("CCCC4444", printSlots());
     return r.constant();
    }
 
-  Bit mergeFromLeftOdd (Slots Left, Int Sk) {return mergeFromLeftOdd(Left, Sk, (t, s)->{});}                           // Merge the specified slots from the right without observing the key compaction process
+  Bit mergeFromLeftOdd (Slots Left, Int Sk) {return mergeFromLeftOdd(Left, Sk, (t, s)->{});}                            // Merge the specified slots from the right without observing the key compaction process
   Bit mergeFromLeftOdd (Slots Left, Int Sk, CompactKey CompactKey)                                                      // Merge the specified slots from the right observing the key compaction process
    {subStart("Slots.mergeFromLeftOdd");
     final Slots right = this;
@@ -844,12 +840,10 @@ say("CCCC4444", printSlots());
 
     Find (Int Key)                                                                                                      // Find the location of the specified search key in the slots by stepping down from the top of the one tree checking first the left sub tree then the right to successively narrow the range in which the equal key should appear
      {final BitSet u = usedSlotsToKeys;
-new I() {void a() {say("FFFFF0000", Key);} boolean trace() {return false;}};
-printSlots();
+
       new If (empty())                                                                                                  // Nothing to find if all the slots are empty
        {void Then()
          {set(Zero, new Bit(false), new Bit(false));                                                                    // Empty
-new I() {void a() {say("FFFFFeeee", Key);} boolean trace() {return false;}};
          }
         void Else()                                                                                                     // Not empty
          {final Int p = u.topOne().dup();                                                                               // Position in ones tree - start at the top
@@ -857,7 +851,6 @@ new I() {void a() {say("FFFFFeeee", Key);} boolean trace() {return false;}};
           final Int r = u.highOne(p).dup();                                                                             // Index of upper bound in slots - start at the slot referring to the highest key
           final Int L = getSlotToKeyValue(l).dup();                                                                     // Value of Key at lower bound of search
           final Int R = getSlotToKeyValue(r).dup();                                                                     // Value of key at upper bound of search
-new I() {void a() {say("FFFFF11111",p, l, r, L, R);} boolean trace() {return false;}};
 
           new If (Key.eq(L))
            {void Then()                                                                                                 // Equal to low bound of search
@@ -867,7 +860,6 @@ new I() {void a() {say("FFFFF11111",p, l, r, L, R);} boolean trace() {return fal
              {new If (Key.eq(R))                                                                                        // Equal to high bound of search
                {void Then()
                  {set(r, new Bit(true), new Bit(true));
-new I() {void a() {say("FFFFF22222",r);} boolean trace() {return false;}};
                  }
                 void Else()
                  {new For(u.logBitSize1())                                                                              // Step down through ones tree narrowing the search range as we go
@@ -875,13 +867,11 @@ new I() {void a() {say("FFFFF22222",r);} boolean trace() {return false;}};
                      {new If (Key.lt(L))                                                                                // Search key is less than the lower bound
                        {void Then()
                          {set(l, new Bit(true), new Bit(false));                                                        // Lower than the lower bound
-new I() {void a() {say("FFFFF33333",l);} boolean trace() {return false;}};
                          }
                         void Else()                                                                                     // Search key is equal to or greater than the lower bound
                          {new If (Key.gt(R))                                                                            // Search key is greater then the upper bound
                            {void Then()
                              {set(r, new Bit(false), new Bit(true));                                                    // Higher than the upper bound
-new I() {void a() {say("FFFFF44444",r);} boolean trace() {return false;}};
                              }
                             void Else()                                                                                 // Search range
                              {new If (u.canGoLeftToOne(p))                                                              // Go left if possible to search first part of range if it exists
@@ -1073,7 +1063,7 @@ new I() {void a() {say("FFFFF44444",r);} boolean trace() {return false;}};
 
 //D2 Print                                                                                                              // Print the slots
 
-  StringBuilder printSlots ()                                                                                                // Print the slots
+  StringBuilder printSlots ()                                                                                           // Print the slots
    {final StringBuilder s = new StringBuilder();
     final int[]N = range(numberOfSlotsToKeys());
     final int[]R = range(numberOfKeys);
@@ -1089,7 +1079,6 @@ new I() {void a() {say("FFFFF44444",r);} boolean trace() {return false;}};
         s.append("\nusedKeys : "); for (int i : R) s.append(          usedKeys       .getBitNC(i) ? "   X" : "   .");
         s.append("\nkeys     : "); for (int i : R) s.append(f(" %3d", getKeyValue(i)));
         s.append("\n");
-        say("SSSS slots", s);
        }
       boolean trace () {return false;}
      };
@@ -2557,7 +2546,7 @@ keys     :    0   0   0   0
 
 // perl -M"MakeWithPerl" -e"MakeWithPerl::makeWithPerl" -I/home/phil/perl/cpan/MakeWithPerl/lib -- --run  "/home/phil/btreeList/Slots.java" --javaHome "/home/phil/btreeList"
   public static void main(String[] args)                                                                                // Test if called as a program
-   {mainArguments = args;                                                                                             // Test groups if supplied
+   {mainArguments = args;                                                                                               // Test groups if supplied
     try                                                                                                                 // Get a traceback in a format clickable in Geany if something goes wrong to speed up debugging.
      {deleteAllFilesInVerilogTestsFolder();                                                                             // Delete generated Verilog files created by a prior run of the current test
       if (github_action) oldTests(); else newTests();                                                                   // Tests to run
