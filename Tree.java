@@ -2,7 +2,7 @@
 // Btree with stucks implemented as distributed sparse slots
 // Philip R Brenan at appaapps dot com, Appa Apps Ltd Inc., 2026
 //----------------------------------------------------------------------------------------------------------------------
-// Shorten remote execution parameter lists
+// Shorten remote execution parameter lists by copying all constants to each server at the start of server execution
 // Optimize merges by merging into the most full node from the least full node
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
@@ -187,11 +187,51 @@ class Tree extends Program                                                      
     addressToArea.program = (Program)this;                                                                              // Update address to area translation with the program associated with this tree as the class "AddressToArea" had to be declared as static to make it possible to construct a parameter list describing the tree to be created
 
     freeChain  = new BitSet(build.freeChain.memory(refFreeChain).parent(this));                                         // Memory for free chain
-                                                                                                                        // Copy memory references to target servers if operating in client server mode. Otherwise "integer unset" errors occur because the corresponding variables on the remote server have not been set
-// Con the following be removed
-    new RemoteExecution(new Int(freeChainArea()), computables(refFreeChain.offset, refFreeChain.offsetBits, freeChain.memoryCount.offset, freeChain.bitSizeInt)) {void body() {}};
-    new RemoteExecution(new Int(    countArea()), computables(refCount.offset))                                                                                  {void body() {}};
-    new RemoteExecution(new Int(   heightArea()), computables(refHeight.offset))                                                                                 {void body() {}};
+
+
+    if (clientServerMode)                                                                                               // Load leaf and branch constants into each remote node and other constants required by the fixed memory areas
+     {final Int node = new Int("area");
+      new RemoteExecution(node.set(freeChainArea()),                                                                    // Free chain constants
+        computables(refFreeChain.offset, refFreeChain.offsetBits, freeChain.memoryCount.offset, freeChain.bitSizeInt))
+                                                                                 {void body() {}};
+      new RemoteExecution(node.set( countArea()), computables(refCount .offset)) {void body() {}};                      // Copy memory references to target servers if operating in client server mode. Otherwise "integer unset" errors occur because the corresponding variables on the remote server have not been set
+      new RemoteExecution(node.set(heightArea()), computables(refHeight.offset)) {void body() {}};                      // Copy the following invariants to each server
+
+      for(int i = 0; i < numberOfNodes; ++i)
+       {node.set(i);
+        final Leaf   l =   leaf(node, false);
+        final Branch b = branch(node, false);
+        new RemoteExecution(node, computables(b.at, l.at,
+        b.refSlots.offset,                            b.refSlots.offsetBits,
+        b.refData.offset,                             b.refData.offsetBits,
+        b.refTop.offset,                              b.refTop.offsetBits,
+        b.refLevel.offset,                            b.refLevel.offsetBits,
+        b.slots.refSlotsToKeys.offset,                b.slots.refSlotsToKeys.offsetBits,
+        b.slots.refKeysToSlots.offset,                b.slots.refKeysToSlots.offsetBits,
+        b.slots.refUsedSlotsToKeys.offset,            b.slots.refUsedSlotsToKeys.offsetBits,
+        b.slots.refUsedKeys.offset,                   b.slots.refUsedKeys.offsetBits,
+        b.slots.refKeys.offset,                       b.slots.refKeys.offsetBits,
+        b.slots.usedKeys.memoryRef.offset,            b.slots.usedKeys.memoryRef.offsetBits,
+        b.slots.usedKeys.memoryCount.offset,          b.slots.usedKeys.memoryCount.offsetBits,
+        b.slots.usedSlotsToKeys.memoryRef.offset,     b.slots.usedSlotsToKeys.memoryRef.offsetBits,
+        b.slots.usedSlotsToKeys.memoryCount.offset,   b.slots.usedSlotsToKeys.memoryCount.offsetBits,
+
+        l.refSlots.offset,                            l.refSlots.offsetBits,
+        l.refData.offset,                             l.refData.offsetBits,
+        l.slots.refSlotsToKeys.offset,                l.slots.refSlotsToKeys.offsetBits,
+        l.slots.refKeysToSlots.offset,                l.slots.refKeysToSlots.offsetBits,
+        l.slots.refUsedSlotsToKeys.offset,            l.slots.refUsedSlotsToKeys.offsetBits,
+        l.slots.refUsedKeys.offset,                   l.slots.refUsedKeys.offsetBits,
+        l.slots.refKeys.offset,                       l.slots.refKeys.offsetBits,
+        l.slots.usedKeys.memoryRef.offset,            l.slots.usedKeys.memoryRef.offsetBits,
+        l.slots.usedKeys.memoryCount.offset,          l.slots.usedKeys.memoryCount.offsetBits,
+        l.slots.usedSlotsToKeys.memoryRef.offset,     l.slots.usedSlotsToKeys.memoryRef.offsetBits,
+        l.slots.usedSlotsToKeys.memoryCount.offset,   l.slots.usedSlotsToKeys.memoryCount.offsetBits,
+        Zero))
+         {void body() {}
+         };
+       }
+     }
 
     if (memoryFile == null)                                                                                             // Initialize the tree unless memory has been reloaded from a prior snap shot
      {new RemoteExecution(new Int(freeChainArea()), computables())
@@ -208,7 +248,7 @@ class Tree extends Program                                                      
 
       height(One);                                                                                                      // Current height of the tree is the one leaf root
 
-//    leaf().unlockLeaf();                                                                                              // Initialize the root as a leaf and unlock it
+      leaf().unlockLeaf();                                                                                              // Initialize the root as a leaf and unlock it
       leaf();                                                                                                           // Initialize the root as a leaf
     }
     treeCode();
@@ -530,7 +570,7 @@ class Tree extends Program                                                      
     return s;
    }
 
-  void dumpMainMemory(String File) {dumpMainMemory(File, null);}                                                        // Write main memory memory into a file
+  void dumpMainMemory(String File) {dumpMainMemory(File, Zero);}                                                        // Write main memory memory into a file
   void dumpMainMemory(String File, Int FileNo)                                                                          // Write main memory memory into an indexed file
    {final int[]m = mainMemory.units;
     final int  N = m.length;
@@ -547,7 +587,7 @@ class Tree extends Program                                                      
 
     class Put
      {Put(int Area, Int Index, String Title)
-       {new RemoteExecution(new Int(Area), computables())
+       {new RemoteExecution(new Int(Area), computables(FileNo, refCount.offset, refHeight.offset, refFreeChain.offsetBits))
          {void body()
            {new I()
              {void a()
@@ -578,7 +618,7 @@ class Tree extends Program                                                      
 
       for(int i = 0; i < numberOfNodes; ++i)                                                                            // Nodes
        {final int I = i;
-        new RemoteExecution(new Int(i), computables())
+        new RemoteExecution(new Int(i), computables(FileNo))
          {void body()
            {new I()
              {void a()
@@ -593,7 +633,7 @@ class Tree extends Program                                                      
          };
        }
 
-      new RemoteExecution(new Int(freeChainArea()), computables())
+      new RemoteExecution(new Int(freeChainArea()), computables(FileNo, refFreeChain.offset))
        {void body()
          {new I()
            {void a()
@@ -611,7 +651,7 @@ class Tree extends Program                                                      
       new Put(heightArea(), refHeight.offset, "height");
      }
     else
-     {new I() {void a() {mainMemory.dumpMemory(File);} boolean trace() {return false;}};
+     {new I() {void a() {mainMemory.dumpMemory(File+(FileNo != null ? FileNo.i() : ""));} boolean trace() {return false;}};
      }
    }
 
@@ -3296,36 +3336,45 @@ Leaf   at:  12 size:   2, count:   2
 
   static void test_csDelete()
    {sayCurrentTestName();
-    final int N = 4;
-    final String saveFile = "/tmp/memory/test_csDelete"+N;
+    final int    N = 4;
+    final String F = "/tmp/memory/test_csDelete_local_" +N+"_";
+    final String f = "/tmp/memory/test_csDelete_remote_"+N+"_";
 
-    if (!fileExists(saveFile))
-     {final Tree t = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).immediate(true))
+    if (!fileExists(F+0))                                                                                               // Without this if teh block gets executed in every server as well which is too much
+     {final Tree t = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(false).immediate(true))
        {protected void treeCode()
          {new ForCount(One, new Int(N+1))
            {void body(Int Index)
              {insert(Index, Index.Mul(11));
              }
            };
-          find(new Int(0)).valid().ok(false);
+
+          find(new Int(0)).valid().ok(false);                                                                           // Save trees
+          dumpMainMemory(F, Zero);
           new ForCount(One, new Int(N+1))
            {void body(Int Index)
-             {find(Index).i().ok(Index.Mul(11));
+             {delete(Index).i().ok(Index.Mul(11));
+              dumpMainMemory(F, Index);
              }
            };
-          maxSteps(9_999_999);
-          execute();
-          dumpMainMemory(saveFile);
+         }
+       };
+
+      new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(!true).immediate(true).memoryFile(F+0))
+       {protected void treeCode()
+         {say("RRRR", printTree(), remoteExecutionMode(),  remoteExecutionArea());
          }
        };
      }
 
-    final String f = "/tmp/memory/test_csDelete_via";
-    final Tree T = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(saveFile))
+    final Tree T = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(F+0))
      {protected void treeCode()
-       {new ForCount(One, new Int(N+1))
+       {new I() {void a() {say("AAAA1111");} boolean trace() {return false;}};
+        dumpMainMemory(f, Zero);
+        new ForCount(One, new Int(N+1))
          {void body(Int Index)
-           {final Bint d = delete(new Int(Index));
+           {new I() {void a() {say("AAAA2222", Index);} boolean trace() {return false;}};
+            final Bint d = delete(new Int(Index));
             d.i().ok(Index.Mul(11));
 
             dumpMainMemory(f, Index);
@@ -3337,10 +3386,16 @@ Leaf   at:  12 size:   2, count:   2
        }
      };
 
-    for(int i = 1; i <= N; ++i)
-     {new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).memoryFile(f+i))
+    for(int i = 0; i <= N; ++i)
+     {//new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).memoryFile(F+i))
+      // {protected void treeCode()
+      //   {say("LLLL", printTree());
+      //   }
+      // };
+      new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).memoryFile(f+i))
        {protected void treeCode()
-         {say("TTTT", printTree());
+         {say("RRRR", printTree());
+          execute();
          }
        };
      }
