@@ -243,8 +243,6 @@ say("CCCC4444", printSlots());
     final Int l = getSlotToKeyIndex(P);                                                                                // Last slot
     delKey(getSlotToKeyIndex(P));                                                                                       // Free key assumed to exist and slots referring to it
     delSlotToKeys(P);                                                                                                   // Free key assumed to exist and slots referring to it
-new I() {void a() {say("CCCCC5555");} boolean trace() {return false;}};
-say("CCCC66666", printSlots());
    }
 
   private void moveSlot (Bint T, Bint S, Bit Continue)                                                                  // Move a slot from source to target
@@ -846,10 +844,12 @@ say("CCCC66666", printSlots());
 
     Find (Int Key)                                                                                                      // Find the location of the specified search key in the slots by stepping down from the top of the one tree checking first the left sub tree then the right to successively narrow the range in which the equal key should appear
      {final BitSet u = usedSlotsToKeys;
-
+new I() {void a() {say("FFFFF0000", Key);} boolean trace() {return false;}};
+printSlots();
       new If (empty())                                                                                                  // Nothing to find if all the slots are empty
        {void Then()
          {set(Zero, new Bit(false), new Bit(false));                                                                    // Empty
+new I() {void a() {say("FFFFFeeee", Key);} boolean trace() {return false;}};
          }
         void Else()                                                                                                     // Not empty
          {final Int p = u.topOne().dup();                                                                               // Position in ones tree - start at the top
@@ -857,6 +857,7 @@ say("CCCC66666", printSlots());
           final Int r = u.highOne(p).dup();                                                                             // Index of upper bound in slots - start at the slot referring to the highest key
           final Int L = getSlotToKeyValue(l).dup();                                                                     // Value of Key at lower bound of search
           final Int R = getSlotToKeyValue(r).dup();                                                                     // Value of key at upper bound of search
+new I() {void a() {say("FFFFF11111",p, l, r, L, R);} boolean trace() {return false;}};
 
           new If (Key.eq(L))
            {void Then()                                                                                                 // Equal to low bound of search
@@ -866,6 +867,7 @@ say("CCCC66666", printSlots());
              {new If (Key.eq(R))                                                                                        // Equal to high bound of search
                {void Then()
                  {set(r, new Bit(true), new Bit(true));
+new I() {void a() {say("FFFFF22222",r);} boolean trace() {return false;}};
                  }
                 void Else()
                  {new For(u.logBitSize1())                                                                              // Step down through ones tree narrowing the search range as we go
@@ -873,11 +875,13 @@ say("CCCC66666", printSlots());
                      {new If (Key.lt(L))                                                                                // Search key is less than the lower bound
                        {void Then()
                          {set(l, new Bit(true), new Bit(false));                                                        // Lower than the lower bound
+new I() {void a() {say("FFFFF33333",l);} boolean trace() {return false;}};
                          }
                         void Else()                                                                                     // Search key is equal to or greater than the lower bound
                          {new If (Key.gt(R))                                                                            // Search key is greater then the upper bound
                            {void Then()
                              {set(r, new Bit(false), new Bit(true));                                                    // Higher than the upper bound
+new I() {void a() {say("FFFFF44444",r);} boolean trace() {return false;}};
                              }
                             void Else()                                                                                 // Search range
                              {new If (u.canGoLeftToOne(p))                                                              // Go left if possible to search first part of range if it exists
@@ -1085,6 +1089,7 @@ say("CCCC66666", printSlots());
         s.append("\nusedKeys : "); for (int i : R) s.append(          usedKeys       .getBitNC(i) ? "   X" : "   .");
         s.append("\nkeys     : "); for (int i : R) s.append(f(" %3d", getKeyValue(i)));
         s.append("\n");
+        say("SSSS slots", s);
        }
       boolean trace () {return false;}
      };
