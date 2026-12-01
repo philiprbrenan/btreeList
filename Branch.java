@@ -220,6 +220,7 @@ class Branch extends Program implements Program.Locatable                       
     void stepDown (Int Key)                                                                                                  // Return a reference to the next branch down whose sub tree might contain the specified key
      {lockBranch();                                                                                                 // Lock the branch
       final Slots.Find f = slots.new Find(Key);                                                                     // Find result
+      slot.invalidate();
       eqKey.set(f.equal);                                                                                           // Did we find the key exactly
       new If (f.empty)                                                                                              // Found the index of a key that is greater than or equal to the search key
        {void Then()                                                                                                 // Step through top because the body of the branch is empty
@@ -266,11 +267,11 @@ class Branch extends Program implements Program.Locatable                       
         slots.refKeys.offset,              slots.refKeys.offsetBits,
         slots.usedKeys.memoryRef.offset,   slots.usedKeys.memoryRef.offsetBits,
         slots.usedKeys.memoryCount.offset, slots.usedKeys.memoryCount.offsetBits,
-        usedSlotsToKeys.memoryRef.offset,  usedSlotsToKeys.memoryRef.offsetBits,
+        slots.usedSlotsToKeys.memoryRef.offset,  slots.usedSlotsToKeys.memoryRef.offsetBits,
+        slots.usedSlotsToKeys.memoryCount.offset,  slots.usedSlotsToKeys.memoryCount.offsetBits,
         Zero))
      {void body()
-       {
-         d.delete();
+       {d.delete();
        }
      };
    }
@@ -1017,7 +1018,7 @@ Branch         size:   7, count:   1, top:   0, level:   0
  Ref   Key  Data
    0     4    44
 """);
-        check(slots.print(), """
+        check(slots.printSlots(), """
 Slots    : size:  7, count:  1
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13
 slotsKeys:    0   0   0   0   0   0   0   0   0   0   0   0   0   0
@@ -1034,7 +1035,7 @@ Branch         size:   7, count:   2, top:   0, level:   0
    1     2    22
    0     4    44
 """);
-        check(slots.print(), """
+        check(slots.printSlots(), """
 Slots    : size:  7, count:  2
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13
 slotsKeys:    0   0   0   1   0   0   0   0   0   0   0   0   0   0
@@ -1052,7 +1053,7 @@ Branch         size:   7, count:   3, top:   0, level:   0
    0     4    44
    2     6    66
 """);
-        check(slots.print(), """
+        check(slots.printSlots(), """
 Slots    : size:  7, count:  3
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13
 slotsKeys:    0   0   0   1   0   0   0   0   0   0   0   2   0   0
