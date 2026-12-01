@@ -12,7 +12,7 @@ class Slots extends Program                                                     
   final int                      size;                                                                                  // Number of bytes needed to hold slots
   final BitSet        usedSlotsToKeys;                                                                                  // The slots in use.  There are more slots than references so that they can be distributed with intervening empty slots to make insertions faster
   final BitSet               usedKeys;                                                                                  // The references in use.
-  Memory.Ref            unitMemoryRef = null;                                                                           // Memory reference containing the slots
+  Memory.Ref            mainMemoryRef = null;                                                                           // Memory reference containing the slots
   final Memory.Ref     refSlotsToKeys;                                                                                  // Slots order the keys which are stored unordered.  Using one level of indirection to the keys speeds up insertions by allowing the narrower slot references to be moved rather than the wider keys
   final Memory.Ref     refKeysToSlots;                                                                                  // The slot associated with each in use key
   final Memory.Ref refUsedSlotsToKeys;                                                                                  // Bitset showing which slots are being used to map to keys
@@ -27,20 +27,20 @@ class Slots extends Program                                                     
   final static class Build                                                                                              // Specification of slots
    {boolean                     immediate = true;                                                                       // Immediate execution mode
     int                      numberOfKeys = 2;                                                                          // Default number of references in the slots
-    Memory.Ref              unitMemoryRef;                                                                              // Program memory to be used
+    Memory.Ref              mainMemoryRef;                                                                              // Program memory to be used
     Program                        parent;                                                                              // Parent program if any
     Build.MemoryPositions memoryPositions;                                                                              // Offsets of fields describing this leaf in memory
 
     Build    immediate (boolean  Immediate) {immediate     = Immediate;    return this;}
     Build numberOfKeys (int   NumberOfKeys) {numberOfKeys  = NumberOfKeys; return this;}
-    Build       memory (Memory.Ref Ref)     {unitMemoryRef = Ref;          return this;}
+    Build       memory (Memory.Ref Ref)     {mainMemoryRef = Ref;          return this;}
     Build       parent (Program    Parent)  {parent        = Parent;       return this;}
 
     Program.Build build ()                                                                                              // Create a description of the needed containing program
      {subStart("Slots.build()");
       final Program.Build   p = new Program.Build();                                                                    // Description of containing program
       final MemoryPositions s = memoryPositions = new MemoryPositions();                                                // Now we know the size of the slots
-      if (unitMemoryRef == null) p.memory(s.size);
+      if (mainMemoryRef == null) p.memory(s.size);
       if (parent        != null) p.parent(parent);
       p.immediate(immediate);
       subFinish();
@@ -73,12 +73,12 @@ class Slots extends Program                                                     
     numberOfKeys         = Build.numberOfKeys;                                                                          // Maximum number of keys
     size                 = Build.size();                                                                                // Size of memory used to hold a leaf
     final Build.MemoryPositions m = build.memoryPositions;
-    unitMemoryRef        = Build.unitMemoryRef != null ? Build.unitMemoryRef : mainMemory.new Ref(0);                   // Either a reference to some memory has been supplied or create a reference to some locally allocated memory to contain the bitset
-    refSlotsToKeys       = unitMemoryRef;                                                                               // Slots order the keys which are stored unordered.  Using one level of indirection to the keys speeds up insertions by allowing the narrower slot references to be moved rather than the wider keys
-    refKeysToSlots       = unitMemoryRef.step(m.posKeysToSlots);                                                        // Slots order the keys which are stored unordered.  Using one level of indirection to the keys speeds up insertions by allowing the narrower slot references to be moved rather than the wider keys
-    refUsedSlotsToKeys   = unitMemoryRef.step(m.posUsedSlotsToKeys);                                                    // Slots in use
-    refUsedKeys          = unitMemoryRef.step(m.posusedKeys);                                                           // References in use.  There are fewer references than slots to make insertions faster
-    refKeys              = unitMemoryRef.step(m.posKeys);                                                               // Keys used in btree held unordered in this array but ordered by the slot references to them
+    mainMemoryRef        = Build.mainMemoryRef != null ? Build.mainMemoryRef : mainMemory.new Ref(0);                   // Either a reference to some memory has been supplied or create a reference to some locally allocated memory to contain the bitset
+    refSlotsToKeys       = mainMemoryRef;                                                                               // Slots order the keys which are stored unordered.  Using one level of indirection to the keys speeds up insertions by allowing the narrower slot references to be moved rather than the wider keys
+    refKeysToSlots       = mainMemoryRef.step(m.posKeysToSlots);                                                        // Slots order the keys which are stored unordered.  Using one level of indirection to the keys speeds up insertions by allowing the narrower slot references to be moved rather than the wider keys
+    refUsedSlotsToKeys   = mainMemoryRef.step(m.posUsedSlotsToKeys);                                                    // Slots in use
+    refUsedKeys          = mainMemoryRef.step(m.posusedKeys);                                                           // References in use.  There are fewer references than slots to make insertions faster
+    refKeys              = mainMemoryRef.step(m.posKeys);                                                               // Keys used in btree held unordered in this array but ordered by the slot references to them
     usedSlotsToKeys      = new BitSet(m.us.memory(refUsedSlotsToKeys).parent(parentProgram));                           // Create bitsets to reference the program and memory used by this program
     usedKeys             = new BitSet(m.ur.memory(refUsedKeys)       .parent(parentProgram));                           // Bitset showing keys in use
     NumberOfKeys         = new Int(numberOfKeys).constant();                                                            // Number of slots to keys as an integer constant
@@ -87,7 +87,7 @@ class Slots extends Program                                                     
    }
 
   Slots initializeMemory ()                                                                                             // Initialize memory
-   {unitMemoryRef.clear(build.size());
+   {mainMemoryRef.clear(build.size());
     return this;
    }
 
@@ -273,7 +273,7 @@ class Slots extends Program                                                     
     subFinish();
    }
 
-  void copy (Slots Source) {unitMemoryRef.copy(Source.unitMemoryRef, build.size());}                                    // Copy source into this
+  void copy (Slots Source) {mainMemoryRef.copy(Source.mainMemoryRef, build.size());}                                    // Copy source into this
 
 //D3 Compact, Split and Merge                                                                                           // Compact to the left or right, redistribute and merge slots
 
