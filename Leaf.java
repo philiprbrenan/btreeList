@@ -423,6 +423,7 @@ class Leaf extends Program implements Program.Locatable                         
   static void test_leaf(boolean Ex)
    {sayCurrentTestName();
     final Leaf l = new Leaf(new Build().maxSize(8).immediate(Ex));
+    l.at.set(0);
     l.insert(l.new Int(2), l.new Int(22));
     l.insert(l.new Int(4), l.new Int(44));
     l.insert(l.new Int(3), l.new Int(33));
@@ -460,6 +461,7 @@ Leaf           size:   8, count:   4
   static void test_compactLeft(boolean Ex)
    {sayCurrentTestName();
     final Leaf l = new Leaf(new Build().maxSize(8).immediate(Ex));
+    l.at.set(0);
     l.insert(l.new Int(2), l.new Int(22));
     l.insert(l.new Int(4), l.new Int(44));
     l.insert(l.new Int(3), l.new Int(33));
@@ -494,6 +496,7 @@ Leaf           size:   8, count:   3
   static void test_compactRight(boolean Ex)
    {sayCurrentTestName();
     final Leaf l = new Leaf(new Build().maxSize(8).immediate(Ex));
+    l.at.set(0);
     l.insert(l.new Int(2), l.new Int(22));
     l.insert(l.new Int(4), l.new Int(44));
     l.insert(l.new Int(3), l.new Int(33));
@@ -529,6 +532,7 @@ Leaf           size:   8, count:   4
   static void test_splitRight(boolean Ex)
    {sayCurrentTestName();
     final Leaf l = new Leaf(new Build().maxSize(8).immediate(Ex));
+    l.at.set(0);
     l.insert(l.new Int(2), l.new Int(22));
     l.insert(l.new Int(4), l.new Int(44));
     l.insert(l.new Int(3), l.new Int(33));
@@ -552,6 +556,7 @@ Leaf           size:   8, count:   8
 """);
 
     final Leaf r = new Leaf(new Build().maxSize(8).immediate(Ex).parent(l));
+    r.at.set(0);
     l.splitRight(r).ok(4);
     //l.new I() {void a() {testStop(l);}};
     l.check(l.print(), """
@@ -583,6 +588,7 @@ Leaf           size:   8, count:   4
   static void test_splitLeft(boolean Ex)
    {sayCurrentTestName();
     final Leaf r = new Leaf(new Build().maxSize(8).immediate(Ex));
+    r.at.set(0);
     r.insert(r.new Int(2), r.new Int(22));
     r.insert(r.new Int(4), r.new Int(44));
     r.insert(r.new Int(3), r.new Int(33));
@@ -605,6 +611,7 @@ Leaf           size:   8, count:   8
    7     8    88
 """);
     final Leaf l = new Leaf(new Build().maxSize(8).immediate(Ex).parent(r));
+    l.at.set(0);
     r.splitLeft(l).ok(4);
     //r.new I() {void a() {testStop(l);}};
     l.check(l.print(), """
@@ -636,6 +643,7 @@ Leaf           size:   8, count:   4
   static void test_mergeRight(boolean Ex)
    {sayCurrentTestName();
     final Leaf l = new Leaf(new Build().maxSize(8).immediate(Ex));
+    l.at.set(0);
     l.insert(l.new Int(2), l.new Int(22));
     l.insert(l.new Int(4), l.new Int(44));
     l.insert(l.new Int(3), l.new Int(33));
@@ -657,6 +665,7 @@ Leaf           size:   8, count:   8
    7     8    88
 """);
     final Leaf r = new Leaf(new Build().maxSize(8).immediate(Ex).parent(l));
+    r.at.set(0);
     l.splitRight(r).ok(4);
     l.check(l.print(), """
 Leaf           size:   8, count:   4
@@ -701,6 +710,7 @@ Leaf           size:   8, count:   8
   static void test_mergeLeft(boolean Ex)
    {sayCurrentTestName();
     final Leaf r = new Leaf(new Build().maxSize(8).immediate(Ex));
+    r.at.set(0);
     r.at.set(r.new Int(0));
     r.insert(r.new Int(2), r.new Int(22));
     r.insert(r.new Int(4), r.new Int(44));
@@ -724,6 +734,7 @@ Leaf           size:   8, count:   8
    7     8    88
 """);
     final Leaf l = new Leaf(new Build().maxSize(8).immediate(Ex).parent(r));
+    l.at.set(0);
     l.at.set(l.new Int(0));
     r.splitLeft(l);
     //r.new I() {void a() {testStop(l);}};
@@ -770,6 +781,7 @@ Leaf           size:   8, count:   8
   static void test_find(boolean Ex)
    {sayCurrentTestName();
     final Leaf l = new Leaf(new Build().maxSize(8).immediate(Ex));
+    l.at.set(0);
     l.insert(l.new Int(2), l.new Int(22));
     l.insert(l.new Int(4), l.new Int(44));
     l.insert(l.new Int(3), l.new Int(33));
@@ -827,7 +839,8 @@ Leaf           size:   8, count:   0
    {sayCurrentTestName();
     new Leaf(new Build().maxSize(8).immediate(Ex))
      {protected void leafCode()
-       {insert(new Int(2), new Int(22));
+       {at.set(0);
+        insert(new Int(2), new Int(22));
         insert(new Int(4), new Int(44));
         insert(new Int(3), new Int(33));
         insert(One, new Int(11));
@@ -877,9 +890,11 @@ Leaf           size:   8, count:   8
     final Leaf l = new Leaf(new Build().maxSize(8).immediate(Ex))
      {protected void leafCode()
        {final Leaf l = this;
+        l.at.set(0);
         l.data(One, new Int(A));
         l.data(One)     .ok(A);
         final Leaf r = new Leaf(new Build().maxSize(8).immediate(Ex).parent(l));
+        r.at.set(0);
         r.copy(l);
 
         l.clear();
@@ -909,8 +924,7 @@ Leaf           size:   8, count:   8
    }
 
   static void newTests()                                                                                                // Tests being worked on
-   {//oldTests();
-    test_mergeLeft();
+   {oldTests();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
