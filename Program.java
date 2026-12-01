@@ -528,7 +528,7 @@ public class Program extends Test                                               
 
         if (LoadValue)                                                                                                  // Load value if requested
          {new I()                                                                                                       // Load source value
-           {void   a() {//if (m.read0Int == (B.i ? 1 : 0)) wastedReads.inc(traceBack);                                  // Only two values so there are bound to be collisions
+           {void   a() {if (m.read0Int == (B.i ? 1 : 0)) wastedReads.inc(traceBack);                                    // Only two values so there are bound to be collisions
                         m.read0Int = B.i ? 1 : 0; jTrace(f("%8d BST2-"+Label+" "+mv+" %8d",  pc(),  B.i ? 1 : 0));}
             String v() {return                    vTrace(  "%8d BST2-"+Label+" "+mv+" %8d", "pc",   m.memory(mi));}
            };
@@ -4608,6 +4608,5 @@ Locks, size: 2
    }
  }
 //https://github.com/philiprbrenan/btreeList/compare/oldSha...newSha                                                    // Compare github commits
-// ^.{10,119}//                                                                                                         // Misplaced comment markers
-// ^.{121,}//                                                                                                         // Misplaced comment markers
+// ^(.{10,119}|.{121,})//                                                                                                         // Misplaced comment markers
 // \b[A-Za-z_$][A-Za-z0-9_$]*(?:| {2,})\(.*?\)(?: *//[^\r\n]*)?(?:\r?\n *//[^\r\n]*)* *\{                               // Methods declared without intervening space
