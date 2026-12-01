@@ -3,6 +3,7 @@
 // Philip R Brenan at appaapps dot com, Appa Apps Ltd Inc., 2026
 //----------------------------------------------------------------------------------------------------------------------
 // Replace "at" as a "Bint" with "Int"
+// Rename  unitMemoryRef with mainMemoryRef
 // Reduce the amount of data sent in FindLeafKey by creating a leaf description on the remote
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
@@ -176,29 +177,35 @@ class Leaf extends Program implements Program.Locatable                         
     FindLeafKey (Int Key)
      {key.set(Key);                                                                                                     // Record the search key
       new RemoteExecution(at.i(), computables(key,
-        refSlots.offset,                 refSlots.offsetBits,
-        slots.refSlotsToKeys.offset,     slots.refSlotsToKeys.offsetBits,
-        slots.refKeysToSlots.offset,     slots.refKeysToSlots.offsetBits,
-        slots.refUsedSlotsToKeys.offset, slots.refUsedSlotsToKeys.offsetBits,
-        slots.refUsedKeys.offset,        slots.refUsedKeys.offsetBits,
-        slots.refKeys.offset,            slots.refKeys.offsetBits,
-        slots.usedKeys.memoryRef.offset, slots.usedKeys.memoryCount.offset,
-        refData.offset,
+        refSlots.offset,                         refSlots.offsetBits,
+        slots.refSlotsToKeys.offset,             slots.refSlotsToKeys.offsetBits,
+        slots.refKeysToSlots.offset,             slots.refKeysToSlots.offsetBits,
+        slots.refUsedSlotsToKeys.offset,         slots.refUsedSlotsToKeys.offsetBits,
+        slots.refUsedKeys.offset,                slots.refUsedKeys.offsetBits,
+        slots.refKeys.offset,                    slots.refKeys.offsetBits,
+        slots.usedKeys.memoryRef.offset,         slots.usedKeys.memoryRef.offsetBits,
+        slots.usedKeys.memoryCount.offset,       slots.usedKeys.memoryCount.offsetBits,
+        refData.offset,                          refData.offsetBits,
+        slots.usedSlotsToKeys.memoryRef.offset,  slots.usedSlotsToKeys.memoryRef.offsetBits,
 //slots.usedSlotsToKeys.LogBitSize, slots.usedSlotsToKeys.LogBitSize1,
 //slots.usedKeys.LogBitSize,        slots.usedKeys.LogBitSize1,
 
         Zero),  slot, data)
        {void body()
-         {final Slots.Find f = slots.new Find(key);                                                                     // Locate the specified key in the leaf
+         {
+new I() {void a() {say("EEEEE11111", remoteExecutionMode(), remoteExecutionArea());} boolean trace() {return false;}};
+          final Slots.Find f = slots.new Find(key);                                                                     // Locate the specified key in the leaf
           new If (f.equal)                                                                                              // Found a matching key
            {void Then()                                                                                                 // Key exists in leaf
              {slot.set(f.slot.i());                                                                                     // Record indexing slot to show that the key was found
               final Int ki = keyIndex(f.slot.i());
               final Int di = data(ki);
+new I() {void a() {say("EEEEE2222", ki, di);} boolean trace() {return false;}};
               data.set(data(keyIndex(f.slot.i())));                                                                     // Data associated with key
              }
             void Else()                                                                                                 // Key does not exist in the leaf
              {data.set(0);                                                                                              // There is no data because the key was not found, but we set data to zero to avoid having to transfer the validity of each bit and integer across the network
+new I() {void a() {say("EEEEE3333");} boolean trace() {return false;}};
              }
            };
          }
