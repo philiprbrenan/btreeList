@@ -32,7 +32,7 @@ public class Program extends Test                                               
   final static boolean       suppressExecutionStatistics = true;                                                        // Print wasted read and write operations and other execution statistics
   final static boolean             suppressImmediateOnly = true;                                                        // Only run the immediate mode version to establish test results if false otherwise run immediate and delayed modes if true
   final static int                        verilogTimeOut = 4000;                                                        // Time out a Icarus Verilog run after this many seconds if running locally
-  final int                     instructionTraceLocation = 207230;                                                      // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
+  final int                     instructionTraceLocation = 208260;                                                      // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
   final int                deltaInstructionTraceLocation = 2000;                                                        // Definition of near for instructions
 
   final static FileNames                   verilogFolder = new FileNames().verilog();                                   // Verilog folder contains temporary files which hold the generated Verilog and related files
@@ -2236,7 +2236,7 @@ cd {f}; yosys -q {y}                                                            
   void stopIn (Object...Message)                                                                                        // Stop inside an instruction with a trace back to the code that generated the instruction
    {final StringBuilder m = saySb(Message);
     final I i = executing();                                                                                            // Instruction requesting stop
-    m.append("\nOccurred in instruction "+i.instructionNumber+" access area: "+remoteExecutionArea+" in mode: "+remoteExecutionMode);
+    m.append("\nOccurred in instruction "+(i != null ? i.instructionNumber : "")+" access area: "+remoteExecutionArea+" in mode: "+remoteExecutionMode);
     if (i != null  && i.traceBack != null)                                                                              // Traceback to requesting instruction available
      {m.append(" at:\n"+i.traceBack);
       m.append("\n====\n");
