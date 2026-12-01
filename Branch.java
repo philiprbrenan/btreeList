@@ -255,7 +255,7 @@ class Branch extends Program implements Program.Locatable                       
 
   void stepDownAndDeleteRemote(Int Key)                                                                                          // Delete the slot containing the specified key assuming it is present
    {final StepDown d = new StepDown(Key, true);
-    new RemoteExecution(new Int(at.i()), computables(Key, at,
+    new RemoteExecution(new Int(at.i()), computables(Key, d.slot, at,
         refSlots.offset,                   refSlots.offsetBits,
         refData.offset,                    refData.offsetBits,
         refTop.offset,                     refTop.offsetBits,
