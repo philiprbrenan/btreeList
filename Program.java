@@ -32,7 +32,7 @@ public class Program extends Test                                               
   final static boolean       suppressExecutionStatistics = true;                                                        // Print wasted read and write operations and other execution statistics
   final static boolean             suppressImmediateOnly = true;                                                        // Only run the immediate mode version to establish test results if false otherwise run immediate and delayed modes if true
   final static int                        verilogTimeOut = 4000;                                                        // Time out a Icarus Verilog run after this many seconds if running locally
-  final int                     instructionTraceLocation = 210700;                                                      // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
+  final int                     instructionTraceLocation = 197200;                                                      // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
   final int                deltaInstructionTraceLocation = 2000;                                                        // Definition of near for instructions
 
   final static FileNames                   verilogFolder = new FileNames().verilog();                                   // Verilog folder contains temporary files which hold the generated Verilog and related files
@@ -72,6 +72,7 @@ public class Program extends Test                                               
   final Build                                      build;                                                               // Build parameter list used to construct the program
   final UnixDomainServer []            unixDomainServers;                                                               // Array of servers
   final int                              numberOfServers;                                                               // Number of servers
+  final int                    remoteExecutionBufferSize = 1 << 12;                                                     // Buffer size for transerring data to and from the servers
   final String                                memoryFile;                                                               // Load memory from this file if specified
   I                                            executing = null;                                                        // Instruction currently being executed
   I                                            compiling = null;                                                        // Instruction currently being compiled
@@ -3197,7 +3198,7 @@ endmodule
      }
 
     ByteBuffer packRequest ()                                                                                           // Pack a request for execution and send it to the server
-     {final ByteBuffer b = ByteBuffer.allocate(1<<10);
+     {final ByteBuffer b = ByteBuffer.allocate(remoteExecutionBufferSize);
       pack(b, inParameters, true);
       return b;
      }
