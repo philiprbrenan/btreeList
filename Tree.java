@@ -196,39 +196,39 @@ class Tree extends Program                                                      
       new RemoteExecution(node.set( countArea()), computables(refCount .offset)) {void body() {}};                      // Copy memory references to target servers if operating in client server mode. Otherwise "integer unset" errors occur because the corresponding variables on the remote server have not been set
       new RemoteExecution(node.set(heightArea()), computables(refHeight.offset)) {void body() {}};                      // Copy the following invariants to each server
 
-      for(int i = 0; i < numberOfNodes; ++i)                                                                            // Invariants for each node describing each node as a leaf or a branch
+      for(int i = 0; i < numberOfNodes; ++i)                                                                            // Initialize every server identically, even when this is overkill, to preserve the crucial invariant that the code layout must remain identical on the client and every server; optimizing individual servers could result in different code layouts, breaking this invariant.
        {node.set(i);
         final Leaf   l =   leaf(node, false);
         final Branch b = branch(node, false);
-        new RemoteExecution(node, computables(b.at, l.at,
-        b.refSlots.offset,                            b.refSlots.offsetBits,
-        b.refData.offset,                             b.refData.offsetBits,
-        b.refTop.offset,                              b.refTop.offsetBits,
-        b.refLevel.offset,                            b.refLevel.offsetBits,
-        b.slots.refSlotsToKeys.offset,                b.slots.refSlotsToKeys.offsetBits,
-        b.slots.refKeysToSlots.offset,                b.slots.refKeysToSlots.offsetBits,
-        b.slots.refUsedSlotsToKeys.offset,            b.slots.refUsedSlotsToKeys.offsetBits,
-        b.slots.refUsedKeys.offset,                   b.slots.refUsedKeys.offsetBits,
-        b.slots.refKeys.offset,                       b.slots.refKeys.offsetBits,
-        b.slots.usedKeys.memoryRef.offset,            b.slots.usedKeys.memoryRef.offsetBits,
-        b.slots.usedKeys.memoryCount.offset,          b.slots.usedKeys.memoryCount.offsetBits,
-        b.slots.usedSlotsToKeys.memoryRef.offset,     b.slots.usedSlotsToKeys.memoryRef.offsetBits,
-        b.slots.usedSlotsToKeys.memoryCount.offset,   b.slots.usedSlotsToKeys.memoryCount.offsetBits,
-
-        l.refSlots.offset,                            l.refSlots.offsetBits,
-        l.refData.offset,                             l.refData.offsetBits,
-        l.slots.refSlotsToKeys.offset,                l.slots.refSlotsToKeys.offsetBits,
-        l.slots.refKeysToSlots.offset,                l.slots.refKeysToSlots.offsetBits,
-        l.slots.refUsedSlotsToKeys.offset,            l.slots.refUsedSlotsToKeys.offsetBits,
-        l.slots.refUsedKeys.offset,                   l.slots.refUsedKeys.offsetBits,
-        l.slots.refKeys.offset,                       l.slots.refKeys.offsetBits,
-        l.slots.usedKeys.memoryRef.offset,            l.slots.usedKeys.memoryRef.offsetBits,
-        l.slots.usedKeys.memoryCount.offset,          l.slots.usedKeys.memoryCount.offsetBits,
-        l.slots.usedSlotsToKeys.memoryRef.offset,     l.slots.usedSlotsToKeys.memoryRef.offsetBits,
-        l.slots.usedSlotsToKeys.memoryCount.offset,   l.slots.usedSlotsToKeys.memoryCount.offsetBits,
-        Zero))
-         {void body() {}
-         };
+        //new RemoteExecution(node, computables(b.at, l.at,
+        //b.refSlots.offset,                            b.refSlots.offsetBits,
+        //b.refData.offset,                             b.refData.offsetBits,
+        //b.refTop.offset,                              b.refTop.offsetBits,
+        //b.refLevel.offset,                            b.refLevel.offsetBits,
+        //b.slots.refSlotsToKeys.offset,                b.slots.refSlotsToKeys.offsetBits,
+        //b.slots.refKeysToSlots.offset,                b.slots.refKeysToSlots.offsetBits,
+        //b.slots.refUsedSlotsToKeys.offset,            b.slots.refUsedSlotsToKeys.offsetBits,
+        //b.slots.refUsedKeys.offset,                   b.slots.refUsedKeys.offsetBits,
+        //b.slots.refKeys.offset,                       b.slots.refKeys.offsetBits,
+        //b.slots.usedKeys.memoryRef.offset,            b.slots.usedKeys.memoryRef.offsetBits,
+        //b.slots.usedKeys.memoryCount.offset,          b.slots.usedKeys.memoryCount.offsetBits,
+        //b.slots.usedSlotsToKeys.memoryRef.offset,     b.slots.usedSlotsToKeys.memoryRef.offsetBits,
+        //b.slots.usedSlotsToKeys.memoryCount.offset,   b.slots.usedSlotsToKeys.memoryCount.offsetBits,
+        //
+        //l.refSlots.offset,                            l.refSlots.offsetBits,
+        //l.refData.offset,                             l.refData.offsetBits,
+        //l.slots.refSlotsToKeys.offset,                l.slots.refSlotsToKeys.offsetBits,
+        //l.slots.refKeysToSlots.offset,                l.slots.refKeysToSlots.offsetBits,
+        //l.slots.refUsedSlotsToKeys.offset,            l.slots.refUsedSlotsToKeys.offsetBits,
+        //l.slots.refUsedKeys.offset,                   l.slots.refUsedKeys.offsetBits,
+        //l.slots.refKeys.offset,                       l.slots.refKeys.offsetBits,
+        //l.slots.usedKeys.memoryRef.offset,            l.slots.usedKeys.memoryRef.offsetBits,
+        //l.slots.usedKeys.memoryCount.offset,          l.slots.usedKeys.memoryCount.offsetBits,
+        //l.slots.usedSlotsToKeys.memoryRef.offset,     l.slots.usedSlotsToKeys.memoryRef.offsetBits,
+        //l.slots.usedSlotsToKeys.memoryCount.offset,   l.slots.usedSlotsToKeys.memoryCount.offsetBits,
+        //Zero))
+        // {void body() {}
+        // };
        }
      }
 
@@ -250,6 +250,8 @@ class Tree extends Program                                                      
       leaf().unlockLeaf();                                                                                              // Initialize the root as a leaf and unlock it
      }
 
+new I() {void a() {say("TTTT1111", ints.elementAt(51), remoteExecutionMode(), remoteExecutionArea());} boolean trace() {return false;}};
+    initializationCodeSize = codeSize();                                                                                // Record the extent of the initialization code so that we can run this far on each server to intialize it.
     treeCode();
    }
 
@@ -3335,11 +3337,11 @@ Leaf   at:  12 size:   2, count:   2
 
   static void test_csDelete()
    {sayCurrentTestName();
-    final int    N = 4;
+    final int    N = 5;
     final String F = "/tmp/memory/test_csDelete_local_" +N+"_";
     final String f = "/tmp/memory/test_csDelete_remote_"+N+"_";
 
-    if (!fileExists(F+0))                                                                                               // Without this if teh block gets executed in every server as well which is too much
+    if (!fileExists(F+0))                                                                                               // Without this "if" the block gets executed in every server as well which is too much
      {final Tree t = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(false).immediate(true))
        {protected void treeCode()
          {new ForCount(One, new Int(N+1))
@@ -3386,12 +3388,7 @@ Leaf   at:  12 size:   2, count:   2
      };
 
     for(int i = 0; i <= N; ++i)
-     {//new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).memoryFile(F+i))
-      // {protected void treeCode()
-      //   {say("LLLL", printTree());
-      //   }
-      // };
-      new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).memoryFile(f+i))
+     {new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).memoryFile(f+i))
        {protected void treeCode()
          {say("RRRR", printTree());
           execute();
@@ -3421,8 +3418,7 @@ Leaf   at:  12 size:   2, count:   2
 
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
-    //test_csDelete();
-    test_insert();
+    test_csDelete();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
