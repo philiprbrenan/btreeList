@@ -32,7 +32,7 @@ public class Program extends Test                                               
   final static boolean       suppressExecutionStatistics = true;                                                        // Print wasted read and write operations and other execution statistics
   final static boolean             suppressImmediateOnly = true;                                                        // Only run the immediate mode version to establish test results if false otherwise run immediate and delayed modes if true
   final static int                        verilogTimeOut = 4000;                                                        // Time out a Icarus Verilog run after this many seconds if running locally
-  final int                     instructionTraceLocation = 57000;                                                       // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
+  final int                     instructionTraceLocation = 47;                                                          // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
   final int                deltaInstructionTraceLocation = 2000;                                                        // Definition of near for instructions
 
   final static FileNames                   verilogFolder = new FileNames().verilog();                                   // Verilog folder contains temporary files which hold the generated Verilog and related files
@@ -163,6 +163,7 @@ public class Program extends Test                                               
      {if (build.addressToArea == null) stop("Address to area required in client server mode");
       //if (!checkLocks)                 stop("Lock checking required in client server mode");
      }
+    initializationCodeSize = codeSize();                                                                                // The upper limit of the initialization code
     code();                                                                                                             // Load or execute the code associated with this program
    }
 
@@ -654,9 +655,12 @@ public class Program extends Test                                               
      }
 
     public String toString ()                                                                                           // Print the boolean
-     {final String u = "undefined_Bit";
-      if (name == null) return v ?            ""+i : u;
-      else              return v ? "'"+name+"'="+i : u+": '"+name+"'";
+     {final StringBuilder s = new StringBuilder();                                                                            // a
+      final String n = "("+id+")";
+      if (constant) s.append("constant Bit: ");
+      if (name != null) s.append("'"+name+"'"+n+"="+i); else s.append("'unnamed'"+n+"="+i);
+      return ""+s;
+
      }
 
     Bit ok (boolean Value)                                                                                              // Memory trace from Java makes this test redundant in Verilog if the Verilog trace matches the Java trace and so there will be an empty instruction generated in the Verilog to "regulate the service"
@@ -1196,8 +1200,8 @@ public class Program extends Test                                               
     public String toString ()                                                                                           // Print the integer
      {final StringBuilder s = new StringBuilder();                                                                            // a
       final String n = "("+id+")";
-      if (constant) s.append("constant ");
-      if (name != null) s.append(name+n+"="+i); else s.append("unnamed Int"+n+"="+i);
+      if (constant) s.append("constant Int: ");
+      if (name != null) s.append("'"+name+"'"+n+"="+i); else s.append("'unnamed'"+n+"="+i);
       return ""+s;
      }
 
@@ -3136,11 +3140,12 @@ endmodule
     int finish;                                                                                                         // Finish execution when this instruction is reached
     final Stack<Computable>  inParameters = new Stack<>();                                                              // Input data fields
     final Stack<Computable> outParameters = new Stack<>();                                                              // Output data fields
+    final String traceBack = traceBack();                                                                               // Record location of requested remote execution
 
     RemoteExecution(Int Area, Computable[]In, Computable...Out)                                                         // Execute the code in method "body" on the specified "area" of memory after copying the variables named in "in" from the local variables to the target server. When the computation is complete copy the resulting "out" variables back into the local variables.
      {if (inRemoteExecution != null) stopIn("Already in remote execution started at:", inRemoteExecution,
        "\nRemote execution started again at:\n");
-      inRemoteExecution = traceBack();
+      inRemoteExecution = traceBack;
       Collections.addAll(inParameters,  In);
       Collections.addAll(outParameters, Out);
 
@@ -3195,8 +3200,8 @@ endmodule
 
       for (Computable c : Parameters)                                                                                   // Load each parameter
        {switch (c)                                                                                                      // Check for constants which should not be transfferred
-         {case Bit  B -> {if (B.constant) stopIn("AAAA1111 transfer constant:", B, B.traceBack, inRemoteExecution);}
-          case Int  I -> {if (I.constant) stopIn("AAAA1111 transfer constant:", I, I.traceBack, inRemoteExecution);}
+         {case Bit  B -> {if (B.constant) stopIn("No need to transfer :", B, B.traceBack, "\nin remote execution request at:\n", traceBack);}
+          case Int  I -> {if (I.constant) stopIn("No need to transfer :", I, I.traceBack, "\nin remote execution request at:\n", traceBack);}
           case Bint C -> {}
           default     ->  stop("Unknown computable type:"+c);
          }
@@ -3233,11 +3238,11 @@ endmodule
       if (X.position() < X.limit())                                                                                     // Data exists in the buffer so unpack it
        {for (Computable c : Parameters)
          {switch (c)
-           {case Bit  B -> {bits.elementAt(B.id).constant(X.getInt() > 0);}
-            case Int  I -> {ints.elementAt(I.id).constant(X.getInt());}
+           {case Bit  B -> {final Bit b = bits.elementAt(B.id);   b.i = X.getInt() > 0; b.v = true;}
+            case Int  I -> {final Int i = ints.elementAt(I.id);   i.i = X.getInt();     i.v = true;}
             case Bint C -> {final int valid = X.getInt();                                                               // Get the associated integer only if it is valid
-                            bits.elementAt(C.b.id).constant(valid != 0);
-                            if (valid != 0) ints.elementAt(C.i.id).constant(X.getInt());
+                            final Bit b = bits.elementAt(C.b.id); b.i = valid != 0;     b.v = true;
+                            final Int i = ints.elementAt(C.i.id); if   (valid != 0)    {i.v = true; i.i = X.getInt();}
                            }
             default -> stop("Unknown computable type:"+c);
            }
@@ -3539,11 +3544,11 @@ endmodule
             c.add(b);
             a.set(b);
             b.set(c);
-            new I() {void a() {s.append(""+c+" ");} int traces() {return 0;}};
+            new I() {void a() {s.append(""+c.i()+" ");} int traces() {return 0;}};
             Continue.set();
            }
          };
-        Check(s, "c=1 c=2 c=3 c=5 c=8 c=13 c=21 c=34 c=55 c=89");
+        Check(s, "1 2 3 5 8 13 21 34 55 89");
         scDieAreaX = 500; scDieAreaY = 500;
         execute();
        }
@@ -3575,11 +3580,11 @@ endmodule
               void Else() {c.inc(); c.inc();}
              };
             dumpProgramState("CCCC");
-            new I() {void a() {s.append(""+c+" ");} int traces() {return 0;}};
+            new I() {void a() {s.append(""+c.i()+" ");} int traces() {return 0;}};
             Continue.set();
            }
          };
-        check(s, "c=2 c=1 c=3 c=2");
+        check(s, "2 1 3 2");
 //      scDieAreaX = 500; scDieAreaY = 500;
         scDieAreaX = 400; scDieAreaY = 500;
         execute();
@@ -4504,30 +4509,27 @@ Locks, size: 2
               test_Until(false);
    }
 
-  abstract class RemoteExecutionTest
-   {final Int out = new Int("out");
-    RemoteExecutionTest(Int In)
-     {new RemoteExecution(new Int(area()), new Computable[]{In}, out)                                                   // Request remote execution on server with the specified number
-       {void body()                                                                                                     // Computation to be performed on the server with this name
-         {out.set(In).up();
-         }
-       };
-     }
-    abstract int area();
-   }
-
-  class RemoteExecutionTest0 extends RemoteExecutionTest {RemoteExecutionTest0(Int In) {super(In);} int area() {return 0;}}
-  class RemoteExecutionTest1 extends RemoteExecutionTest {RemoteExecutionTest1(Int In) {super(In);} int area() {return 1;}}
-
   static void test_remoteExecution ()
    {sayCurrentTestName();
     new Program(new Build().cs(2))
      {protected void code()
-       {final Int                 a = new Int("a");
-        final RemoteExecutionTest r = new RemoteExecutionTest0(new Int(64));
-        final RemoteExecutionTest s = new RemoteExecutionTest1(r.out);
-        r.out.ok(128);
-        s.out.ok(256);
+       {final Int a = new Int("a");
+        final Int b = new Int("b");
+        final Int c = new Int("c");
+        final Int k = new Int(64);
+        final RemoteExecution s = new RemoteExecution(new Int(0), computables( ), b)
+         {void body()
+           {b.set(k).up();
+           }
+         };
+        final RemoteExecution t = new RemoteExecution(new Int(1), computables(b), c)
+         {void body()
+           {c.set(b.Up());
+           }
+         };
+
+        b.ok(128);
+        c.ok(256);
         execute();
        }
      };
@@ -4601,7 +4603,7 @@ Locks, size: 2
 
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
-    test_memoryRef();
+    test_remoteExecution();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
