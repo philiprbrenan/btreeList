@@ -4541,7 +4541,7 @@ Locks, size: 2
      {protected void code()
        {final Int a = new Int("a", 3);
         final Int b = new Int("b");
-        new RemoteExecution(new Int(0), computables(a), b)
+        new RemoteExecution(new Int(0), computables(), b)
          {void body()
            {b.set(a).up();
            }
@@ -4602,8 +4602,8 @@ Locks, size: 2
    }
 
   static void newTests()                                                                                                // Tests being worked on
-   {//oldTests();
-    test_remoteExecution();
+   {oldTests();
+    //test_remoteExecutionVars();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
