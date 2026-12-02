@@ -2304,7 +2304,7 @@ cd {f}; yosys -q {y}                                                            
   void dumpJavaMemories ()     {for(Memory m : memories()) appendJavaTrace(m.dumpJavaMemoryInDecimal());}               // Dump all the memories
 
   void initializeJavaVars ()                                                                                            // Initialize Java variables so that they start with a known value despite being invalid because the valid bit is not tracked in the Verilog version
-   {for (Int i : ints()) if (!i.constant) {i.i(0);      i.v = false; if (i.id == 51) say("TTTT22222 clear", i);}
+   {for (Int i : ints()) if (!i.constant) {i.i(0);      i.v = false;}
     for (Bit b : bits()) if (!b.constant) {b.i = false; b.v = false;}
    }
 
@@ -3194,7 +3194,13 @@ endmodule
       if (Instructions) {X.putInt(start); X.putInt(finish);}                                                            // Range of instructions to be executed if requested
 
       for (Computable c : Parameters)                                                                                   // Load each parameter
-       {switch (c)
+       {switch (c)                                                                                                      // Check for constants which should not be transfferred
+         {case Bit  B -> {if (B.constant) stopIn("AAAA1111 transfer constant:", B, B.traceBack, inRemoteExecution);}
+          case Int  I -> {if (I.constant) stopIn("AAAA1111 transfer constant:", I, I.traceBack, inRemoteExecution);}
+          case Bint C -> {}
+          default     ->  stop("Unknown computable type:"+c);
+         }
+        switch (c)
          {case Bit  B -> {X.putInt(B.b() ? 1 : 0);}
           case Int  I -> {X.putInt(I.i());}
           case Bint C -> {X.putInt(C.b.i ? 1 : 0); if (C.b.i) X.putInt(C.ii());}                                        // Send the associated integer only if it is valid
