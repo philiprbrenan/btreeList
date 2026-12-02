@@ -2,6 +2,7 @@
 // Leaf of a B-tree implemented using distributed sparse slots.
 // Philip R Brenan at appaapps dot com, Appa Apps Ltd Inc., 2026
 //----------------------------------------------------------------------------------------------------------------------
+// Compact left and right could be done in parallel
 // Reduce the amount of data sent in FindLeafKey by creating a leaf description on the remote
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
@@ -268,13 +269,25 @@ class Leaf extends Program implements Program.Locatable                         
 //D2 Compact                                                                                                            // Compact a leaf to the left or right
 
   private void compactLeft ()                                                                                           // Compact a leaf to the left
-   {slots.compactSlotsLeft();                                                                                           // Compact the slots to match
-    slots.compactKeysLeft((t, s)->{data(t, data(s));});                                                                 // Compact the slots to match
+   {new RemoteExecution(at, computables(slots.refUsedKeys.offsetBits, slots.refUsedSlotsToKeys.offsetBits,
+      refSlots.offset, refData.offset, slots.refKeysToSlots.offset, slots.usedSlotsToKeys.memoryCount.offset,
+      slots.refKeys.offset))
+     {void body()
+       {slots.compactSlotsLeft();                                                                                       // Compact the slots to match
+        slots.compactKeysLeft((t, s)->{data(t, data(s));});                                                             // Compact the slots to match
+       }
+     };
    }
 
   private void compactRight ()                                                                                          // Compact a leaf to the right
-   {slots.compactSlotsRight();                                                                                          // Compact the slots to match
-    slots.compactKeysRight((t, s)->{data(t, data(s));});                                                                // Compact the slots to match
+   {new RemoteExecution(at, computables(slots.refUsedKeys.offsetBits, slots.refUsedSlotsToKeys.offsetBits,
+      refSlots.offset, refData.offset, slots.refKeysToSlots.offset, slots.usedSlotsToKeys.memoryCount.offset,
+      slots.refKeys.offset))
+     {void body()
+       {slots.compactSlotsRight();                                                                                          // Compact the slots to match
+        slots.compactKeysRight((t, s)->{data(t, data(s));});                                                                // Compact the slots to match
+       }
+     };
    }
 
 //D2 Split                                                                                                              // Split a full leaf into two leaves
