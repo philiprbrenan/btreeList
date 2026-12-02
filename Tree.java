@@ -368,9 +368,9 @@ class Tree extends Program                                                      
 
   private Leaf leaf (Int Node) {return leaf(Node, true);}                                                               // Index an existing leaf in memory            confirming that it really is a leaf
   private Leaf leaf (Int Node, boolean Check)                                                                           // Index an existing leaf in memory optionally confirming that it really is a leaf
-   {getLock(Node);                                                                                                   // Lock the leaf  - that is mark the specified node as executing the current transaction
+   {getLock(Node);                                                                                                      // Lock the leaf  - that is mark the specified node as executing the current transaction
 
-    if (immediate() && Check && !isLeaf(Node).b()) stop("Not a leaf:", Node);                                           // Check the location actually holds a leaf
+    if (immediate() && Check && !isLeafLocal(Node).b()) stop("Not a leaf:", Node);                                      // Check the location actually holds a leaf
     final Memory.Ref r = mainMemory.new Ref(nodeAddress(Node));                                                         // Address leaf
     final Tree    tree = this;                                                                                          // Current tree
 
@@ -417,7 +417,7 @@ class Tree extends Program                                                      
   private Branch branch (Int Node) {return branch(Node, true);}                                                         // Index an existing branch in memory            confirming that it really is a branch
   private Branch branch (Int Node, boolean Check)                                                                       // Index an existing branch in memory optionally confirming that it really is a branch
    {getLock(Node);                                                                                                      // Lock the branch
-    if (immediate() && Check && !isBranch(Node).b()) stop("Not a branch:", Node);                                       // Check the location actually holds a branch
+    if (immediate() && Check && !isBranchLocal(Node).b()) stop("Not a branch:", Node);                                  // Check the location actually holds a branch
     final Memory.Ref r = mainMemory.new Ref(nodeAddress(Node));                                                         // Address branch
     final Tree   tree = this;                                                                                           // Current tree
 
@@ -3422,7 +3422,7 @@ Leaf   at:  12 size:   2, count:   2
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
     //test_csDelete();
-    test_tree();
+    test_insert();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
