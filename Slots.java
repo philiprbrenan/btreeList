@@ -1786,15 +1786,15 @@ Zero:
 """);
         maxSteps(9_999_999);
         execute();
-        check(new Find(new Int( 5)).print(), "Find(slot=Bint(0), lower=true, higher=false, equal=false, empty=false)");
-        check(new Find(new Int(11)).print(), "Find(slot=Bint(0), lower=true, higher=true, equal=true, empty=false)");
-        check(new Find(new Int(15)).print(), "Find(slot=Bint(2), lower=true, higher=false, equal=false, empty=false)");
-        check(new Find(new Int(22)).print(), "Find(slot=Bint(2), lower=true, higher=true, equal=true, empty=false)");
-        check(new Find(new Int(25)).print(), "Find(slot=Bint(4), lower=true, higher=false, equal=false, empty=false)");
-        check(new Find(new Int(33)).print(), "Find(slot=Bint(4), lower=true, higher=true, equal=true, empty=false)");
-        check(new Find(new Int(35)).print(), "Find(slot=Bint(15), lower=true, higher=false, equal=false, empty=false)");
-        check(new Find(new Int(44)).print(), "Find(slot=Bint(15), lower=true, higher=true, equal=true, empty=false)");
-        check(new Find(new Int(45)).print(), "Find(slot=Bint(15), lower=false, higher=true, equal=false, empty=false)");
+        check(new Find(new Int( 5)).print(), "Find(slot=Bint('unnamed'(510)=0), lower='unnamed'(115)=true, higher='unnamed'(116)=false, equal='unnamed'(117)=false, empty='unnamed'(118)=false)");
+        check(new Find(new Int(11)).print(), "Find(slot=Bint('unnamed'(591)=0), lower='unnamed'(144)=true, higher='unnamed'(145)=true, equal='unnamed'(146)=true, empty='unnamed'(147)=false)");
+        check(new Find(new Int(15)).print(), "Find(slot=Bint('unnamed'(671)=2), lower='unnamed'(169)=true, higher='unnamed'(170)=false, equal='unnamed'(171)=false, empty='unnamed'(172)=false)");
+        check(new Find(new Int(22)).print(), "Find(slot=Bint('unnamed'(875)=2), lower='unnamed'(234)=true, higher='unnamed'(235)=true, equal='unnamed'(236)=true, empty='unnamed'(237)=false)");
+        check(new Find(new Int(25)).print(), "Find(slot=Bint('unnamed'(1026)=4), lower='unnamed'(282)=true, higher='unnamed'(283)=false, equal='unnamed'(284)=false, empty='unnamed'(285)=false)");
+        check(new Find(new Int(33)).print(), "Find(slot=Bint('unnamed'(1209)=4), lower='unnamed'(339)=true, higher='unnamed'(340)=true, equal='unnamed'(341)=true, empty='unnamed'(342)=false)");
+        check(new Find(new Int(35)).print(), "Find(slot=Bint('unnamed'(1328)=15), lower='unnamed'(377)=true, higher='unnamed'(378)=false, equal='unnamed'(379)=false, empty='unnamed'(380)=false)");
+        check(new Find(new Int(44)).print(), "Find(slot=Bint('unnamed'(1484)=15), lower='unnamed'(425)=true, higher='unnamed'(426)=true, equal='unnamed'(427)=true, empty='unnamed'(428)=false)");
+        check(new Find(new Int(45)).print(), "Find(slot=Bint('unnamed'(1564)=15), lower='unnamed'(451)=false, higher='unnamed'(452)=true, equal='unnamed'(453)=false, empty='unnamed'(454)=false)");
        }
      };
    }
@@ -1918,15 +1918,15 @@ Zero:
 """);
         maxSteps(9_999_999);
         execute();
-        check(new Find(new Int( 5)).print(), "Find(slot=Bint(9), lower=true, higher=false, equal=false, empty=false)");
-        check(new Find(new Int(11)).print(), "Find(slot=Bint(9), lower=true, higher=true, equal=true, empty=false)");
-        check(new Find(new Int(15)).print(), "Find(slot=Bint(11), lower=true, higher=false, equal=false, empty=false)");
-        check(new Find(new Int(22)).print(), "Find(slot=Bint(11), lower=true, higher=true, equal=true, empty=false)");
-        check(new Find(new Int(25)).print(), "Find(slot=Bint(13), lower=true, higher=false, equal=false, empty=false)");
-        check(new Find(new Int(33)).print(), "Find(slot=Bint(13), lower=true, higher=true, equal=true, empty=false)");
-        check(new Find(new Int(35)).print(), "Find(slot=Bint(15), lower=true, higher=false, equal=false, empty=false)");
-        check(new Find(new Int(44)).print(), "Find(slot=Bint(15), lower=true, higher=true, equal=true, empty=false)");
-        check(new Find(new Int(45)).print(), "Find(slot=Bint(15), lower=false, higher=true, equal=false, empty=false)");
+        check(new Find(new Int( 5)).print(), "Find(slot=Bint('unnamed'(479)=9), lower='unnamed'(108)=true, higher='unnamed'(109)=false, equal='unnamed'(110)=false, empty='unnamed'(111)=false)");
+        check(new Find(new Int(11)).print(), "Find(slot=Bint('unnamed'(560)=9), lower='unnamed'(137)=true, higher='unnamed'(138)=true, equal='unnamed'(139)=true, empty='unnamed'(140)=false)");
+        check(new Find(new Int(15)).print(), "Find(slot=Bint('unnamed'(640)=11), lower='unnamed'(162)=true, higher='unnamed'(163)=false, equal='unnamed'(164)=false, empty='unnamed'(165)=false)");
+        check(new Find(new Int(22)).print(), "Find(slot=Bint('unnamed'(826)=11), lower='unnamed'(224)=true, higher='unnamed'(225)=true, equal='unnamed'(226)=true, empty='unnamed'(227)=false)");
+        check(new Find(new Int(25)).print(), "Find(slot=Bint('unnamed'(959)=13), lower='unnamed'(269)=true, higher='unnamed'(270)=false, equal='unnamed'(271)=false, empty='unnamed'(272)=false)");
+        check(new Find(new Int(33)).print(), "Find(slot=Bint('unnamed'(1124)=13), lower='unnamed'(323)=true, higher='unnamed'(324)=true, equal='unnamed'(325)=true, empty='unnamed'(326)=false)");
+        check(new Find(new Int(35)).print(), "Find(slot=Bint('unnamed'(1289)=15), lower='unnamed'(376)=true, higher='unnamed'(377)=false, equal='unnamed'(378)=false, empty='unnamed'(379)=false)");
+        check(new Find(new Int(44)).print(), "Find(slot=Bint('unnamed'(1507)=15), lower='unnamed'(446)=true, higher='unnamed'(447)=true, equal='unnamed'(448)=true, empty='unnamed'(449)=false)");
+        check(new Find(new Int(45)).print(), "Find(slot=Bint('unnamed'(1587)=15), lower='unnamed'(472)=false, higher='unnamed'(473)=true, equal='unnamed'(474)=false, empty='unnamed'(475)=false)");
        }
      };
    }
@@ -2540,8 +2540,8 @@ keys     :    0   0   0   0
    }
 
   static void newTests()                                                                                                // Tests being worked on
-   {//oldTests();
-    test_slots(true);
+   {oldTests();
+    //test_slots(true);
    }
 
 // perl -M"MakeWithPerl" -e"MakeWithPerl::makeWithPerl" -I/home/phil/perl/cpan/MakeWithPerl/lib -- --run  "/home/phil/btreeList/Slots.java" --javaHome "/home/phil/btreeList"
