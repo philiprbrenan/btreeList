@@ -190,11 +190,11 @@ class Tree extends Program                                                      
 
     if (clientServerMode)                                                                                               // Load leaf and branch constants into each remote node and other constants required by the fixed memory areas
      {final Int node = new Int("area");
-      new RemoteExecution(node.set(freeChainArea()),                                                                    // Free chain constants
-        computables(refFreeChain.offset, refFreeChain.offsetBits, freeChain.memoryCount.offset, freeChain.bitSizeInt))
-                                                                                 {void body() {}};
-      new RemoteExecution(node.set( countArea()), computables(refCount .offset)) {void body() {}};                      // Copy memory references to target servers if operating in client server mode. Otherwise "integer unset" errors occur because the corresponding variables on the remote server have not been set
-      new RemoteExecution(node.set(heightArea()), computables(refHeight.offset)) {void body() {}};                      // Copy the following invariants to each server
+      //new RemoteExecution(node.set(freeChainArea()),                                                                    // Free chain constants
+      //  computables(refFreeChain.offset, refFreeChain.offsetBits, freeChain.memoryCount.offset, freeChain.bitSizeInt))
+      //                                                                           {void body() {}};
+      //new RemoteExecution(node.set( countArea()), computables(refCount .offset)) {void body() {}};                      // Copy memory references to target servers if operating in client server mode. Otherwise "integer unset" errors occur because the corresponding variables on the remote server have not been set
+      //new RemoteExecution(node.set(heightArea()), computables(refHeight.offset)) {void body() {}};                      // Copy the following invariants to each server
 
       for(int i = 0; i < numberOfNodes; ++i)                                                                            // Initialize every server identically, even when this is overkill, to preserve the crucial invariant that the code layout must remain identical on the client and every server; optimizing individual servers could result in different code layouts, breaking this invariant.
        {node.set(i);
