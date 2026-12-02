@@ -198,20 +198,20 @@ class Branch extends Program implements Program.Locatable                       
 
     StepDown (Int Key, boolean Remote)                                                                                  // Return a reference to the next branch down whose sub tree might contain the specified key
      {key.set(Key);                                                                                                     // Record the search key
-      new RemoteExecution(at, computables(Key, at,
-        refSlots.offset,                   refSlots.offsetBits,
-        refData.offset,                    refData.offsetBits,
-        refTop.offset,                     refTop.offsetBits,
-        refLevel.offset,                   refLevel.offsetBits,
-        slots.refSlotsToKeys.offset,       slots.refSlotsToKeys.offsetBits,
-        slots.refKeysToSlots.offset,       slots.refKeysToSlots.offsetBits,
-        slots.refUsedSlotsToKeys.offset,   slots.refUsedSlotsToKeys.offsetBits,
-        slots.refUsedKeys.offset,          slots.refUsedKeys.offsetBits,
-        slots.refKeys.offset,              slots.refKeys.offsetBits,
-        slots.usedKeys.memoryRef.offset,   slots.usedKeys.memoryRef.offsetBits,
-        slots.usedKeys.memoryCount.offset, slots.usedKeys.memoryCount.offsetBits,
-        Zero), node, slot, eqKey
-        )
+      new RemoteExecution(at, computables(Key, at
+        //refSlots.offset,                   refSlots.offsetBits,
+        //refData.offset,                    refData.offsetBits,
+        //refTop.offset,                     refTop.offsetBits,
+        //refLevel.offset,                   refLevel.offsetBits,
+        //slots.refSlotsToKeys.offset,       slots.refSlotsToKeys.offsetBits,
+        //slots.refKeysToSlots.offset,       slots.refKeysToSlots.offsetBits,
+        //slots.refUsedSlotsToKeys.offset,   slots.refUsedSlotsToKeys.offsetBits,
+        //slots.refUsedKeys.offset,          slots.refUsedKeys.offsetBits,
+        //slots.refKeys.offset,              slots.refKeys.offsetBits,
+        //slots.usedKeys.memoryRef.offset,   slots.usedKeys.memoryRef.offsetBits,
+        //slots.usedKeys.memoryCount.offset, slots.usedKeys.memoryCount.offsetBits,
+        //Zero
+        ), node, slot, eqKey)
        {void body() {stepDown(Key);}                                                                                    // Lock the branch
        };
      }
