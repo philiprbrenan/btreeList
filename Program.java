@@ -32,7 +32,7 @@ public class Program extends Test                                               
   final static boolean       suppressExecutionStatistics = true;                                                        // Print wasted read and write operations and other execution statistics
   final static boolean             suppressImmediateOnly = true;                                                        // Only run the immediate mode version to establish test results if false otherwise run immediate and delayed modes if true
   final static int                        verilogTimeOut = 4000;                                                        // Time out a Icarus Verilog run after this many seconds if running locally
-  final int                     instructionTraceLocation = 197200;                                                      // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
+  final int                     instructionTraceLocation = 57000;                                                       // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
   final int                deltaInstructionTraceLocation = 2000;                                                        // Definition of near for instructions
 
   final static FileNames                   verilogFolder = new FileNames().verilog();                                   // Verilog folder contains temporary files which hold the generated Verilog and related files
@@ -73,6 +73,7 @@ public class Program extends Test                                               
   final UnixDomainServer []            unixDomainServers;                                                               // Array of servers
   final int                              numberOfServers;                                                               // Number of servers
   final int                    remoteExecutionBufferSize = 1 << 12;                                                     // Buffer size for transerring data to and from the servers
+  int                             initializationCodeSize = 0;                                                           // The upper limit of the initialization code
   final String                                memoryFile;                                                               // Load memory from this file if specified
   I                                            executing = null;                                                        // Instruction currently being executed
   I                                            compiling = null;                                                        // Instruction currently being compiled
@@ -475,7 +476,7 @@ public class Program extends Test                                               
     Bit constant (boolean I)     {i = I; v = constant = true; return this;}                                             // Set a constant value
 
     boolean      b ()            {x(); return i;}
-    void         x ()            {if (!v) variableNotSet("Bit", name, id, traceBack);}                                  // Check a value has been set for the boolean
+    void         x ()            {if (!v) variableNotSet("Bit", name, id, constant, traceBack);}                        // Check a value has been set for the boolean
     Bit   constant ()            {constant = true; return this;}                                                        // Mark as a constant
 
     Bit        set ()            {return ie(Ops.set,  true); }                                                          // Boolean operations which modify the target
@@ -654,8 +655,8 @@ public class Program extends Test                                               
 
     public String toString ()                                                                                           // Print the boolean
      {final String u = "undefined_Bit";
-      if (name == null) return v ?       ""+i : u;
-      else              return v ? name+"="+i : u+": "+name;
+      if (name == null) return v ?            ""+i : u;
+      else              return v ? "'"+name+"'="+i : u+": '"+name+"'";
      }
 
     Bit ok (boolean Value)                                                                                              // Memory trace from Java makes this test redundant in Verilog if the Verilog trace matches the Java trace and so there will be an empty instruction generated in the Verilog to "regulate the service"
@@ -719,11 +720,10 @@ public class Program extends Test                                               
       ints().push(this);
      }
 
-    Int constant (int I) {i = I; v = constant = true; return this;}                                                     // Set a constant value
 
     int        i ()       {x();   reads++;  return i;}                                                                  // Get current value
     int        i (int I)  {i = I; writes++; return i;}                                                                  // Set current value value
-    void       x ()       {if (!v) variableNotSet("Int", name, id, traceBack);}                                         // Check a value has been set for the integer
+    void       x ()       {if (!v) variableNotSet("Int", name, id, constant, traceBack);}                               // Check a value has been set for the integer
     int     in0j ()       {return fast ? i()                   : intMemory().read0Int;}                                 // Java value of integer retrieved either from the memory used for integers or from the array of fast integers
     int     in1j ()       {return fast ? i()                   : intMemory().read1Int;}                                 // Java value of integer retrieved either from the memory used for integers or from the array of fast integers
     int     in2j ()       {return fast ? i()                   : intMemory().read2Int;}                                 // Java value of integer retrieved either from the memory used for integers or from the array of fast integers
@@ -733,8 +733,9 @@ public class Program extends Test                                               
     String  in2v ()       {return fast ? "fastInts["+cawci+"]" : intMemory().read2Int();}                               // Verilog name of integer retrieved either from the memory used for integers or from the array of fast integers
     String   onv ()       {return fast ? "fastInts["+cawci+"]" : intMemory().writeInt();}                               // Verilog name of integer to be written into memory or into the fast integers array
 
-    Int constant ()       {constant = true;  return this;}                                                              // Mark as a constant
-    Int variable ()       {constant = false; return this;}                                                              // Mark as a variable
+    Int constant ()       {new I() {void a() {constant = true ;} boolean trace() {return false;}}; return this;}        // Mark as a constant
+    Int variable ()       {new I() {void a() {constant = false;} boolean trace() {return false;}}; return this;}        // Mark as a variable
+    Int constant (int I)  {i = I; v = constant = true;  return this;}                                                   // Set a constant value
 
     enum Ops                                                                                                            // Possible integer operations
      {abs, add, add2, dec, del, div, down, eq,  ez,   ge,  gt, inc, le, lt,
@@ -1193,9 +1194,11 @@ public class Program extends Test                                               
      }
 
     public String toString ()                                                                                           // Print the integer
-     {final String u = "undefined_Int";
-      if (name == null) return v ? ""+i()       : u;
-      else              return v ? name+"="+i() : u+": "+name;
+     {final StringBuilder s = new StringBuilder();                                                                            // a
+      final String n = "("+id+")";
+      if (constant) s.append("constant ");
+      if (name != null) s.append(name+n+"="+i); else s.append("unnamed Int"+n+"="+i);
+      return ""+s;
      }
 
     Int ok (int Value)                                                                                                  // Check the integer. There is no corresponding check in Verilog other than the execution logs matching so there will be an empty instruction generated in the Verilog to "regulate the service"
@@ -1541,10 +1544,10 @@ public class Program extends Test                                               
 
     final class Ref                                                                                                     // Reference into memory
      {final Int     offset = new Int("memory offset bytes");                                                            // Offset of this reference in memory in memory units
-      final Int offsetBits = new Int("memory offset bits");                                                             // Offset of this reference in memory in bits
+      final Int offsetBits = new Int("memory offset bits") ;                                                            // Offset of this reference in memory in bits
       final Memory       m = Memory.this;
 
-      Ref (int Offset) {offset.set(Offset).constant(); offsetBits.set(offset.Mul(Integer.SIZE)).constant();}            // Offset this ref
+      Ref (int Offset) {offset.set(Offset).constant(); offsetBits.set(Offset  *  Integer.SIZE) .constant();}            // Offset this ref
       Ref (Int Offset) {offset.set(Offset).constant(); offsetBits.set(offset.Mul(Integer.SIZE)).constant();}            // Offset this ref
 
       Ref       copy (Ref Source, int Width){m.copy(Source.m, Source.offset, offset, Width); return this;}              // Copy the specified memory possibly from this or another memory
@@ -2124,19 +2127,23 @@ endmodule
     if (!suppressInstructionCoverage) initializeInstructionCoverage();                                                  // Update instruction coverage by location in Java code where instruction was generated
     if (!generateVerilog) say(f("            Code size: %,12d", codeSize()));                                           // Code size check unless we are executing Verilog in which case the code size will be printed after the preparation of the Verilog equivalent so that the uncompressed code size can be compared with the compressed code size
 
-    for(int i = 0, N = numberOfServers(); i < N; ++i)                                                                   // Start all the requested servers
-     {unixDomainServers[i] = new UnixDomainServer(i)                                                                    // Start server on known socket
+    for(int i = 0, N = numberOfServers(); i < N; ++i)                                                                   // Start all the requested servers. The code up to her is executed by the client and by each server,  The servers wait here to process requests from the client, the client continues to execute its code transferring work to each server every time it needs access to memory
+     {final UnixDomainServer s = unixDomainServers[i] = new UnixDomainServer(i)                                         // Start server on known socket
        {final ByteBuffer processMessage(ByteBuffer Message)                                                             // Process a message sent to the server on the server and send the processing results from the server back to the client
          {program().currentServerInputMessage = Message;                                                                // The received message becomes the buffer to be unpacked by the server code
 
           final int firstLine = Message.getInt(1*Integer.BYTES);                                                        // First instruction to be executed
           final int lastLine  = Message.getInt(2*Integer.BYTES);                                                        // Execute up to this instruction
-
           new Execute(new Execute.Build().start(firstLine).finish(lastLine));                                           // Execute requested instructions
           return currentServerExputMessage();
          }
        };
-      if (unixDomainServers[0].onServer) return;                                                                        // Only one server per program
+      if (s.onClient && initializationCodeSize > 0)                                                                     // Tell each server to execute its initialization code if there is any
+       {final ByteBuffer m = ByteBuffer.allocate(3*Integer.BYTES);
+        m.putInt(m.capacity()); m.putInt(0); m.putInt(initializationCodeSize); m.flip();
+        s.writeMessageToSocketAndReadResponse(m);
+       }
+      if (unixDomainServers[0].onServer) return;                                                                        // Only one server per client program
      }
 
     initializedForExecution = true;                                                                                     // The program is now ready for execution
@@ -2233,12 +2240,13 @@ cd {f}; yosys -q {y}                                                            
      }
    }
 
-  void variableNotSet (String Type, String Name, int Id, String TraceBack)                                              // Variable not yet set message
+  void variableNotSet (String Type, String Name, int Id, boolean Constant, String TraceBack)                            // Variable not yet set message
    {final I i = executing();                                                                                            // Instruction executing refence to unset variable
     final StringBuilder m = new StringBuilder(Type+" variable not yet set!");                                           // Message
     m.append(" Id: "+Id);                                                                                               // Id of variable
     if (clientServerMode) m.append(", remote mode: "+remoteExecutionMode+", Area: "+remoteExecutionArea);               // Execution mode
     if (Name != null) m.append(" Name: "+Name);                                                                         // Name if known
+    if (Constant)     m.append(" constant");                                                                            // Constant or variable
     m.append("\nDefined at:\n"+TraceBack);                                                                              // Variable defined here
     if (i != null) m.append("\nReferenced at instruction: "+i.instructionNumber+"\n"+i.traceBack);                      // Variable referenced here
     m.append("\n====\n");
@@ -2296,7 +2304,7 @@ cd {f}; yosys -q {y}                                                            
   void dumpJavaMemories ()     {for(Memory m : memories()) appendJavaTrace(m.dumpJavaMemoryInDecimal());}               // Dump all the memories
 
   void initializeJavaVars ()                                                                                            // Initialize Java variables so that they start with a known value despite being invalid because the valid bit is not tracked in the Verilog version
-   {for (Int i : ints()) if (!i.constant) {i.i(0);      i.v = false;}
+   {for (Int i : ints()) if (!i.constant) {i.i(0);      i.v = false; if (i.id == 51) say("TTTT22222 clear", i);}
     for (Bit b : bits()) if (!b.constant) {b.i = false; b.v = false;}
    }
 
