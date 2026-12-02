@@ -250,7 +250,6 @@ class Tree extends Program                                                      
       leaf().unlockLeaf();                                                                                              // Initialize the root as a leaf and unlock it
      }
 
-new I() {void a() {say("TTTT1111", ints.elementAt(51), remoteExecutionMode(), remoteExecutionArea());} boolean trace() {return false;}};
     initializationCodeSize = codeSize();                                                                                // Record the extent of the initialization code so that we can run this far on each server to intialize it.
     treeCode();
    }
@@ -3418,7 +3417,8 @@ Leaf   at:  12 size:   2, count:   2
 
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
-    test_csDelete();
+    //test_csDelete();
+    test_csFind();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
