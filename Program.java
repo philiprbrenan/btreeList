@@ -17,7 +17,7 @@ import java.nio.channels.*;
 //D1 Construct                                                                                                          // Generate the Btree algorithm in Verilog from the equivalent Java code to produce the kernel of "Database on a Chip"
 
 public class Program extends Test                                                                                       // Develop and test a Java program to create a micro-coded cpu in Verilog
- {final static String                     currentProject = "Remote execution";                                          // How memory is shared between main program and sub program
+ {final static String                     currentProject = "Remote execution short parameter lists";                    // How memory is shared between main program and sub program
   final static boolean        suppressInstructionTracing = true;                                                        // Write a trace record for each instruction - the dump of program state at the end of the run will be the test of whether the program ran as expected
   final static boolean        suppressLocateInstructions = true;                                                        // Add traceback comments to instructions to help locate the point in the Java code at which the Verilog was generated - requires a lot of memory. Required for coverage analysis
   final static boolean              compressInstructions = true;                                                        // Compress out identical instructions. Doing so makes Yosys run a lot faster.
@@ -32,8 +32,8 @@ public class Program extends Test                                               
   final static boolean       suppressExecutionStatistics = true;                                                        // Print wasted read and write operations and other execution statistics
   final static boolean             suppressImmediateOnly = true;                                                        // Only run the immediate mode version to establish test results if false otherwise run immediate and delayed modes if true
   final static int                        verilogTimeOut = 4000;                                                        // Time out a Icarus Verilog run after this many seconds if running locally
-  final int                     instructionTraceLocation = 47;                                                          // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
   final int                deltaInstructionTraceLocation = 2000;                                                        // Definition of near for instructions
+  final int                     instructionTraceLocation = 14897;                                                       // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
 
   final static FileNames                   verilogFolder = new FileNames().verilog();                                   // Verilog folder contains temporary files which hold the generated Verilog and related files
   final static FileNames              verilogTestsFolder = verilogFolder.tests();                                       // Verilog tests
@@ -193,11 +193,31 @@ public class Program extends Test                                               
    }
 
   void ai ()                                                                                                            // An executing program cannot be extended by adding new data or instructions
-   {final I      i = executing();
-    if (i != null)
-     {final String m = immediate() ? "immediate" : "delayed";
-      stop("Allocation within an instruction while executing program", programName, "in", m, "mode:",
-            i.traceBack, "====");
+   {final I i = executing();
+    if (i != null)                                                                                                      // Problem because we are inside an instruction when we should be outside
+     {final String s = immediate() ? "immediate" : "delayed";
+      final StringBuilder m = new StringBuilder();
+      m.append("Allocation within an instruction while executing program: "+programName+"in mode: "+s);
+      if (clientServerMode())
+       {m.append(", remote area: "+remoteExecutionArea()+", remoteExecutionMode: "+remoteExecutionMode());
+       }
+      if (i.traceBack != null) m.append("\nInstruction defined at:\n"+i.traceBack+"\n====\n");
+      if (inRemoteExecution != null) m.append("\nIn remote execution defined at:\n"+inRemoteExecution+"\n====\n");
+      stop(m);
+     }
+   }
+
+  void in ()                                                                                                            // The code that executes this method must be inside an instruction
+   {final I i = executing();
+    if (i == null)                                                                                                      // Problem because we are outside an instruction when we should be inside
+     {final String s = immediate() ? "immediate" : "delayed";
+      final StringBuilder m = new StringBuilder();
+      m.append("Attempting to execute code outside an instruction in program: "+programName+"in mode: "+s);
+      if (clientServerMode())
+       {m.append(", remote area: "+remoteExecutionArea()+", remoteExecutionMode: "+remoteExecutionMode());
+       }
+      if (inRemoteExecution != null) m.append("\nIn remote execution defined at:\n"+inRemoteExecution+"\n====\n");
+      stop(m);
      }
    }
 
@@ -1560,14 +1580,14 @@ public class Program extends Test                                               
       Bit     getBit (Int I)                {return m.getBit(I.Add(offsetBits));}                                       // Get the bit at the bit indexed location
       Int     getInt ()                     {return m.getInt(offset);}                                                  // Get the referenced int
       Ref     putInt (Int J)                {m.putInt (offset, J);                           return this;}              // Put the referenced int at zero offset in this memory reference
-      Ref     putInt (Int I, Int  J)        {m.putInt(        I.Add(offset), J);             return this;}              // Set the int at the indicated position relative to the start to the specified value
+      Ref     putInt (Int I, Int J)         {m.putInt(        I.Add(offset),     J);         return this;}              // Set the int at the indicated position relative to the start to the specified value
       Ref     putBit (Int I, Bit K)         {m.putBit(        I.Add(offsetBits), K);         return this;}              // Set the bit at the bit indexed position
       Ref       step (int Width)            {return new Ref(offset.Add(Width));}                                        // Step up from an existing ref to make a new one - only while not executing
 
       int     getInt (int I) {                                        return units[I+offset.i()];}                      // Get an integer immediately when debugging
       boolean getBit (int I) {final int i = getInt(I / Integer.SIZE); return Test.getBit(i, I % Integer.SIZE);}         // Get a boolean  immediately when debugging
 
-        public String toString () {final StringBuilder s = saySb("Ref: " , offset.i()); return ""+s;}                   // Print memory reference
+      public String toString () {final StringBuilder s = saySb("Ref: " , offset.i()); return ""+s;}                     // Print memory reference
      } // Ref
 
 //D2 Dump memory                                                                                                        // Dump or print memory
