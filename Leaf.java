@@ -4,6 +4,7 @@
 //----------------------------------------------------------------------------------------------------------------------
 // Compact left and right could be done in parallel
 // Reduce the amount of data sent in FindLeafKey by creating a leaf description on the remote
+// Extend slots
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
@@ -39,7 +40,7 @@ class Leaf extends Program implements Program.Locatable                         
       final Slots.Build   s = slots = new Slots.Build().numberOfKeys(maxSize);
       final Program.Build S = s.build();                                                                                // Has the side effect of computing the size of the slots
       memoryPositions       = new MemoryPositions();
-      if (mainMemoryRef == null) p.memory(size());
+      if (mainMemoryRef == null) p.memory(size());                                                                      // Allocate memory for testing if no main  memory has been supplied
       if (parent        != null) p.parent(parent);
       p.immediate(immediate);
       return p;
