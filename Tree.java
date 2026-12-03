@@ -33,6 +33,8 @@ class Tree extends Program                                                      
   final String         memoryFile;                                                                                      // An optional file containing the contents of memory for this tree
   final static int freeChainOffset = 0, countOffset = 1, heightOffset = 2;                                              // Offset of control areas beyond the nodes comprising the tree
   final Build.AddressToArea addressToArea;                                                                              // Translate memory addresses into server memory areas
+  final Branch []        branches;                                                                                      // Branches
+  final Leaf   []          leaves;                                                                                      // Leaves
 
 //D1 Construction                                                                                                       // Construct and layout a tree
 
@@ -188,7 +190,7 @@ class Tree extends Program                                                      
 
     freeChain  = new BitSet(build.freeChain.memory(refFreeChain).parent(this));                                         // Memory for free chain
 
-    if (clientServerMode)                                                                                               // Load leaf and branch constants into each remote node and other constants required by the fixed memory areas
+    if (true)                                                                                                           // Describe each node as a leaf and a branch
      {final Int node = new Int("area");
       //new RemoteExecution(node.set(freeChainArea()),                                                                    // Free chain constants
       //  computables(refFreeChain.offset, refFreeChain.offsetBits, freeChain.memoryCount.offset, freeChain.bitSizeInt))
@@ -196,10 +198,14 @@ class Tree extends Program                                                      
       //new RemoteExecution(node.set( countArea()), computables(refCount .offset)) {void body() {}};                      // Copy memory references to target servers if operating in client server mode. Otherwise "integer unset" errors occur because the corresponding variables on the remote server have not been set
       //new RemoteExecution(node.set(heightArea()), computables(refHeight.offset)) {void body() {}};                      // Copy the following invariants to each server
 
+      branches = new Branch[numberOfNodes];                                                                             // Branches
+      leaves   = new Leaf  [numberOfNodes];                                                                             // Leaves
+
       for(int i = 0; i < numberOfNodes; ++i)                                                                            // Initialize every server identically, even when this is overkill, to preserve the crucial invariant that the code layout must remain identical on the client and every server; optimizing individual servers could result in different code layouts, breaking this invariant.
        {node.set(i);
-        final Leaf   l =   leaf(node, false);
-        final Branch b = branch(node, false);
+        final Leaf   l =   leaves[i] =   leaf(node, false);                                                             // Describe this node as a leaf
+        final Branch b = branches[i] = branch(node, false);                                                             // Describe this node as a branch
+
         //new RemoteExecution(node, computables(b.at, l.at,
         //b.refSlots.offset,                            b.refSlots.offsetBits,
         //b.refData.offset,                             b.refData.offsetBits,
@@ -401,7 +407,7 @@ class Tree extends Program                                                      
      };
    }
 
-  private Leaf makeLeaf (Int Node)                                                                                      // Make a leaf from the specified node given the locked status of the node
+  private Leaf makeLeaf (Int Node)                                                                                      // Make a leaf description from the specified node given the locked status of the node
    {final Leaf l = leaf(Node, false);
 
     new RemoteExecution(Node, computables(Zero, l.mainMemoryRef.offset))
@@ -413,10 +419,10 @@ class Tree extends Program                                                      
 
     return l;                                                                                                           // Return locked leaf
    }
-  private Leaf     leaf ()         {return makeLeaf(allocate());}                                                       // Create and initialize a branch in memory and return its index
+  private Leaf leaf () {return makeLeaf(allocate());}                                                                   // Create and initialize a leaf description
 
-  private Branch branch (Int Node) {return branch(Node, true);}                                                         // Index an existing branch in memory            confirming that it really is a branch
-  private Branch branch (Int Node, boolean Check)                                                                       // Index an existing branch in memory optionally confirming that it really is a branch
+  private Branch branch (Int Node) {return branch(Node, true);}                                                         // Describe an existing branch in memory            confirming that it really is a branch
+  private Branch branch (Int Node, boolean Check)                                                                       // Describe an existing branch in memory optionally confirming that it really is a branch
    {getLock(Node);                                                                                                      // Lock the branch
     if (immediate() && Check && !isBranchLocal(Node).b()) stop("Not a branch:", Node);                                  // Check the location actually holds a branch
     final Memory.Ref r = mainMemory.new Ref(nodeAddress(Node));                                                         // Address branch
@@ -448,14 +454,14 @@ class Tree extends Program                                                      
      };
    }
 
-  private Branch makeBranch (Int Node)                                                                                  // Make a branch from the specified node
+  private Branch makeBranch (Int Node)                                                                                  // Describe a branch from the specified node
    {final Branch b = branch(Node, false);
     b.clear();
     setType(Node, BranchOrLeaf.branch);
     return b;
    }
 
-  private Branch branch () {return makeBranch(allocate());}                                                             // Create and initialize a branch in memory and return its index
+  private Branch branch () {return makeBranch(allocate());}                                                             // Create and initialize a branch description
 
 //Int     count () {lockCount();  final Int c = refCount .getInt();                            unlockCount(); return c;}// Number of keys in tree
 //Int  countInc () {lockCount();  final Int c = refCount .getInt(); refCount .putInt(c.inc()); unlockCount(); return c;}// Increment the key count
