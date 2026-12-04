@@ -174,7 +174,7 @@ class Slots extends Program                                                     
      {void Then()
        {final Bint p = usedSlotsToKeys.prevZero(Position);                                                              // Prev free slot
         final Bint n = usedSlotsToKeys.nextZero(Position);                                                              // Next free slot
-        final Bit  d = new Bit(false);                                                                                  // Done when set
+        final Bit  d = new Bit().clear();                                                                                  // Done when set
 
         new If (p.valid())                                                                                              // Previous is valid
          {void Then()
@@ -217,7 +217,7 @@ class Slots extends Program                                                     
     return new Int(new Int.Constant(), "radius", r);
    }
 
-  Int locateNearestFreeSlotToKey (Int Position) {return locateNearestFreeSlotToKey(Position, new Bit(false));}          // Locate the nearest free slot favoring a higher slot over a lower one if they are both the same  distance away
+  Int locateNearestFreeSlotToKey (Int Position) {return locateNearestFreeSlotToKey(Position, new Bit().clear());}          // Locate the nearest free slot favoring a higher slot over a lower one if they are both the same  distance away
 
   Int allocKey ()                                                                                                       // Allocate a key
    {subStart("Slots.allocKey");
@@ -501,7 +501,7 @@ class Slots extends Program                                                     
     final Int      N = NumberOfSlotsToKeys;                                                                             // Number of slots to keys as a constant
     final Int     lc = left .count();                                                                                   // Count on left
     final Int     rc = Right.count();                                                                                   // Count on right
-    final Bit      r = new Bit(false);                                                                                  // Assume a merge is not possible
+    final Bit      r = new Bit().clear();                                                                                  // Assume a merge is not possible
 
     new If (lc.Add(rc).le(numberOfKeys()))                                                                              // Can only merge if the result can fit in one set of slots
      {void Then()
@@ -534,7 +534,7 @@ class Slots extends Program                                                     
     final Int       N = NumberOfSlotsToKeys;                                                                            // Number of slots to keys as a constant
     final Int      rc = right.count();
     final Int      lc = Left .count();
-    final Bit       r = new Bit(false);
+    final Bit       r = new Bit().clear();
 
     new If (lc.Add(rc).le(numberOfKeys()))                                                                              // Can only merge if the result can fit in one set of slots
      {void Then()
@@ -569,7 +569,7 @@ class Slots extends Program                                                     
     final Int      N = NumberOfSlotsToKeys;                                                                             // Number of slots to keys as a constant
     final Int     lc = left .count();                                                                                   // Count on left
     final Int     rc = Right.count();                                                                                   // Count on right
-    final Bit      r = new Bit(false);                                                                                  // Assume a merge is not possible
+    final Bit      r = new Bit().clear();                                                                                  // Assume a merge is not possible
 
     new If (lc.Add(rc).le(numberOfKeys()))                                                                              // Can only merge if the result can fit in one set of slots
      {void Then()
@@ -604,7 +604,7 @@ class Slots extends Program                                                     
     final Int       N = NumberOfSlotsToKeys;                                                                            // Number of slots to keys as a constant
     final Int      rc = right.count();
     final Int      lc = Left .count();
-    final Bit       r = new Bit(false);
+    final Bit       r = new Bit().clear();
 
     new If (lc.Add(rc).lt(numberOfKeys()))                                                                              // Can only merge if the result can fit in one set of slots with space for the additional key
      {void Then()
@@ -736,7 +736,7 @@ class Slots extends Program                                                     
 
       if (immediate() && empty().b()) stop("Insert after find requires a non empty set of slots");                      // The slots must have at least one element
 
-      final Bit rd = new Bit(false);                                                                                    // Block extends far enough up to require a redistribution to create new insertion points within it.  Might it be possible to do this locally without having to redistribute through the entire set of slots?
+      final Bit rd = new Bit().clear();                                                                                 // Block extends far enough up to require a redistribution to create new insertion points within it.  Might it be possible to do this locally without having to redistribute through the entire set of slots?
       new If (s.ge(p))
        {void Then() {rd.set(s.Sub(p).ge(redistributionWidth()));}
         void Else() {rd.set(p.Sub(s).ge(redistributionWidth()));}
@@ -843,7 +843,7 @@ class Slots extends Program                                                     
 
       new If (empty())                                                                                                  // Nothing to find if all the slots are empty
        {void Then()
-         {set(Zero, new Bit(false), new Bit(false));                                                                    // Empty
+         {set(Zero, new Bit().clear(), new Bit().clear());                                                                    // Empty
          }
         void Else()                                                                                                     // Not empty
          {final Int p = u.topOne().dup();                                                                               // Position in ones tree - start at the top
@@ -854,24 +854,24 @@ class Slots extends Program                                                     
 
           new If (Key.eq(L))
            {void Then()                                                                                                 // Equal to low bound of search
-             {set(l, new Bit(true), new Bit(true));
+             {set(l, new Bit().set(), new Bit().set());
              }
             void Else()
              {new If (Key.eq(R))                                                                                        // Equal to high bound of search
                {void Then()
-                 {set(r, new Bit(true), new Bit(true));
+                 {set(r, new Bit().set(), new Bit().set());
                  }
                 void Else()
                  {new For(u.logBitSize1())                                                                              // Step down through ones tree narrowing the search range as we go
                    {void body(Int Index, Bit Continue)
                      {new If (Key.lt(L))                                                                                // Search key is less than the lower bound
                        {void Then()
-                         {set(l, new Bit(true), new Bit(false));                                                        // Lower than the lower bound
+                         {set(l, new Bit().set(), new Bit().clear());                                                        // Lower than the lower bound
                          }
                         void Else()                                                                                     // Search key is equal to or greater than the lower bound
                          {new If (Key.gt(R))                                                                            // Search key is greater then the upper bound
                            {void Then()
-                             {set(r, new Bit(false), new Bit(true));                                                    // Higher than the upper bound
+                             {set(r, new Bit().clear(), new Bit().set());                                                    // Higher than the upper bound
                              }
                             void Else()                                                                                 // Search range
                              {new If (u.canGoLeftToOne(p))                                                              // Go left if possible to search first part of range if it exists
@@ -882,7 +882,7 @@ class Slots extends Program                                                     
 
                                   new If (Key.eq(lR))                                                                   // Found at upper end of range
                                    {void Then()
-                                     {set(lr, new Bit(true), new Bit(true));                                            // Equals current upper end of range
+                                     {set(lr, new Bit().set(), new Bit().set());                                            // Equals current upper end of range
                                      }
                                     void Else()                                                                         // Search new sub range
                                      {new If (Key.lt(lR))                                                               // Lower than upper bound
@@ -898,12 +898,12 @@ class Slots extends Program                                                     
                                               final Int rL = getSlotToKeyValue(rl);                                     // Key at lower end of search range
                                               new If (Key.eq(rL))                                                       // Equal to lower bound on right
                                                {void Then()
-                                                 {set(rl, new Bit(true), new Bit(true));                                // Found equal to lower end of right sub range
+                                                 {set(rl, new Bit().set(), new Bit().set());                                // Found equal to lower end of right sub range
                                                  }
                                                 void Else()                                                             // Continue search
                                                  {new If (Key.lt(rL))                                                   // Less than the lower bound of right sub range
                                                    {void Then()
-                                                     {set(rl, new Bit(true), new Bit(false));                           // Not found and less than low end of right
+                                                     {set(rl, new Bit().set(), new Bit().clear());                           // Not found and less than low end of right
                                                      }
                                                     void Else()                                                         // Search new range
                                                      {p.set(rp); l.set(rl); L.set(rL);                                  // Somewhere in the right hand range of which we already know the upper limits
@@ -936,7 +936,7 @@ class Slots extends Program                                                     
                    };
                   new If (slot.notValid())                                                                              // Not found so must be inside final range
                    {void Then()
-                     {set(l, new Bit(false), new Bit(true));
+                     {set(l, new Bit().clear(), new Bit().set());
                      }
                    };
                  }
@@ -1189,15 +1189,15 @@ keys     :    0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
 """);
 
         locateNearestFreeSlotToKey(new Int( 2), new Bit( true)).ok( 1);
-        locateNearestFreeSlotToKey(new Int( 2), new Bit(false)).ok( 3);
+        locateNearestFreeSlotToKey(new Int( 2), new Bit().clear()).ok( 3);
         locateNearestFreeSlotToKey(new Int( 4), new Bit( true)).ok( 3);
         locateNearestFreeSlotToKey(new Int( 5), new Bit( true)).ok( 3);
-        locateNearestFreeSlotToKey(new Int( 5), new Bit(false)).ok( 7);
+        locateNearestFreeSlotToKey(new Int( 5), new Bit().clear()).ok( 7);
         locateNearestFreeSlotToKey(new Int( 6), new Bit( true)).ok( 7);
         locateNearestFreeSlotToKey(new Int( 9), new Bit( true)).ok( 8);
         locateNearestFreeSlotToKey(new Int(10), new Bit( true)).ok(11);
         locateNearestFreeSlotToKey(new Int(12), new Bit( true)).ok(11);
-        locateNearestFreeSlotToKey(new Int(12), new Bit(false)).ok(13);
+        locateNearestFreeSlotToKey(new Int(12), new Bit().clear()).ok(13);
 
         execute();
        }
@@ -1786,15 +1786,15 @@ Zero:
 """);
         maxSteps(9_999_999);
         execute();
-        check(new Find(new Int( 5)).print(), "Find(slot=Bint('unnamed'(510)=0), lower='unnamed'(115)=true, higher='unnamed'(116)=false, equal='unnamed'(117)=false, empty='unnamed'(118)=false)");
-        check(new Find(new Int(11)).print(), "Find(slot=Bint('unnamed'(591)=0), lower='unnamed'(144)=true, higher='unnamed'(145)=true, equal='unnamed'(146)=true, empty='unnamed'(147)=false)");
-        check(new Find(new Int(15)).print(), "Find(slot=Bint('unnamed'(671)=2), lower='unnamed'(169)=true, higher='unnamed'(170)=false, equal='unnamed'(171)=false, empty='unnamed'(172)=false)");
-        check(new Find(new Int(22)).print(), "Find(slot=Bint('unnamed'(875)=2), lower='unnamed'(234)=true, higher='unnamed'(235)=true, equal='unnamed'(236)=true, empty='unnamed'(237)=false)");
-        check(new Find(new Int(25)).print(), "Find(slot=Bint('unnamed'(1026)=4), lower='unnamed'(282)=true, higher='unnamed'(283)=false, equal='unnamed'(284)=false, empty='unnamed'(285)=false)");
-        check(new Find(new Int(33)).print(), "Find(slot=Bint('unnamed'(1209)=4), lower='unnamed'(339)=true, higher='unnamed'(340)=true, equal='unnamed'(341)=true, empty='unnamed'(342)=false)");
-        check(new Find(new Int(35)).print(), "Find(slot=Bint('unnamed'(1328)=15), lower='unnamed'(377)=true, higher='unnamed'(378)=false, equal='unnamed'(379)=false, empty='unnamed'(380)=false)");
-        check(new Find(new Int(44)).print(), "Find(slot=Bint('unnamed'(1484)=15), lower='unnamed'(425)=true, higher='unnamed'(426)=true, equal='unnamed'(427)=true, empty='unnamed'(428)=false)");
-        check(new Find(new Int(45)).print(), "Find(slot=Bint('unnamed'(1564)=15), lower='unnamed'(451)=false, higher='unnamed'(452)=true, equal='unnamed'(453)=false, empty='unnamed'(454)=false)");
+        check(new Find(new Int( 5)).print(), "Find(slot=Bint('unnamed'(651)=0), lower='unnamed'(115)=true, higher='unnamed'(116)=false, equal='unnamed'(117)=false, empty='unnamed'(118)=false)");
+        check(new Find(new Int(11)).print(), "Find(slot=Bint('unnamed'(760)=0), lower='unnamed'(144)=true, higher='unnamed'(145)=true, equal='unnamed'(146)=true, empty='unnamed'(147)=false)");
+        check(new Find(new Int(15)).print(), "Find(slot=Bint('unnamed'(868)=2), lower='unnamed'(169)=true, higher='unnamed'(170)=false, equal='unnamed'(171)=false, empty='unnamed'(172)=false)");
+        check(new Find(new Int(22)).print(), "Find(slot=Bint('unnamed'(1150)=2), lower='unnamed'(234)=true, higher='unnamed'(235)=true, equal='unnamed'(236)=true, empty='unnamed'(237)=false)");
+        check(new Find(new Int(25)).print(), "Find(slot=Bint('unnamed'(1358)=4), lower='unnamed'(282)=true, higher='unnamed'(283)=false, equal='unnamed'(284)=false, empty='unnamed'(285)=false)");
+        check(new Find(new Int(33)).print(), "Find(slot=Bint('unnamed'(1611)=4), lower='unnamed'(339)=true, higher='unnamed'(340)=true, equal='unnamed'(341)=true, empty='unnamed'(342)=false)");
+        check(new Find(new Int(35)).print(), "Find(slot=Bint('unnamed'(1774)=15), lower='unnamed'(377)=true, higher='unnamed'(378)=false, equal='unnamed'(379)=false, empty='unnamed'(380)=false)");
+        check(new Find(new Int(44)).print(), "Find(slot=Bint('unnamed'(1989)=15), lower='unnamed'(425)=true, higher='unnamed'(426)=true, equal='unnamed'(427)=true, empty='unnamed'(428)=false)");
+        check(new Find(new Int(45)).print(), "Find(slot=Bint('unnamed'(2097)=15), lower='unnamed'(451)=false, higher='unnamed'(452)=true, equal='unnamed'(453)=false, empty='unnamed'(454)=false)");
        }
      };
    }
@@ -1918,15 +1918,15 @@ Zero:
 """);
         maxSteps(9_999_999);
         execute();
-        check(new Find(new Int( 5)).print(), "Find(slot=Bint('unnamed'(479)=9), lower='unnamed'(108)=true, higher='unnamed'(109)=false, equal='unnamed'(110)=false, empty='unnamed'(111)=false)");
-        check(new Find(new Int(11)).print(), "Find(slot=Bint('unnamed'(560)=9), lower='unnamed'(137)=true, higher='unnamed'(138)=true, equal='unnamed'(139)=true, empty='unnamed'(140)=false)");
-        check(new Find(new Int(15)).print(), "Find(slot=Bint('unnamed'(640)=11), lower='unnamed'(162)=true, higher='unnamed'(163)=false, equal='unnamed'(164)=false, empty='unnamed'(165)=false)");
-        check(new Find(new Int(22)).print(), "Find(slot=Bint('unnamed'(826)=11), lower='unnamed'(224)=true, higher='unnamed'(225)=true, equal='unnamed'(226)=true, empty='unnamed'(227)=false)");
-        check(new Find(new Int(25)).print(), "Find(slot=Bint('unnamed'(959)=13), lower='unnamed'(269)=true, higher='unnamed'(270)=false, equal='unnamed'(271)=false, empty='unnamed'(272)=false)");
-        check(new Find(new Int(33)).print(), "Find(slot=Bint('unnamed'(1124)=13), lower='unnamed'(323)=true, higher='unnamed'(324)=true, equal='unnamed'(325)=true, empty='unnamed'(326)=false)");
-        check(new Find(new Int(35)).print(), "Find(slot=Bint('unnamed'(1289)=15), lower='unnamed'(376)=true, higher='unnamed'(377)=false, equal='unnamed'(378)=false, empty='unnamed'(379)=false)");
-        check(new Find(new Int(44)).print(), "Find(slot=Bint('unnamed'(1507)=15), lower='unnamed'(446)=true, higher='unnamed'(447)=true, equal='unnamed'(448)=true, empty='unnamed'(449)=false)");
-        check(new Find(new Int(45)).print(), "Find(slot=Bint('unnamed'(1587)=15), lower='unnamed'(472)=false, higher='unnamed'(473)=true, equal='unnamed'(474)=false, empty='unnamed'(475)=false)");
+        check(new Find(new Int( 5)).print(), "Find(slot=Bint('unnamed'(611)=9), lower='unnamed'(108)=true, higher='unnamed'(109)=false, equal='unnamed'(110)=false, empty='unnamed'(111)=false)");
+        check(new Find(new Int(11)).print(), "Find(slot=Bint('unnamed'(720)=9), lower='unnamed'(137)=true, higher='unnamed'(138)=true, equal='unnamed'(139)=true, empty='unnamed'(140)=false)");
+        check(new Find(new Int(15)).print(), "Find(slot=Bint('unnamed'(828)=11), lower='unnamed'(162)=true, higher='unnamed'(163)=false, equal='unnamed'(164)=false, empty='unnamed'(165)=false)");
+        check(new Find(new Int(22)).print(), "Find(slot=Bint('unnamed'(1085)=11), lower='unnamed'(224)=true, higher='unnamed'(225)=true, equal='unnamed'(226)=true, empty='unnamed'(227)=false)");
+        check(new Find(new Int(25)).print(), "Find(slot=Bint('unnamed'(1268)=13), lower='unnamed'(269)=true, higher='unnamed'(270)=false, equal='unnamed'(271)=false, empty='unnamed'(272)=false)");
+        check(new Find(new Int(33)).print(), "Find(slot=Bint('unnamed'(1496)=13), lower='unnamed'(323)=true, higher='unnamed'(324)=true, equal='unnamed'(325)=true, empty='unnamed'(326)=false)");
+        check(new Find(new Int(35)).print(), "Find(slot=Bint('unnamed'(1724)=15), lower='unnamed'(376)=true, higher='unnamed'(377)=false, equal='unnamed'(378)=false, empty='unnamed'(379)=false)");
+        check(new Find(new Int(44)).print(), "Find(slot=Bint('unnamed'(2026)=15), lower='unnamed'(446)=true, higher='unnamed'(447)=true, equal='unnamed'(448)=true, empty='unnamed'(449)=false)");
+        check(new Find(new Int(45)).print(), "Find(slot=Bint('unnamed'(2134)=15), lower='unnamed'(472)=false, higher='unnamed'(473)=true, equal='unnamed'(474)=false, empty='unnamed'(475)=false)");
        }
      };
    }
