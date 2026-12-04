@@ -66,7 +66,7 @@ class Branch extends Program implements Program.Locatable                       
     if (maxSize % 2 == 0) stop("MaxSize should be odd not even:", maxSize);                                             // Not strictly true but slightly easier to cope with and so frequently used
     if (maxSize < 3)      stop("MaxSize must be at least 3:",     maxSize);
     final Build.MemoryPositions m = build.memoryPositions;
-    mainMemoryRef = Build.mainMemoryRef != null ? Build.mainMemoryRef : mainMemory.new Ref(0);                          // Either a reference to some memory has been supplied or create a reference to some locally allocated memory to contain the bitset
+    mainMemoryRef = Build.mainMemoryRef != null ? Build.mainMemoryRef : mainMemory.new Ref();                           // Either a reference to some memory has been supplied or create a reference to some locally allocated memory to contain the bitset
     refSlots      = mainMemoryRef.step(m.posSlots);                                                                     // Slots provide an ordering of the keys which are stored unordered.  Using one level of indirection to the keys speeds up insertions by allowing the narrower slot references to be moved rather than the wider keys
     refTop        = mainMemoryRef.step(m.posTop);                                                                       // Top - target when the key is larger than all the keys in the branch
     refLevel      = mainMemoryRef.step(m.posLevel);                                                                     // Level of this branch in the tree.  The first layer of branches above the leaves has level one, the next layer level two and so on, all the way up to the root
@@ -109,7 +109,7 @@ class Branch extends Program implements Program.Locatable                       
 
   Int topRemote ()                                                                                                      // Get value of top for a remote branch
    {final Int t = new Int("top");
-    new RemoteExecution(at, computables(refTop.offset), t)
+    new RemoteExecution(at, computables(refSlots.base), t)
      {void body()
        {t.set(top());
        }
@@ -120,7 +120,7 @@ class Branch extends Program implements Program.Locatable                       
   Bit emptyRemote ()                                                                                                    // Is a remote branch empty
    {final Bit e = new Bit("empty branch");
 
-    new RemoteExecution(at, computables(slots.refUsedKeys.offset, slots.refUsedKeys.offsetBits), e)
+    new RemoteExecution(at, computables(refSlots.base), e)
      {void body()
        {e.set(empty());
        }
@@ -130,7 +130,7 @@ class Branch extends Program implements Program.Locatable                       
 
   Int countRemote ()                                                                                                    // Count of key value pairs in a remote branch
    {final Int c = new Int("count key/value pairs in branch");
-    new RemoteExecution(at, computables(slots.usedKeys.memoryCount.offset), c)
+    new RemoteExecution(at, computables(refSlots.base), c)
      {void body()
        {c.set(slots.count());
        }
@@ -249,21 +249,7 @@ class Branch extends Program implements Program.Locatable                       
 
   void stepDownAndDeleteRemote(Int Key)                                                                                 // Delete the slot containing the specified key assuming it is present
    {final StepDown d = new StepDown(Key, true);
-    new RemoteExecution(at, computables(Key, d.slot, at,
-        refSlots.offset,                   refSlots.offsetBits,
-        refData.offset,                    refData.offsetBits,
-        refTop.offset,                     refTop.offsetBits,
-        refLevel.offset,                   refLevel.offsetBits,
-        slots.refSlotsToKeys.offset,       slots.refSlotsToKeys.offsetBits,
-        slots.refKeysToSlots.offset,       slots.refKeysToSlots.offsetBits,
-        slots.refUsedSlotsToKeys.offset,   slots.refUsedSlotsToKeys.offsetBits,
-        slots.refUsedKeys.offset,          slots.refUsedKeys.offsetBits,
-        slots.refKeys.offset,              slots.refKeys.offsetBits,
-        slots.usedKeys.memoryRef.offset,   slots.usedKeys.memoryRef.offsetBits,
-        slots.usedKeys.memoryCount.offset, slots.usedKeys.memoryCount.offsetBits,
-        slots.usedSlotsToKeys.memoryRef.offset,  slots.usedSlotsToKeys.memoryRef.offsetBits,
-        slots.usedSlotsToKeys.memoryCount.offset,  slots.usedSlotsToKeys.memoryCount.offsetBits,
-        Zero))
+    new RemoteExecution(at, computables(Key, d.slot, at, refSlots.base))
      {void body()
        {d.delete();
        }
