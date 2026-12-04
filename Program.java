@@ -1399,7 +1399,6 @@ public class Program extends Test                                               
       if (readOnly) stop("Target memory is read only and so can not be copied into");
       final Memory S = SourceMemory;                                                                                    // Source memory
       final Int    v = new Int("value of memory");                                                                      // Value being transferred between memories
-
       new ForCount(Width)                                                                                               // Copy the specified number of bytes from the source memory to the target memory
        {void body(Int Index)
          {final Int s = SourceOffset.Add(Index);                                                                        // Source address
@@ -1572,27 +1571,32 @@ public class Program extends Test                                               
 //D2 Memory references                                                                                                  // References to byte memory
 
     final class Ref                                                                                                     // Reference into memory
-     {final Int     offset = new Int("memory offset bytes");                                                            // Offset of this reference in memory in memory units
-      final Int offsetBits = new Int("memory offset bits") ;                                                            // Offset of this reference in memory in bits
-      final Memory       m = Memory.this;
+     {final Int   base;                                                                                                 // Base for data structure in memory
+      final int offset;                                                                                                 // Offset from base
+      final Memory   m = Memory.this;
 
-      Ref (int Offset) {offset.set(Offset);}                                                                            // Offset this ref
-      Ref (Int Offset) {offset.set(Offset);}                                                                            // Offset this ref
+      Ref ()                    {base = new Int("base").set(0); offset = 0;}                                            // Create a new base
+      Ref (Ref Ref, int Offset) {base = Ref.base;        offset = Ref.offset + Offset;}                                 // Step up from an existing base
 
-      Ref       copy (Ref Source, int Width){m.copy(Source.m, Source.offset, offset, Width); return this;}              // Copy the specified memory possibly from this or another memory
-      Ref      clear (int Width)            {m.clear(offset, Width);                         return this;}              // Clear memory by setting its bytes to zero
-      Int     getInt (Int I)                {return m.getInt(I.Add(offset));}                                           // Get the int at the indicated position
-      Bit     getBit (Int I)                {return m.getBit(I.Add(offset.Mul(Integer.SIZE)));}                         // Get the bit at the bit indexed location
-      Int     getInt ()                     {return m.getInt(offset);}                                                  // Get the referenced int
-      Ref     putInt (Int J)                {m.putInt (offset, J);                           return this;}              // Put the referenced int at zero offset in this memory reference
-      Ref     putInt (Int I, Int J)         {m.putInt(I.Add(offset), J);                     return this;}              // Set the int at the indicated position relative to the start to the specified value
-      Ref     putBit (Int I, Bit K)         {m.putBit(I.Add(offset.Mul(Integer.SIZE)), K);   return this;}              // Set the bit at the bit indexed position
-      Ref       step (int Width)            {return new Ref(offset.Add(Width));}                                        // Step up from an existing ref to make a new one - only while not executing
+      Ref       copy (Ref Source, int Width){m.copy(Source.m, Source.base.Add(Source.offset), base.Add(offset), Width); return this;}  // Copy the specified memory possibly from this or another memory
+      Ref      clear (int Width)            {m.clear(base.Add(offset), Width);                         return this;}    // Clear memory by setting its bytes to zero
+      Int     getInt (Int I)                {return m.getInt(I.Add(base).add(offset));}                                 // Get the int at the indicated position
+      Bit     getBit (Int I)                {return m.getBit(base.Add(offset).mul(Integer.SIZE).add(I));}               // Get the bit at the bit indexed location
+      Int     getInt ()                     {return m.getInt(base.Add(offset));}                                        // Get the referenced int
+      Ref     putInt (Int J)                {m.putInt (base.Add(offset), J);                           return this;}    // Put the referenced int at zero offset in this memory reference
+      Ref     putInt (Int I, Int J)         {m.putInt(I.Add(base).add(offset), J);                     return this;}    // Set the int at the indicated position relative to the start to the specified value
+      Ref     putBit (Int I, Bit K)         {m.putBit(base.Add(offset).mul(Integer.SIZE).add(I), K);   return this;}    // Set the bit at the bit indexed position
+      Ref       step (int Width)            {return new Ref(this, Width);}                                              // Step up from an existing ref to make a new one - only while not executing
 
-      int     getInt (int I) {                                        return units[I+offset.i()];}                      // Get an integer immediately when debugging
+      int     getInt (int I) {                                        return units[I+base.i()+offset];}                 // Get an integer immediately when debugging
       boolean getBit (int I) {final int i = getInt(I / Integer.SIZE); return Test.getBit(i, I % Integer.SIZE);}         // Get a boolean  immediately when debugging
 
-      public String toString () {final StringBuilder s = saySb("Ref: " , offset.i()); return ""+s;}                     // Print memory reference
+      Ref setBase(Int Base) {base.set(Base); return this;}                                                              // Set the base of a chain of memory references
+
+      int getStart        () {in(); return base.i()+offset;}                                                            // Get the current location in memory indicated by this reference assuming we are inside an instruction
+      Int getCurrentStart () {ai(); return base.Add(offset);}                                                           // Get the current location in memory indicated by this reference assuming we are outside an instruction
+
+      public String toString () {return "Ref: "+base.i()+"+"+offset;}                                                   // Print memory reference
      } // Ref
 
 //D2 Dump memory                                                                                                        // Dump or print memory
@@ -3898,8 +3902,10 @@ writeIntEnable =        0
     final Program P = new Program(new Build().immediate(Ex).memory(10))
      {protected void code()
        {final Memory     M = mainMemory;
-        final Memory.Ref m = M.new Ref(2);
-        final Memory.Ref n = M.new Ref(3);
+        final Memory.Ref a = M.new Ref();
+        final Memory.Ref m = a.step(1);
+        final Memory.Ref n = m.step(1);
+        a.base.set(1);
         new ForCount(2)
          {void body(Int Index)
            {m.putInt(Zero, One);
@@ -4629,7 +4635,7 @@ Locks, size: 2
 
   static void newTests()                                                                                                // Tests being worked on
    {oldTests();
-    //test_remoteExecutionVars();
+    //test_memoryRef();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
