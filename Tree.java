@@ -956,7 +956,7 @@ class Tree extends Program                                                      
     private Path(Int Key)                                                                                               // Locate the path to the leaf that should contain the key and lock all nodes from the root to the leaf
      {subStart("Tree.Path");
       final Int p = root().dup(); getLock(p);                                                                           // Start at root
-      final Bit valid = new Bit(false);                                                                                 // Whether a leaf was reached
+      final Bit valid = new Bit().clear();                                                                                 // Whether a leaf was reached
 
       key .set(Key);                                                                                                    // Record search key
       step.set(start);                                                                                                  // Start recording entries in the path at this point beginning with the root
