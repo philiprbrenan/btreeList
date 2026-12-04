@@ -342,7 +342,7 @@ class Branch extends Program implements Program.Locatable                       
   private Int splittingKey ()                                                                                           // Splitting key for a branch assuming that the branch has been compacted to the right
    {subStart("Branch.splittingKey");
     if (immediate() && full().flip().b()) stop("Branch not full");                                                      // The branch must be full
-    final Int r = slots.getSlotToKeyValue(count().down()).constant();
+    final Int r = new Int(new Int.Constant(), "r", slots.getSlotToKeyValue(count().down()));
     subFinish();
     return r;
    }
@@ -357,7 +357,7 @@ class Branch extends Program implements Program.Locatable                       
     L .top(L.data(sk));                                                                                                 // Left top is data from splitting key
     R.refLevel.copy(L.refLevel, 1);                                                                                     // Copy the level of the left branch into the level of the right branch
     subFinish();
-    return L.getKey(sk).constant();                                                                                     // Splitting key
+    return new Int(new Int.Constant(), "Splitting Key", L.getKey(sk));                                                  // Splitting key
    }
 
   Int splitLeft (Branch Left)                                                                                           // Split a full branch leftwards into a supplied branch and return the splitting key
@@ -367,7 +367,7 @@ class Branch extends Program implements Program.Locatable                       
     L.refData.copy(R.refData, R.build.dataUnits());                                                                     // Copy data - the positions of the keys is not changed by a split so the original key,data positions are still in effect after the copy
     final Int sk = R.slots.splitLeftOdd(L.slots);                                                                       // Split the slots and get the index of the splitting key
     L .top(R.data(sk));                                                                                                 // Left top is data from splitting key
-    final Int r = R.getKey(sk).constant();                                                                              // Splitting key
+    final Int r = new Int(new Int.Constant(), "Splitting Key", R.getKey(sk));                                           // Splitting key
     L.refLevel.copy(R.refLevel, 1);                                                                                     // Copy the level of the right branch into the level of the left branch
     subFinish();
     return r;                                                                                                           // Splitting key
@@ -390,8 +390,8 @@ class Branch extends Program implements Program.Locatable                       
   Bit mergeRight (Branch Right, Int Sk)                                                                                 // Merge the specified branch into the right of this branch separating the two by the specified splitting key
    {subStart("Branch.mergeRight");
     final Branch left = this;
-    final Int      lc = left .count().constant();
-    final Int      rc = Right.count().constant();
+    final Int      lc = new Int(new Int.Constant(), "left count",  left .count());
+    final Int      rc = new Int(new Int.Constant(), "right count", Right.count());
     final Bit       r = new Bit().clear();
 
     new If (lc.Add(rc).lt(mergeLimit()))
@@ -412,14 +412,14 @@ class Branch extends Program implements Program.Locatable                       
        }
      };
     subFinish();
-    return r.constant();
+    return new Bit(new Bit.Constant(), "r", r);
    }
 
   Bit mergeLeft (Branch Left, Int Sk)                                                                                   // Merge the specified branch into the left of this branch separating the two by the specified splitting key
    {subStart("Branch.mergeLeft");
     final Branch right = this;
-    final Int       lc = Left .count().constant();
-    final Int       rc = right.count().constant();
+    final Int       lc = new Int(new Int.Constant(), "left count",  Left .count());
+    final Int       rc = new Int(new Int.Constant(), "right count", right.count());
     final Bit        r = new Bit().clear();
 
     new If (lc.Add(rc).lt(mergeLimit()))
@@ -439,7 +439,7 @@ class Branch extends Program implements Program.Locatable                       
        }
      };
     subFinish();
-    return r.constant();
+    return new Bit(new Bit.Constant(), "r", r);
    }
 
   int splitSize () {return maxSize()>>>1;}                                                                              // Size of a split branch
