@@ -81,8 +81,8 @@ class Slots extends Program                                                     
     refKeys              = mainMemoryRef.step(m.posKeys);                                                               // Keys used in btree held unordered in this array but ordered by the slot references to them
     usedSlotsToKeys      = new BitSet(m.us.memory(refUsedSlotsToKeys).parent(parentProgram));                           // Create bitsets to reference the program and memory used by this program
     usedKeys             = new BitSet(m.ur.memory(refUsedKeys)       .parent(parentProgram));                           // Bitset showing keys in use
-    NumberOfKeys         = new Int(numberOfKeys).constant();                                                            // Number of slots to keys as an integer constant
-    NumberOfSlotsToKeys  = new Int(numberOfSlotsToKeys()).constant();                                                   // Number of slots to keys as an integer constant
+    NumberOfKeys         = new Int("numberOfKeys",        numberOfKeys);                                                // Number of slots to keys as an integer constant
+    NumberOfSlotsToKeys  = new Int("numberOfSlotsToKeys", numberOfSlotsToKeys());                                       // Number of slots to keys as an integer constant
     slotsCode();                                                                                                        // Generate machine code if any assembler code has been supplied
    }
 
@@ -214,7 +214,7 @@ class Slots extends Program                                                     
        }
      };
     subFinish();
-    return r.constant();
+    return new Int(new Int.Constant(), "radius", r);
    }
 
   Int locateNearestFreeSlotToKey (Int Position) {return locateNearestFreeSlotToKey(Position, new Bit(false));}          // Locate the nearest free slot favoring a higher slot over a lower one if they are both the same  distance away
@@ -225,7 +225,7 @@ class Slots extends Program                                                     
     I.elseStop("No room for key");                                                                                      // No more keys slots available
     new If (I) {void Then() {usedKeys.set(I.i());}};                                                                    // Show that the key as having been allocated
     subFinish();
-    return I.i().constant();
+    return new Int(new Int.Constant(), "allocation", I.i());
    }
 
   void setSlots (int...Slots)                                                                                           // Set slots for testing
@@ -410,7 +410,7 @@ class Slots extends Program                                                     
     left.compactSlotsLeft();                                                                                            // Compacting the source on the left will not affect the order of the keys
     Right.copy(left);                                                                                                   // Duplicate left into right
 
-    final Int sk = left.getSlotToKeyValue(M.Dec()).constant();                                                          // The splitting key is always equal to the largest element in its sub tree
+    final Int sk = new Int(new Int.Constant(), "splitting  key", left.getSlotToKeyValue(M.Dec()));                      // The splitting key is always equal to the largest element in its sub tree
 
     new ForCount(M)    {void body(Int Index) {Right.delete(Index);}};                                                   // Clear lower half of target right slots
     new ForCount(M, N) {void body(Int Index) {left .delete(Index);}};                                                   // Clear upper half of left slots
@@ -430,7 +430,7 @@ class Slots extends Program                                                     
     right.compactSlotsLeft();                                                                                           // Compacting the source on the right will not affect the order of the keys
     Left.copy(right);                                                                                                   // Duplicate right into left
 
-    final Int sk = right.getSlotToKeyValue(M.Dec()).constant();                                                         // The splitting key is always equal to the largest element in its sub tree
+    final Int sk = new Int(new Int.Constant(), "splitting key", right.getSlotToKeyValue(M.Dec()));                      // The splitting key is always equal to the largest element in its sub tree
 
     new ForCount(M)    {void body(Int Index) {right.delete(Index);}};                                                   // Clear lower half of target left slots
     new ForCount(M, N) {void body(Int Index) {Left .delete(Index);}};                                                   // Clear upper half of left slots
@@ -444,17 +444,17 @@ class Slots extends Program                                                     
 
   Int splitRightOdd (Slots Right)                                                                                       // Split a full set of slots that contains an odd number of entries redistributing the slots in the source and target slots. Return the index of the splitting key
    {subStart("Slots.splitRightOdd");
-    final Int N = count() .constant();                                                                                  // Number of keys is use
-    final Int M = N.Down().constant();                                                                                  // Mid point
-    final Int R = M.Inc() .constant();                                                                                  // Start of right range
+    final Int N = new Int(new Int.Constant(), "count",             count());                                            // Number of keys is use
+    final Int M = new Int(new Int.Constant(), "midPoint",          N.Down());                                           // Mid point
+    final Int R = new Int(new Int.Constant(), "right range start", M.Inc());                                            // Start of right range
     if (immediate() && N.i() < 3) stop("Odd slot set must have at least three keys to be split right");                 // Minimum splittable size
 
     final Slots left = this;
     left.compactSlotsLeft();                                                                                            // Compacting the source on the left will not affect the order of the keys
     Right.copy(left);                                                                                                   // Duplicate left into right
 
-    final Int sk = left.getSlotToKeyIndex(M).constant();                                                                // Get the index of the splitting key. The actual key can be recovered from the index.
-    final Int sK = left.getKeyValue(sk)     .constant();                                                                // Value of the splitting key
+    final Int sk = new Int(new Int.Constant(), "splitting key index", left.getSlotToKeyIndex(M));                       // Get the index of the splitting key. The actual key can be recovered from the index.
+    final Int sK = new Int(new Int.Constant(), "splitting key value", left.getKeyValue(sk)     );                       // Value of the splitting key
 
     new ForCount(R)    {void body(Int Index) {Right.delete(Index);}};                                                   // Clear lower half of target right slots
     new ForCount(M, N) {void body(Int Index) {left .delete(Index);}};                                                   // Clear upper half of left slots
@@ -469,17 +469,17 @@ class Slots extends Program                                                     
 
   Int splitLeftOdd (Slots Left)                                                                                         // Split a full set of slots that contains an odd number of entries optionally redistributing the slots in the source and target slots. Return the index of the splitting key
    {subStart("Slots.splitLeftOdd");
-    final Int N = count() .constant();                                                                                  // Number of keys is use
-    final Int M = N.Down().constant();                                                                                  // Mid point
-    final Int R = M.Inc() .constant();                                                                                  // Start of right range
+    final Int N = new Int(new Int.Constant(), "count",             count());                                            // Number of keys is use
+    final Int M = new Int(new Int.Constant(), "midPoint",          N.Down());                                           // Mid point
+    final Int R = new Int(new Int.Constant(), "right range start", M.Inc());                                            // Start of right range
     if (immediate() && N.i() < 3) stop("Odd slot set must have at least three keys to be split left");                  // Minimum splittable size
 
     final Slots right = this;
     right.compactSlotsLeft();                                                                                           // Compacting the source on the left will not affect the order of the keys
     Left.copy(right);                                                                                                   // Duplicate left into right
 
-    final Int sk = new Int(right.getSlotToKeyIndex(M)).constant();                                                      // Get the index of the splitting key. The actual key can be recovered from the index.
-    final Int sK = new Int(right.getKeyValue(sk))     .constant();                                                      // Value of the splitting key
+    final Int sk = new Int(new Int.Constant(), "splitting key index", right.getSlotToKeyIndex(M));                      // Get the index of the splitting key. The actual key can be recovered from the index.
+    final Int sK = new Int(new Int.Constant(), "splitting key value", right.getKeyValue(sk));                           // Value of the splitting key
 
     new ForCount(R)     {void body(Int Index) {right.delete(Index);}};                                                  // Clear lower half of target right slots
     right.putKeyValue(sk, sK);                                                                                          // Leave splitting key in position so that the returned splitting key index can still refer to it, but the slot has been marked as free so it is only valid until it is overwritten
@@ -514,8 +514,8 @@ class Slots extends Program                                                     
          }
         new ForCount (N.Sub(rc), N)                                                                                     // Merge right into left
          {void body(Int Index)
-           {final Int k = Right.getSlotToKeyIndex(Index).constant();                                                    // Index of key from right
-            final Int K = Right.getKeyValue(k).constant();                                                              // Value of key from right
+           {final Int k = new Int(new Int.Constant(), "right key index", Right.getSlotToKeyIndex(Index));               // Index of key from right
+            final Int K = new Int(new Int.Constant(), "right key value", Right.getKeyValue(k));                         // Value of key from right
             left.setSlotAndKey(Index, k, K);                                                                            // Reinsert right key into left in same position
            }
          };
@@ -524,7 +524,7 @@ class Slots extends Program                                                     
        }
      };
     subFinish();
-    return r.constant();
+    return new Bit(new Bit.Constant(), "r", r);
    }
 
   Bit mergeFromLeftEven (Slots Left) {return mergeFromLeftEven(Left, (t, s)->{});}                                      // Merge the specified slots from the right
@@ -557,7 +557,7 @@ class Slots extends Program                                                     
        }
      };
     subFinish();
-    return r.constant();
+    return new Bit(new Bit.Constant(), "r", r);
    }
 
 //D5 Odd                                                                                                                // Merge slots with an odd maximum number of keys and insert the splitting key/  The process of compacting the keys can optionally be observed to align other data structures with the slots
@@ -594,7 +594,7 @@ class Slots extends Program                                                     
        }
      };
     subFinish();
-    return r.constant();
+    return new Bit(new Bit.Constant(), "r", r);
    }
 
   Bit mergeFromLeftOdd (Slots Left, Int Sk) {return mergeFromLeftOdd(Left, Sk, (t, s)->{});}                            // Merge the specified slots from the right without observing the key compaction process
@@ -629,7 +629,7 @@ class Slots extends Program                                                     
        }
      };
     subFinish();
-    return r.constant();
+    return new Bit(new Bit.Constant(), "r", r);
    }
 
 //D4 Shift                                                                                                              // Shift the slots to the left/down one position or up/right one position
@@ -828,7 +828,7 @@ class Slots extends Program                                                     
          }
        };
 
-      return P.constant();                                                                                              // Slot into which the key was inserted
+      return new Int(new Int.Constant(), "P", P);                                                                       // Slot into which the key was inserted
      }
 
     public String toString ()
