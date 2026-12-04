@@ -262,7 +262,7 @@ class Leaf extends Program implements Program.Locatable                         
   void insert (Int Key, Int Data)                                                                                       // Insert a key, data pair into a leaf returning the index of the containing slot
    {if (immediate() && slots.new Find(Key).equal.b()) stop("Key already exists in leaf:", Key, print());                // The key must not already be present
     final Slots.Insert i = slots.insert(Key);                                                                           // Insert key
-    final Int          k = keyIndex(i.slot.i()).constant();                                                             // Key into which the insertion was performed
+    final Int          k = new Int(new Int.Constant(), "insert key", keyIndex(i.slot.i()));                             // Key into which the insertion was performed
     data(k, Data);
    }
 
@@ -297,14 +297,14 @@ class Leaf extends Program implements Program.Locatable                         
    {if (immediate() && count().i() < 2) stop("Leaf too small to be split");                                             // The leaf must be large enough to split
     final Leaf left = this;                                                                                             // Current leaf is on the left
     Right.refData.copy(left.refData, build.dataUnits());                                                                // Copy data - the positions of the keys is not changed by a split so the original key,data positions are still in effect after the copy
-    return left.slots.splitRightEven(Right.slots).constant();                                                           // Split the slots
+    return new Int(new Int.Constant(), "split", left.slots.splitRightEven(Right.slots));                                // Split the slots
    }
 
   Int splitLeft (Leaf Left)                                                                                             // Split a full leaf leftwards into a supplied leaf and return the splitting key value
    {if (immediate() && count().i() < 2) stop("Leaf too small to be split");                                             // The leaf must be full
     final Leaf right = this;                                                                                            // Current leaf is on the right
     Left.refData.copy(right.refData, build.dataUnits());                                                                // Copy data - the positions of the keys is not changed by a split so the original key,data positions are still in effect after the copy
-    return right.slots.splitLeftEven(Left.slots).constant();                                                            // Split the slots
+    return new Int(new Int.Constant(), "split", right.slots.splitLeftEven(Left.slots));                                 // Split the slots
    }
 
 //D2 Merge                                                                                                              // Merge two leaves
@@ -321,8 +321,8 @@ class Leaf extends Program implements Program.Locatable                         
 
   Bit mergeRight (Leaf Right)                                                                                           // Merge the specified leaf into the right of this leaf
    {final Leaf left = this;
-    final Int    lc = left .count().constant();
-    final Int    rc = Right.count().constant();
+    final Int    lc = new Int(new Int.Constant(), "left count",  left .count());
+    final Int    rc = new Int(new Int.Constant(), "right count", Right.count());
     final Bit     r = new Bit().clear();
 
     new If (lc.Add(rc).le(mergeLimit()))
@@ -336,13 +336,13 @@ class Leaf extends Program implements Program.Locatable                         
         left.slots.mergeFromRightEven(Right.slots);                                                                     // Merge the slots
        }
      };
-    return r.constant();
+    return new Bit(new Bit.Constant(), "r", r);
    }
 
   Bit mergeLeft (Leaf Left)                                                                                             // Merge the leaf into the right of this leaf
    {final Leaf right = this;
-    final Int    lc  = Left .countRemote().constant();
-    final Int    rc  = right.countRemote().constant();
+    final Int    lc  = new Int(new Int.Constant(), "left count",  Left .countRemote());
+    final Int    rc  = new Int(new Int.Constant(), "right count", right.countRemote());
     final Bit     r  = new Bit().clear();
 
     new If (lc.Add(rc).le(mergeLimit()))
@@ -357,7 +357,7 @@ class Leaf extends Program implements Program.Locatable                         
         right.slots.mergeFromLeftEven(Left.slots);                                                                      // Merge the slots
        }
      };
-    return r.constant();
+    return new Bit(new Bit.Constant(), "r", r);
    }
 
   int splitSize () {return maxSize()>>>1;}                                                                              // Size of a split leaf
@@ -375,7 +375,8 @@ class Leaf extends Program implements Program.Locatable                         
        {new For(maxSize)
          {void body(Int Index, Bit Continue)
            {final Int i = f.i();
-            final Int k = keyValue(i).constant(), d = data(keyIndex(i)).constant();
+            final Int k = new Int(new Int.Constant(), "k", keyValue(i));
+            final Int d = new Int(new Int.Constant(), "d", data(keyIndex(i)));
             new I() {void a() {Iterator.process(k, d);}  boolean trace() {return false;}};
             f.copy(slots.nextSlot(i));
             Continue.set(f.valid());
