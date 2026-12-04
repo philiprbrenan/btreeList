@@ -179,7 +179,7 @@ class Tree extends Program                                                      
     build            = Build;                                                                                           // Keep the build for future reference
     nodeSize         = build.nodeSize;                                                                                  // Size of a node in the tree
     logTwoSizeOfNode = logTwo(nodeSize);                                                                                // Size of a node in the tree
-    mainMemoryRef    = mainMemory.new Ref(0);                                                                           // Memory used by tree
+    mainMemoryRef    = mainMemory.new Ref();                                                                            // Memory used by tree
     refNodes         = mainMemoryRef.step(build.memoryPositions.posNodes);                                              // Memory for nodes
     refFreeChain     = mainMemoryRef.step(build.memoryPositions.posFreeChain);                                          // Memory for free chain
     refCount         = mainMemoryRef.step(build.memoryPositions.posCount);                                              // Memory for key count
@@ -378,7 +378,7 @@ class Tree extends Program                                                      
    {getLock(Node);                                                                                                      // Lock the leaf  - that is mark the specified node as executing the current transaction
 
     if (immediate() && Check && !isLeafLocal(Node).b()) stop("Not a leaf:", Node);                                      // Check the location actually holds a leaf
-    final Memory.Ref r = mainMemory.new Ref(nodeAddress(Node));                                                         // Address leaf
+    final Memory.Ref r = mainMemory.new Ref().setBase(nodeAddress(Node));                                               // Address leaf
     final Tree    tree = this;                                                                                          // Current tree
 
     return new Leaf(build.leaf.parent(program()).memory(r).at(Node))                                                    // Return locked leaf based at the indexed address
@@ -410,7 +410,7 @@ class Tree extends Program                                                      
   private Leaf makeLeaf (Int Node)                                                                                      // Make a leaf description from the specified node given the locked status of the node
    {final Leaf l = leaf(Node, false);
 
-    new RemoteExecution(Node, computables(Zero, l.mainMemoryRef.offset))
+    new RemoteExecution(Node, computables(l.mainMemoryRef.base))
      {void body()
        {l.clear();
         setType(Node, BranchOrLeaf.leaf);
@@ -425,7 +425,7 @@ class Tree extends Program                                                      
   private Branch branch (Int Node, boolean Check)                                                                       // Describe an existing branch in memory optionally confirming that it really is a branch
    {getLock(Node);                                                                                                      // Lock the branch
     if (immediate() && Check && !isBranchLocal(Node).b()) stop("Not a branch:", Node);                                  // Check the location actually holds a branch
-    final Memory.Ref r = mainMemory.new Ref(nodeAddress(Node));                                                         // Address branch
+    final Memory.Ref r = mainMemory.new Ref().setBase(nodeAddress(Node));                                               // Address branch
     final Tree   tree = this;                                                                                           // Current tree
 
     return new Branch(build.branch.parent(program()).memory(r).at(Node))                                                // Base branch at the indexed address
@@ -473,7 +473,7 @@ class Tree extends Program                                                      
 
   Int    count ()                                                                                                       // Count of tree
    {final Int c = new Int("Count");
-    new RemoteExecution(new Int(countArea()), computables(refCount.offset))
+    new RemoteExecution(new Int(countArea()), computables(mainMemoryRef.base))
      {void body()
        {lockCount(); c.set(refCount.getInt());  unlockCount();
        }
@@ -483,7 +483,7 @@ class Tree extends Program                                                      
 
 
   void countInc ()                                                                                                      // Increment the count of the tree
-   {new RemoteExecution(new Int(countArea()), computables(refCount.offset))
+   {new RemoteExecution(new Int(countArea()), computables(mainMemoryRef.base))
      {void body()
        {lockCount(); refCount.putInt(refCount.getInt().inc()); unlockCount();
        }
@@ -491,7 +491,7 @@ class Tree extends Program                                                      
    }
 
   void countDec ()                                                                                                      // Decrement the count of the tree
-   {new RemoteExecution(new Int(countArea()), computables(refCount.offset))
+   {new RemoteExecution(new Int(countArea()), computables(mainMemoryRef.base))
      {void body()
        {lockCount(); refCount.putInt(refCount.getInt().dec()); unlockCount();
        }
@@ -500,7 +500,7 @@ class Tree extends Program                                                      
 
   Int    height ()                                                                                                      // Height of tree
    {final Int h = new Int("Height");
-    new RemoteExecution(new Int(heightArea()), computables(refHeight.offset))
+    new RemoteExecution(new Int(heightArea()), computables(mainMemoryRef.base))
      {void body()
        {lockHeight(); h.set(refHeight.getInt());  unlockHeight();
        }
@@ -510,7 +510,7 @@ class Tree extends Program                                                      
 
 
   void heightInc ()                                                                                                     // Increment the height of the tree
-   {new RemoteExecution(new Int(heightArea()), computables(refHeight.offset))
+   {new RemoteExecution(new Int(heightArea()), computables(mainMemoryRef.base))
      {void body()
        {lockHeight(); refHeight.putInt(refHeight.getInt().inc()); unlockHeight();
        }
@@ -518,7 +518,7 @@ class Tree extends Program                                                      
    }
 
   void heightDec ()                                                                                                     // Decrement the height of the tree
-   {new RemoteExecution(new Int(heightArea()), computables(refHeight.offset))
+   {new RemoteExecution(new Int(heightArea()), computables(mainMemoryRef.base))
      {void body()
        {lockHeight(); refHeight.putInt(refHeight.getInt().dec()); unlockHeight();
        }
@@ -593,7 +593,7 @@ class Tree extends Program                                                      
 
     class Put
      {Put(int Area, Int Index, String Title)
-       {new RemoteExecution(new Int(Area), computables(FileNo, refCount.offset, refHeight.offset, refFreeChain.offsetBits))
+       {new RemoteExecution(new Int(Area), computables(FileNo, mainMemoryRef.base))
          {void body()
            {new I()
              {void a()
@@ -639,12 +639,13 @@ class Tree extends Program                                                      
          };
        }
 
-      new RemoteExecution(new Int(freeChainArea()), computables(FileNo, refFreeChain.offset))
+      new RemoteExecution(new Int(freeChainArea()), computables(FileNo, refFreeChain.base))
        {void body()
          {new I()
            {void a()
              {try (DataOutputStream out = new Out().out)
-               {for(int i = 0; i < build.unitsNeededForFree; ++i) out.writeInt(m[refFreeChain.offset.i()+i]);
+               {final int s = refFreeChain.getStart();
+                for(int i = 0; i < build.unitsNeededForFree; ++i) out.writeInt(m[s+i]);
                }
               catch(Exception E) {stop("Unable to write free chain to file:", File,  E, traceBack(E));}
              }
@@ -653,8 +654,8 @@ class Tree extends Program                                                      
          }
        };
 
-      new Put( countArea(), refCount.offset , "count");
-      new Put(heightArea(), refHeight.offset, "height");
+      new Put( countArea(), refCount .getCurrentStart(), "count");
+      new Put(heightArea(), refHeight.getCurrentStart(), "height");
      }
     else
      {new I() {void a() {mainMemory.dumpMemory(File+(FileNo != null ? FileNo.i() : ""));} boolean trace() {return false;}};
@@ -951,12 +952,12 @@ class Tree extends Program                                                      
     final Bint       split = new Bint("split");                                                                         // The splitting branch is the uppermost branch directly connected to the leaf by intervening full branches which will all have to be split from the top down to permit the splitting of a full leaf
     final Bint        over = new Bint("over");                                                                          // The splitting branch is the uppermost branch directly connected to the leaf by intervening full branches which will all have to be split from the top down to permit the splitting of a full leaf
     final Bit        eqKey = new  Bit("equal key");                                                                     // A branch has a key that is equal to the search key
-    final Memory.Ref  path = mergePath.new Ref(0);                                                                      // Branches along path
+    final Memory.Ref  path = mergePath.new Ref();                                                                       // Branches along path
 
     private Path(Int Key)                                                                                               // Locate the path to the leaf that should contain the key and lock all nodes from the root to the leaf
      {subStart("Tree.Path");
       final Int p = root().dup(); getLock(p);                                                                           // Start at root
-      final Bit valid = new Bit().clear();                                                                                 // Whether a leaf was reached
+      final Bit valid = new Bit().clear();                                                                              // Whether a leaf was reached
 
       key .set(Key);                                                                                                    // Record search key
       step.set(start);                                                                                                  // Start recording entries in the path at this point beginning with the root
@@ -1144,10 +1145,7 @@ class Tree extends Program                                                      
    {final Branch R = branch(root());                                                                                    // Its a branch because this method gets called after splitting a leaf to make room for a new key,data pair to be inserted
 
     final Bint T = new Bint("Top");
-    new RemoteExecution(new Int(root()), computables(
-      R.slots.usedKeys.memoryRef.offset, R.slots.usedKeys.memoryRef.offsetBits,
-      R.refTop.offset
-      ), T)
+    new RemoteExecution(new Int(root()), computables(R.mainMemoryRef.base), T)
      {void body()
        {new If (R.empty())                                                                                              // Body of root branch is empty
          {void Then()
@@ -3424,7 +3422,8 @@ Leaf   at:  12 size:   2, count:   2
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
     //test_csDelete();
-    test_csFind();
+    //test_csFind();
+    test_tree();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
