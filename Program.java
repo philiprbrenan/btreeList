@@ -292,9 +292,7 @@ public class Program extends Test                                               
 
       if (immediate())                                                                                                  // Immediate execution
        {for(int i = index.i(), N = End.i(); i < N; ++i)                                                                 // Iterate over the specified range
-         {index.constant();                                                                                             // Make the index a constant
-          body(index, cont.clear());                                                                                    // Execute the loop body
-          index.variable();                                                                                             // Make the index a variable again
+         {body(index, cont.clear());                                                                                    // Execute the loop body
           index.inc();                                                                                                  // Set the index to each element of the specified range
           if (!cont.b()) break;                                                                                         // Terminate the loop unless continuation has been requested
          }
@@ -338,9 +336,7 @@ public class Program extends Test                                               
 
       if (immediate())                                                                                                  // Immediate execution
        {for(int i = index.i(), N = End.i(); i < N; ++i)                                                                 // Iterate over the specified range
-         {index.constant();                                                                                             // Make the index a constant
-          body(index);                                                                                                  // Execute the loop
-          index.variable();                                                                                             // Make the index a variable again
+         {body(index);                                                                                                  // Execute the loop
           index.inc();                                                                                                  // Increment loop counter
          }
        }
@@ -472,33 +468,38 @@ public class Program extends Test                                               
 //D2 Boolean values                                                                                                     // Operations on boolean values
 
   final class Bit implements Computable                                                                                 // A boolean value that can be computed with
-   {boolean         i = false;                                                                                          // Value of the boolean
-    boolean         v = false;                                                                                          // Whether the current value of the integer is valid or not
-    boolean        nd = false;                                                                                          // If true the boolean should not be dumped because it represents the validity of an integer variable and no such determination is possible in the Verilog code.
-    final int      id = program().nextBitId++;                                                                          // Unique id for Bit
-    final boolean top = callerName() == "code";                                                                         // A declaration at the top level
-    boolean        in = false;                                                                                          // An input wire if true and named and at the top
-    boolean       out = false;                                                                                          // An output register if true and named and at the top
-    private boolean constant = false;                                                                                   // A  constant if true and this should not be modified
-    boolean      fast = false;                                                                                          // Make this bit into an individual Verilog register to shorten the access path at the cost of increasing the number of individual registers.
-    String       name = null;                                                                                           // The name of the variable
-    String  traceBack = traceBack();                                                                                    // The location in the code at which this bit was declared
+   {boolean              i = false;                                                                                     // Value of the boolean
+    boolean              v = false;                                                                                     // Whether the current value of the integer is valid or not
+    boolean             nd = false;                                                                                     // If true the boolean should not be dumped because it represents the validity of an integer variable and no such determination is possible in the Verilog code.
+    final int           id = program().nextBitId++;                                                                     // Unique id for Bit
+    final boolean      top = callerName() == "code";                                                                    // A declaration at the top level
+    boolean             in = false;                                                                                     // An input wire if true and named and at the top
+    boolean            out = false;                                                                                     // An output register if true and named and at the top
+    final boolean constant;                                                                                             // A  constant if true and this should not be modified
+    boolean           fast = false;                                                                                     // Make this bit into an individual Verilog register to shorten the access path at the cost of increasing the number of individual registers.
+    String            name = null;                                                                                      // The name of the variable
+    String       traceBack = traceBack();                                                                               // The location in the code at which this bit was declared
 
     enum Ops {and, del, eq, flip, ne, or, set};                                                                         // Boolean operation classification by argument types
+
+    Bit ()                       {ai();  del(false);     bits().push(this); constant = false;}                          // Constructors. Set newly constructed integers to invalid and minus one
+    Bit (boolean I)              {ai();  ie(Ops.set, I); bits().push(this); constant = true;}                           // Constant because a constant was supplied during construction
+    Bit (Bit     I)              {ai();  ie(Ops.set, I); bits().push(this); constant = false;}
 
     Bit (String Name)            {this();  name = Name; out = top;}                                                     // Constructor with name supplied. Output register if it is at the top
     Bit (String Name, boolean I) {this(I); name = Name; in  = top;}                                                     // Input wire if we know its value at the start and it is at the top
     Bit (String Name, Bit     I) {this(I); name = Name; out = top;}                                                     // Output register if its value is unknown at the start and is at the top
 
-    Bit ()                       {ai();  del(false);     bits().push(this);}                                            // Constructors. Set newly constructed integers to invalid and minus one
-    Bit (boolean I)              {ai();  ie(Ops.set, I); bits().push(this); constant();}                                // Constant because a constant was supplied during construction
-    Bit (Bit     I)              {ai();  ie(Ops.set, I); bits().push(this);}
+    Bit (Constant C)                          {ai();  del(false);     bits().push(this); constant = true;}              // Constructors. Set newly constructed integers to invalid and minus one
+    Bit (Constant C,  Bit     I)              {ai();  ie(Ops.set, I); bits().push(this); constant = true;}
 
-    Bit constant (boolean I)     {i = I; v = constant = true; return this;}                                             // Set a constant value
+    Bit (Constant C,  String Name)            {this(C);    name = Name; out = top;}                                     // Constructor with name supplied. Output register if it is at the top
+    Bit (Constant C,  String Name, Bit     I) {this(C, I); name = Name; out = top;}                                     // Output register if its value is unknown at the start and is at the top
+
+    static class Constant {};                                                                                           // Indicate that the variable can only be set once
 
     boolean      b ()            {x(); return i;}
     void         x ()            {if (!v) variableNotSet("Bit", name, id, constant, traceBack);}                        // Check a value has been set for the boolean
-    Bit   constant ()            {constant = true; return this;}                                                        // Mark as a constant
 
     Bit        set ()            {return ie(Ops.set,  true); }                                                          // Boolean operations which modify the target
     Bit        set (boolean I)   {return ie(Ops.set,  I);    }
@@ -583,7 +584,8 @@ public class Program extends Test                                               
      }
 
     void W ()                                                                                                           // Write result back into variable assuming that the index to write at has already been set
-     {final Bit     b = this;
+     {if (constant && v) stop("Attempting to modify a constant bit:", name, "Defined at:", traceBack);                  // Check that we are not about to update a constant again
+      final Bit     b = this;
       final Memory  M = bitMemory();
       final boolean x = immediate();
 
@@ -724,26 +726,33 @@ public class Program extends Test                                               
     final boolean      top = callerName() == "code";                                                                    // A declaration at the top level
           boolean       in = false;                                                                                     // An input wire: named at the top and set by the constructor to a constant
           boolean      out = false;                                                                                     // An output register named at the top and set by the constructor to the value of a variable
-          boolean constant = false;                                                                                     // A  constant if true and this should not be modified
+    final boolean constant;                                                                                             // A  constant if true and this should not be modified
     final String traceBack = traceBack();                                                                               // The code location at which this integer was created
     int nr0, nr1, nr2, nw, dup, reads, writes, bint;                                                                    // Number of reads and writes via instruction processing, number of duplications, number of reads and writes outside instructions
     final boolean     fast;                                                                                             // Make this integer into an individual Verilog register to shorten the access path at the cost of increasing the number of individual registers.
     final int       fastId;                                                                                             // Unique id for fast integer
 
-    Int ()           {ai(); fast = false; fastId = -1; del(0);         ints().push(this);}                              // Constructors without name. Invalidate the integer. The invalidation is done in such a way as to make the instruction trace sequences for Java and Verilog match. Recall that the Verilog integers do not carry a valid flag with them as this would be a waste of resources given that the correctness of the algorithm has already been established by successfully executing the tests associated with the Java version . The integers used in the Java version do carry a valid flag which has been helpful in validating the correctness of this implementation of the btree algorithm before handing it off to Verilog.
-    Int (int I)      {ai(); fast = false; fastId = -1; ie(Ops.set, I); ints().push(this); constant(I);}                 // Set the new integer to a known value at this point in the code
-    Int (Int I)      {ai(); fast = false; fastId = -1; ie(Ops.set, I); ints().push(this);}                              // Set the new integer to a specified value at this point in the code
+    Int ()           {ai(); fast = false; fastId = -1; del(0);         ints().push(this); constant = false;}            // Constructors without name. Invalidate the integer. The invalidation is done in such a way as to make the instruction trace sequences for Java and Verilog match. Recall that the Verilog integers do not carry a valid flag with them as this would be a waste of resources given that the correctness of the algorithm has already been established by successfully executing the tests associated with the Java version . The integers used in the Java version do carry a valid flag which has been helpful in validating the correctness of this implementation of the btree algorithm before handing it off to Verilog.
+    Int (int I)      {ai(); fast = false; fastId = -1; ie(Ops.set, I); ints().push(this); constant = true;}             // Set the new integer to a known value at this point in the code
+    Int (Int I)      {ai(); fast = false; fastId = -1; ie(Ops.set, I); ints().push(this); constant = false;}            // Set the new integer to a specified value at this point in the code
 
     Int (String Name)        {this();  name = Name; out = top;}                                                         // Constructor with name supplied. Output register if it is at the top
     Int (String Name, int I) {this(I); name = Name; in  = top;}                                                         // Input wire if we know its value at the start and it is at the top
     Int (String Name, Int I) {this(I); name = Name; out = top;}                                                         // Output register if its value is unknown at the start and is at the top
 
+    Int (Constant C)        {ai(); fast = false; fastId = -1; del(0);         ints().push(this); constant = true;}      // Unnamed constant that will only accept the next value set into it
+    Int (Constant C, Int I) {ai(); fast = false; fastId = -1; ie(Ops.set, I); ints().push(this); constant = true;}      // Set the new integer to a specified value at this point in the code
+    Int (Constant C, String Name)        {this(C);    name = Name; out = top;}                                          // Constructor with name supplied. Output register if it is at the top
+    Int (Constant C, String Name, Int I) {this(C, I); name = Name; out = top;}                                          // Output register if its value is unknown at the start and is at the top
+
     Int (String Name, boolean Fast)                                                                                     // Create a fast integer.  A fast integer is held in a register rather than memory
      {ai(); name = Name; fast = Fast; fastId = Fast ? program().nextFastIntId++ : -1;
       ie(Ops.zero);
       ints().push(this);
+      constant = false;
      }
 
+    static class Constant {};                                                                                           // Indicate that the variable can only be set once
 
     int        i ()       {x();   reads++;  return i;}                                                                  // Get current value
     int        i (int I)  {i = I; writes++; return i;}                                                                  // Set current value value
@@ -756,10 +765,6 @@ public class Program extends Test                                               
     String  in1v ()       {return fast ? "fastInts["+cawci+"]" : intMemory().read1Int();}                               // Verilog name of integer retrieved either from the memory used for integers or from the array of fast integers
     String  in2v ()       {return fast ? "fastInts["+cawci+"]" : intMemory().read2Int();}                               // Verilog name of integer retrieved either from the memory used for integers or from the array of fast integers
     String   onv ()       {return fast ? "fastInts["+cawci+"]" : intMemory().writeInt();}                               // Verilog name of integer to be written into memory or into the fast integers array
-
-    Int constant ()       {new I() {void a() {constant = true ;} boolean trace() {return false;}}; return this;}        // Mark as a constant
-    Int variable ()       {new I() {void a() {constant = false;} boolean trace() {return false;}}; return this;}        // Mark as a variable
-    Int constant (int I)  {i = I; v = constant = true;  return this;}                                                   // Set a constant value
 
     enum Ops                                                                                                            // Possible integer operations
      {abs, add, add2, dec, del, div, down, eq,  ez,   ge,  gt, inc, le, lt,
@@ -898,7 +903,7 @@ public class Program extends Test                                               
      }
 
     void W (boolean Start, boolean Finish)                                                                              // Optionally start and optionally Finish a write cycle
-     {if (constant) stop("Attempting to modify a constant integer:", name);                                             // Check that we are not about to update a constant
+     {if (constant && v) stop("Attempting to modify a constant integer:", name, "Defined at:", traceBack);              // Check that we are not about to update a constant again
       if (fast) return;                                                                                                 // Bypass for integers held in registers
       final Int     w = this;                                                                                           // Set index locating the integer to be written to
       final Memory  M = intMemory();
@@ -958,7 +963,7 @@ public class Program extends Test                                               
       v = true;
       switch (Op)
        {case set  -> {     targetInt(              I);}
-        case del  -> {     targetInt(              I); v = false;  constant = false;}                                   // Mark the integer as having no defined value
+        case del  -> {     targetInt(              I); v = false;}                                                      // Mark the integer as having no defined value. The undefined value permits a constant to receive the next value assigned to it.
         case add  -> {x(); targetInt(targetInt() + I);}
         case sub  -> {x(); targetInt(targetInt() - I);}
         case mul  -> {x(); targetInt(targetInt() * I);}
