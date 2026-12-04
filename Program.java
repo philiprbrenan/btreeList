@@ -1571,17 +1571,17 @@ public class Program extends Test                                               
       final Int offsetBits = new Int("memory offset bits") ;                                                            // Offset of this reference in memory in bits
       final Memory       m = Memory.this;
 
-      Ref (int Offset) {offset.set(Offset).constant(); offsetBits.set(Offset  *  Integer.SIZE) .constant();}            // Offset this ref
-      Ref (Int Offset) {offset.set(Offset).constant(); offsetBits.set(offset.Mul(Integer.SIZE)).constant();}            // Offset this ref
+      Ref (int Offset) {offset.set(Offset);}                                                                            // Offset this ref
+      Ref (Int Offset) {offset.set(Offset);}                                                                            // Offset this ref
 
       Ref       copy (Ref Source, int Width){m.copy(Source.m, Source.offset, offset, Width); return this;}              // Copy the specified memory possibly from this or another memory
       Ref      clear (int Width)            {m.clear(offset, Width);                         return this;}              // Clear memory by setting its bytes to zero
       Int     getInt (Int I)                {return m.getInt(I.Add(offset));}                                           // Get the int at the indicated position
-      Bit     getBit (Int I)                {return m.getBit(I.Add(offsetBits));}                                       // Get the bit at the bit indexed location
+      Bit     getBit (Int I)                {return m.getBit(I.Add(offset.Mul(Integer.SIZE)));}                         // Get the bit at the bit indexed location
       Int     getInt ()                     {return m.getInt(offset);}                                                  // Get the referenced int
       Ref     putInt (Int J)                {m.putInt (offset, J);                           return this;}              // Put the referenced int at zero offset in this memory reference
-      Ref     putInt (Int I, Int J)         {m.putInt(        I.Add(offset),     J);         return this;}              // Set the int at the indicated position relative to the start to the specified value
-      Ref     putBit (Int I, Bit K)         {m.putBit(        I.Add(offsetBits), K);         return this;}              // Set the bit at the bit indexed position
+      Ref     putInt (Int I, Int J)         {m.putInt(I.Add(offset), J);                     return this;}              // Set the int at the indicated position relative to the start to the specified value
+      Ref     putBit (Int I, Bit K)         {m.putBit(I.Add(offset.Mul(Integer.SIZE)), K);   return this;}              // Set the bit at the bit indexed position
       Ref       step (int Width)            {return new Ref(offset.Add(Width));}                                        // Step up from an existing ref to make a new one - only while not executing
 
       int     getInt (int I) {                                        return units[I+offset.i()];}                      // Get an integer immediately when debugging
