@@ -33,7 +33,7 @@ public class Program extends Test                                               
   final static boolean             suppressImmediateOnly = true;                                                        // Only run the immediate mode version to establish test results if false otherwise run immediate and delayed modes if true
   final static int                        verilogTimeOut = 4000;                                                        // Time out a Icarus Verilog run after this many seconds if running locally
   final int                deltaInstructionTraceLocation = 2000;                                                        // Definition of near for instructions
-  final int                     instructionTraceLocation = 14897;                                                       // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
+  final int                     instructionTraceLocation = 28; //14897;                                                       // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
 
   final static FileNames                   verilogFolder = new FileNames().verilog();                                   // Verilog folder contains temporary files which hold the generated Verilog and related files
   final static FileNames              verilogTestsFolder = verilogFolder.tests();                                       // Verilog tests
@@ -482,9 +482,9 @@ public class Program extends Test                                               
 
     enum Ops {and, del, eq, flip, ne, or, set};                                                                         // Boolean operation classification by argument types
 
-    Bit ()                       {ai();  del(false);     bits().push(this); constant = false;}                          // Constructors. Set newly constructed integers to invalid and minus one
-    Bit (boolean I)              {ai();  ie(Ops.set, I); bits().push(this); constant = true;}                           // Constant because a constant was supplied during construction
-    Bit (Bit     I)              {ai();  ie(Ops.set, I); bits().push(this); constant = false;}
+    Bit ()                       {ai();  del(false);      bits().push(this); constant = false;}                         // Constructors. Set newly constructed integers to invalid and minus one
+    Bit (boolean I)              {ai();  i = I; v = true; bits().push(this); constant = true;}                          // Constant because a constant was supplied during construction
+    Bit (Bit     I)              {ai();  ie(Ops.set, I);  bits().push(this); constant = false;}
 
     Bit (String Name)            {this();  name = Name; out = top;}                                                     // Constructor with name supplied. Output register if it is at the top
     Bit (String Name, boolean I) {this(I); name = Name; in  = top;}                                                     // Input wire if we know its value at the start and it is at the top
@@ -584,7 +584,7 @@ public class Program extends Test                                               
      }
 
     void W ()                                                                                                           // Write result back into variable assuming that the index to write at has already been set
-     {if (constant && v) stop("Attempting to modify a constant bit:", name, "Defined at:", traceBack);                  // Check that we are not about to update a constant again
+     {if (constant && v) stopIn("Attempting to modify a constant bit:", name, "Defined at:", traceBack);                // Check that we are not about to update a constant again
       final Bit     b = this;
       final Memory  M = bitMemory();
       final boolean x = immediate();
@@ -732,9 +732,9 @@ public class Program extends Test                                               
     final boolean     fast;                                                                                             // Make this integer into an individual Verilog register to shorten the access path at the cost of increasing the number of individual registers.
     final int       fastId;                                                                                             // Unique id for fast integer
 
-    Int ()           {ai(); fast = false; fastId = -1; del(0);         ints().push(this); constant = false;}            // Constructors without name. Invalidate the integer. The invalidation is done in such a way as to make the instruction trace sequences for Java and Verilog match. Recall that the Verilog integers do not carry a valid flag with them as this would be a waste of resources given that the correctness of the algorithm has already been established by successfully executing the tests associated with the Java version . The integers used in the Java version do carry a valid flag which has been helpful in validating the correctness of this implementation of the btree algorithm before handing it off to Verilog.
-    Int (int I)      {ai(); fast = false; fastId = -1; ie(Ops.set, I); ints().push(this); constant = true;}             // Set the new integer to a known value at this point in the code
-    Int (Int I)      {ai(); fast = false; fastId = -1; ie(Ops.set, I); ints().push(this); constant = false;}            // Set the new integer to a specified value at this point in the code
+    Int ()           {ai(); fast = false; fastId = -1; del(0);          ints().push(this); constant = false;}           // Constructors without name. Invalidate the integer. The invalidation is done in such a way as to make the instruction trace sequences for Java and Verilog match. Recall that the Verilog integers do not carry a valid flag with them as this would be a waste of resources given that the correctness of the algorithm has already been established by successfully executing the tests associated with the Java version . The integers used in the Java version do carry a valid flag which has been helpful in validating the correctness of this implementation of the btree algorithm before handing it off to Verilog.
+    Int (int I)      {ai(); fast = false; fastId = -1; i = I; v = true; ints().push(this); constant = true;}            // Set the new integer to a known value at this point in the code
+    Int (Int I)      {ai(); fast = false; fastId = -1; ie(Ops.set, I);  ints().push(this); constant = false;}           // Set the new integer to a specified value at this point in the code
 
     Int (String Name)        {this();  name = Name; out = top;}                                                         // Constructor with name supplied. Output register if it is at the top
     Int (String Name, int I) {this(I); name = Name; in  = top;}                                                         // Input wire if we know its value at the start and it is at the top
@@ -903,7 +903,7 @@ public class Program extends Test                                               
      }
 
     void W (boolean Start, boolean Finish)                                                                              // Optionally start and optionally Finish a write cycle
-     {if (constant && v) stop("Attempting to modify a constant integer:", name, "Defined at:", traceBack);              // Check that we are not about to update a constant again
+     {if (constant && v) stopIn("Attempting to modify a constant integer:", name, "Defined at:", traceBack);            // Check that we are not about to update a constant again
       if (fast) return;                                                                                                 // Bypass for integers held in registers
       final Int     w = this;                                                                                           // Set index locating the integer to be written to
       final Memory  M = intMemory();
@@ -1265,7 +1265,7 @@ public class Program extends Test                                               
 //D2 Boolean Integer                                                                                                    // An integer that can be specifically valid or invalid thus requiring an extra validity bit only for specified integers rather than all integers in the Verilog representationOperations on integer values
 
   final class Bint implements Computable                                                                                // An integer that can be specified as valid or invalid
-   {final Bit b = new Bit(false);                                                                                       // Whether the associated integer is valid or invalid
+   {final Bit b = new Bit("b").clear();                                                                                 // Whether the associated integer is valid or invalid
     final Int i = new Int();                                                                                            // The integer component
     Bint set (Int I) {b.set(); i.set(I); return this;}                                                                  // Set to a known value
     Bit    b ()      {i.bint++;          return b;   }                                                                  // Return boolean component
@@ -3459,7 +3459,7 @@ endmodule
    {sayCurrentTestName();
     final Program  P = new Program(new Build().immediate(Ex))
      {protected void code()
-       {final Bit a = new Bit("a", true);
+       {final Bit a = new Bit("a").set(true);
         a.ok(true);
         a.clear();       a.ok(false);
         a.clear();       a.ok(false);
@@ -3766,31 +3766,31 @@ writeIntEnable =        0
         m.getBit(N1, N2).ok(false);
 
         m.clear();
-        m.putBit(N1, N0, new Bit(true));
-        m.putBit(N1, N1, new Bit(true));
-        m.putBit(N1, N2, new Bit(false));
-        m.putBit(N1, N3, new Bit(true));
+        m.putBit(N1, N0, new Bit().set());
+        m.putBit(N1, N1, new Bit().set());
+        m.putBit(N1, N2, new Bit().clear());
+        m.putBit(N1, N3, new Bit().set());
         m.getInt(N1).ok(11);
 
         m.clear();
-        m.putBit(N1, n0, new Bit(true));
-        m.putBit(N1, n1, new Bit(true));
-        m.putBit(N1, n2, new Bit(false));
-        m.putBit(N1, n3, new Bit(true));
+        m.putBit(N1, n0, new Bit().set());
+        m.putBit(N1, n1, new Bit().set());
+        m.putBit(N1, n2, new Bit().clear());
+        m.putBit(N1, n3, new Bit().set());
         m.getInt(N1).ok(11);
 
         m.clear();
-        m.putBit(n1, N0, new Bit(true));
-        m.putBit(n1, N1, new Bit(true));
-        m.putBit(n1, N2, new Bit(false));
-        m.putBit(n1, N3, new Bit(true));
+        m.putBit(n1, N0, new Bit().set());
+        m.putBit(n1, N1, new Bit().set());
+        m.putBit(n1, N2, new Bit().clear());
+        m.putBit(n1, N3, new Bit().set());
         m.getInt(n1).ok(11);
 
         m.clear();
-        m.putBit(n1, n0, new Bit(true));
-        m.putBit(n1, n1, new Bit(true));
-        m.putBit(n1, n2, new Bit(false));
-        m.putBit(n1, n3, new Bit(true));
+        m.putBit(n1, n0, new Bit().set());
+        m.putBit(n1, n1, new Bit().set());
+        m.putBit(n1, n2, new Bit().clear());
+        m.putBit(n1, n3, new Bit().set());
         m.getInt(n1).ok(11);
 
         scDieAreaX = 1000; scDieAreaY = 1000;
@@ -3845,15 +3845,15 @@ writeIntEnable =        0
             m.getBit(O, Z).ok(false);
             m.getBit(O, O).ok(true );
             m.getBit(O, T).ok(false);
-            m.putBit(O, Z, new Bit(true));
+            m.putBit(O, Z, new Bit().set());
             m.getInt (O)         .ok(3);
             dumpProgramState("BBBB");
-            m.putBit(new Int(32), new Bit(false));
+            m.putBit(new Int(32), new Bit().clear());
             m.getBit(new Int(32)).ok(false);
             m.getBit(new Int(33)).ok(true );
             m.getBit(new Int(34)).ok(false);
             dumpProgramState("CCCC");
-            m.putBit(O, new Int(9), new Bit(true));
+            m.putBit(O, new Int(9), new Bit().set());
             m.getBit(O, new Int(9)).ok(true);
            }
          };
@@ -3940,8 +3940,8 @@ writeIntEnable =        0
 
             m.getBit(new Int(32)).ok(false);
             m.getBit(new Int(33)).ok(true);
-            m.putBit(new Int(32), new Bit(true));
-            m.putBit(new Int(34), new Bit(true));
+            m.putBit(new Int(32), new Bit().set());
+            m.putBit(new Int(34), new Bit().set());
             dumpProgramState("AAAA1111");
             m.getInt (new Int( 1)).ok(7);
             dumpProgramState("AAAA2222");
@@ -3958,7 +3958,7 @@ writeIntEnable =        0
 """);
 
             dumpProgramState("AAAA3333");
-            m.putBit(new Int(32), new Bit(false));
+            m.putBit(new Int(32), new Bit().clear());
             m.getBit(new Int(32)).ok(false);
             m.getBit(new Int(33)).ok(true );
             m.getBit(new Int(34)).ok(true);
@@ -4219,7 +4219,7 @@ writeIntEnable =        0
        {final Int  a = new Int("a").set(N);
         new ForCount(N)
          {void body(Int Index)
-           {final Bit b = new Bit(false);
+           {final Bit b = new Bit().clear();
             new If (b)
              {void Then() {}
               void Else()
@@ -4536,15 +4536,16 @@ Locks, size: 2
 
   static void test_remoteExecution ()
    {sayCurrentTestName();
-    new Program(new Build().cs(2))
+    new Program(new Build().cs(2).immediate(false))
      {protected void code()
        {final Int a = new Int("a");
         final Int b = new Int("b");
         final Int c = new Int("c");
-        final Int k = new Int(64);
+        final Int k = new Int("k", 64);
         final RemoteExecution s = new RemoteExecution(new Int(0), computables( ), b)
          {void body()
-           {b.set(k).up();
+           {b.set(k);
+             b.up();
            }
          };
         final RemoteExecution t = new RemoteExecution(new Int(1), computables(b), c)
