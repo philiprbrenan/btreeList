@@ -5,6 +5,7 @@
 // Log changes to memory so that the changes can be undone
 // Add current transaction field to the end of memory after height so that each memory area can record the transaction currently being used to process it and thus make the memory area wait for a transaction to finish before another transaction can start processing the same block of memory
 // Remove initializeJavaMemory(), initializeJavaVars() if possible and move loadMemory call to Memory constructor except initialize vars is needed to debug remoteExecution
+// Memory.Ref must also allow for the case when the base is zero as this can be optimized further
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
@@ -33,7 +34,7 @@ public class Program extends Test                                               
   final static boolean             suppressImmediateOnly = true;                                                        // Only run the immediate mode version to establish test results if false otherwise run immediate and delayed modes if true
   final static int                        verilogTimeOut = 4000;                                                        // Time out a Icarus Verilog run after this many seconds if running locally
   final int                deltaInstructionTraceLocation = 2000;                                                        // Definition of near for instructions
-  final int                     instructionTraceLocation = 28; //14897;                                                       // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
+  final int                     instructionTraceLocation = 21492;//225078; //218068;                                                       // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
 
   final static FileNames                   verilogFolder = new FileNames().verilog();                                   // Verilog folder contains temporary files which hold the generated Verilog and related files
   final static FileNames              verilogTestsFolder = verilogFolder.tests();                                       // Verilog tests
@@ -677,12 +678,12 @@ public class Program extends Test                                               
      }
 
     public String toString ()                                                                                           // Print the boolean
-     {final StringBuilder s = new StringBuilder();                                                                            // a
-      final String n = "("+id+")";
-      if (constant) s.append("constant Bit: ");
-      if (name != null) s.append("'"+name+"'"+n+"="+i); else s.append("'unnamed'"+n+"="+i);
-      return ""+s;
-
+     {final String N = name == null ? "unnamed"  : name;
+      final String V = !v           ? "not set"  : i ? "true" : "false";
+      final String C = constant     ? "Constant" : "";
+      if (!clientServerMode) return C+"Bit: "+N+"("+id+") = "+V;
+      final String m = C+"Bit: "+N+"("+id+") = "+V;
+      return !clientServerMode ? m : m+", mode: "+remoteExecutionMode()+", area: "+remoteExecutionArea();
      }
 
     Bit ok (boolean Value)                                                                                              // Memory trace from Java makes this test redundant in Verilog if the Verilog trace matches the Java trace and so there will be an empty instruction generated in the Verilog to "regulate the service"
@@ -719,9 +720,9 @@ public class Program extends Test                                               
 //D2 Integer values                                                                                                     // Operations on integer values
 
   class Int implements Computable                                                                                       // An integer value - not final because of "fast ints".
-   {private int          i = 0;                                                                                         // Value of the integer
-    private boolean      v = false;                                                                                     // Whether the current value of the integer is valid or not
-            String    name = null;                                                                                      // The name of the variable
+   {int                  i = 0;                                                                                         // Value of the integer
+    boolean              v = false;                                                                                     // Whether the current value of the integer is valid or not
+    String            name = null;                                                                                      // The name of the variable
     final int           id = program().nextIntId++;                                                                     // Unique id for Int
     final boolean      top = callerName() == "code";                                                                    // A declaration at the top level
           boolean       in = false;                                                                                     // An input wire: named at the top and set by the constructor to a constant
@@ -1223,11 +1224,11 @@ public class Program extends Test                                               
      }
 
     public String toString ()                                                                                           // Print the integer
-     {final StringBuilder s = new StringBuilder();                                                                            // a
-      final String n = "("+id+")";
-      if (constant) s.append("constant Int: ");
-      if (name != null) s.append("'"+name+"'"+n+"="+i); else s.append("'unnamed'"+n+"="+i);
-      return ""+s;
+     {final String N = name == null ?  "unnamed" : name;
+      final String V = v            ? ""+i       : "not set";
+      final String C = constant     ? "Constant" : "";
+      final String m = C+"Int: "+N+"("+id+") = "+V;
+      return !clientServerMode ? m : m+", mode: "+remoteExecutionMode()+", area: "+remoteExecutionArea();
      }
 
     Int ok (int Value)                                                                                                  // Check the integer. There is no corresponding check in Verilog other than the execution logs matching so there will be an empty instruction generated in the Verilog to "regulate the service"
@@ -1867,7 +1868,8 @@ endmodule
      }
 
     void freeAllLocks ()                                                                                                // Free all the locks held by a transaction
-     {final int t = transactionId();                                                                                    // Current transaction
+     {if (!checkLocks) return;                                                                                          // Ignoring locking
+      final int t = transactionId();                                                                                    // Current transaction
       final Stack<Integer> I = new Stack<>();                                                                           // Locks to be freed
       for (Integer i : locks.locks.keySet())                                                                            // Find locks owned by the current transaction
        {final Locks.Lock l = locks.locks.get(i);
@@ -1886,7 +1888,8 @@ endmodule
      }
 
     int getLockInstruction (int Area)                                                                                   // Create an instruction to get a lock for a transaction
-     {new I()
+     {if (!checkLocks) return Area;                                                                                     // Ignoring locking
+      new I()
        {void        a () {locks.getLock(Area);}                                                                         // For the moment we are stopping but eventually we should spin for a bit hoping to get the lock
         String      v () {return "/* getLock */";}
         boolean trace () {return false;}
@@ -1895,7 +1898,8 @@ endmodule
      }
 
     Int getLockInstruction (Int Area)                                                                                   // Create an instruction to get a lock for a transaction
-     {new I()
+     {if (!checkLocks) return Area;                                                                                     // Ignoring locking
+      new I()
        {void        a () {locks.getLock(Area.i());}
         String      v () {return "/* getLock */";}
         boolean trace () {return false;}
@@ -1904,7 +1908,8 @@ endmodule
      }
 
     int freeLockInstruction (int Area)                                                                                  // Create an instruction to free a lock held by a transaction
-     {new I()
+     {if (!checkLocks) return Area;                                                                                     // Ignoring locking
+      new I()
        {void        a () {locks.freeLock(Area);}
         String      v () {return "/* freeLock */";}
         boolean trace () {return false;}
@@ -1913,7 +1918,8 @@ endmodule
      }
 
     Int freeLockInstruction (Int Area)                                                                                  // Create an instruction to free a lock held by a transaction
-     {new I()
+     {if (!checkLocks) return Area;                                                                                     // Ignoring locking
+      new I()
        {void        a () {locks.freeLock(Area.i());}
         String      v () {return "/* freeLock */";}
         boolean trace () {return false;}
@@ -3228,12 +3234,12 @@ endmodule
       if (Instructions) {X.putInt(start); X.putInt(finish);}                                                            // Range of instructions to be executed if requested
 
       for (Computable c : Parameters)                                                                                   // Load each parameter
-       {switch (c)                                                                                                      // Check for constants which should not be transfferred
-         {case Bit  B -> {if (B.constant) stopIn("No need to transfer :", B, B.traceBack, "\nin remote execution request at:\n", traceBack);}
-          case Int  I -> {if (I.constant) stopIn("No need to transfer :", I, I.traceBack, "\nin remote execution request at:\n", traceBack);}
-          case Bint C -> {}
-          default     ->  stop("Unknown computable type:"+c);
-         }
+       {//switch (c)                                                                                                    // Check for constants which should not be transferred. Normally constants should not be transferred as they are already known on the server, but during development it is sometimes easier to permit this rather than refactor the code immediately
+        // {case Bit  B -> {if (B.constant) stopIn("No need to transfer :", B, B.traceBack, "\nin remote execution request at:\n", traceBack);}
+        //  case Int  I -> {if (I.constant) stopIn("No need to transfer :", I, I.traceBack, "\nin remote execution request at:\n", traceBack);}
+        //  case Bint C -> {}
+        //  default     ->  stop("Unknown computable type:"+c);
+        // }
         switch (c)
          {case Bit  B -> {X.putInt(B.b() ? 1 : 0);}
           case Int  I -> {X.putInt(I.i());}
