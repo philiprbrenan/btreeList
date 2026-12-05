@@ -12,29 +12,27 @@ import java.nio.*;
 import java.nio.file.*;
 
 class Tree extends Program                                                                                              // A tree that translates keys into values to be implemented as an application specific integrated circuit
- {final int           maxLeafSize;                                                                                      // The maximum number of entries in a leaf of the tree
-  final int         maxBranchSize;                                                                                      // The maximum number of entries in a branch of the tree
-  final int         rootFanLevels;                                                                                      // Number of levels from the root to fan out to make the launching of multiple parallel readers faster.
-  final int            leafFanOut;                                                                                      // The amount of fan out in a leaf
-  final int          branchFanOut;                                                                                      // The amount of fan out in a branch
-  final BitSet          freeChain;                                                                                      // Nodes currently free
-  final int         numberOfNodes;                                                                                      // Maximum number of leaves plus branches in this tree
-  final int maximumNumberOfLevels;                                                                                      // Maximum number of levels in tree to prevent runaways while debugging
-  final int              nodeSize;                                                                                      // The size of each node in the tree: a node must be able to hold a branch or a leaf
-  final int      logTwoSizeOfNode;                                                                                      // Log two of the size of a node
-  final Memory.Ref  mainMemoryRef;                                                                                      // Memory used by tree leaves and branches
-  final Memory.Ref       refNodes;                                                                                      // The nodes associated with this tree
-  final Memory.Ref   refFreeChain;                                                                                      // The free chain for this tree
-  final Memory.Ref       refCount;                                                                                      // The number of keys in this tree
-  final Memory.Ref      refHeight;                                                                                      // The height of the tree
-  final Build               build;                                                                                      // Memory containing the tree base followed by the leaves and branches of the tree
-  final int   linesToPrintABranch = 4;                                                                                  // The number of lines required to print a branch
-  final Memory          mergePath;                                                                                      // Memory for the steps taken along the merge path - each integer corresponds to the location of a branch in the path from the root to the leaf that should contain the key
-  final String         memoryFile;                                                                                      // An optional file containing the contents of memory for this tree
+ {final int            maxLeafSize;                                                                                     // The maximum number of entries in a leaf of the tree
+  final int          maxBranchSize;                                                                                     // The maximum number of entries in a branch of the tree
+  final int          rootFanLevels;                                                                                     // Number of levels from the root to fan out to make the launching of multiple parallel readers faster.
+  final int             leafFanOut;                                                                                     // The amount of fan out in a leaf
+  final int           branchFanOut;                                                                                     // The amount of fan out in a branch
+  final BitSet           freeChain;                                                                                     // Nodes currently free
+  final int          numberOfNodes;                                                                                     // Maximum number of leaves plus branches in this tree
+  final int  maximumNumberOfLevels;                                                                                     // Maximum number of levels in tree to prevent runaways while debugging
+  final int               nodeSize;                                                                                     // The size of each node in the tree: a node must be able to hold a branch or a leaf
+  final int       logTwoSizeOfNode;                                                                                     // Log two of the size of a node
+  final Memory.Ref   mainMemoryRef;                                                                                     // Memory used by tree leaves and branches
+  final Memory.Ref        refNodes;                                                                                     // The nodes associated with this tree
+  final Memory.Ref    refFreeChain;                                                                                     // The free chain for this tree
+  final Memory.Ref        refCount;                                                                                     // The number of keys in this tree
+  final Memory.Ref       refHeight;                                                                                     // The height of the tree
+  final Build                build;                                                                                     // Memory containing the tree base followed by the leaves and branches of the tree
+  final int    linesToPrintABranch = 4;                                                                                 // The number of lines required to print a branch
+  final Memory           mergePath;                                                                                     // Memory for the steps taken along the merge path - each integer corresponds to the location of a branch in the path from the root to the leaf that should contain the key
+  final String          memoryFile;                                                                                     // An optional file containing the contents of memory for this tree
   final static int freeChainOffset = 0, countOffset = 1, heightOffset = 2;                                              // Offset of control areas beyond the nodes comprising the tree
   final Build.AddressToArea addressToArea;                                                                              // Translate memory addresses into server memory areas
-  final Branch []        branches;                                                                                      // Branches
-  final Leaf   []          leaves;                                                                                      // Leaves
 
 //D1 Construction                                                                                                       // Construct and layout a tree
 
@@ -190,54 +188,6 @@ class Tree extends Program                                                      
 
     freeChain  = new BitSet(build.freeChain.memory(refFreeChain).parent(this));                                         // Memory for free chain
 
-    if (true)                                                                                                           // Describe each node as a leaf and a branch
-     {final Int node = new Int("area");
-      //new RemoteExecution(node.set(freeChainArea()),                                                                    // Free chain constants
-      //  computables(refFreeChain.offset, refFreeChain.offsetBits, freeChain.memoryCount.offset, freeChain.bitSizeInt))
-      //                                                                           {void body() {}};
-      //new RemoteExecution(node.set( countArea()), computables(refCount .offset)) {void body() {}};                      // Copy memory references to target servers if operating in client server mode. Otherwise "integer unset" errors occur because the corresponding variables on the remote server have not been set
-      //new RemoteExecution(node.set(heightArea()), computables(refHeight.offset)) {void body() {}};                      // Copy the following invariants to each server
-
-      branches = new Branch[numberOfNodes];                                                                             // Branches
-      leaves   = new Leaf  [numberOfNodes];                                                                             // Leaves
-
-      for(int i = 0; i < numberOfNodes; ++i)                                                                            // Initialize every server identically, even when this is overkill, to preserve the crucial invariant that the code layout must remain identical on the client and every server; optimizing individual servers could result in different code layouts, breaking this invariant.
-       {node.set(i);
-        final Leaf   l =   leaves[i] =   leaf(node, false);                                                             // Describe this node as a leaf
-        final Branch b = branches[i] = branch(node, false);                                                             // Describe this node as a branch
-
-        //new RemoteExecution(node, computables(b.at, l.at,
-        //b.refSlots.offset,                            b.refSlots.offsetBits,
-        //b.refData.offset,                             b.refData.offsetBits,
-        //b.refTop.offset,                              b.refTop.offsetBits,
-        //b.refLevel.offset,                            b.refLevel.offsetBits,
-        //b.slots.refSlotsToKeys.offset,                b.slots.refSlotsToKeys.offsetBits,
-        //b.slots.refKeysToSlots.offset,                b.slots.refKeysToSlots.offsetBits,
-        //b.slots.refUsedSlotsToKeys.offset,            b.slots.refUsedSlotsToKeys.offsetBits,
-        //b.slots.refUsedKeys.offset,                   b.slots.refUsedKeys.offsetBits,
-        //b.slots.refKeys.offset,                       b.slots.refKeys.offsetBits,
-        //b.slots.usedKeys.memoryRef.offset,            b.slots.usedKeys.memoryRef.offsetBits,
-        //b.slots.usedKeys.memoryCount.offset,          b.slots.usedKeys.memoryCount.offsetBits,
-        //b.slots.usedSlotsToKeys.memoryRef.offset,     b.slots.usedSlotsToKeys.memoryRef.offsetBits,
-        //b.slots.usedSlotsToKeys.memoryCount.offset,   b.slots.usedSlotsToKeys.memoryCount.offsetBits,
-        //
-        //l.refSlots.offset,                            l.refSlots.offsetBits,
-        //l.refData.offset,                             l.refData.offsetBits,
-        //l.slots.refSlotsToKeys.offset,                l.slots.refSlotsToKeys.offsetBits,
-        //l.slots.refKeysToSlots.offset,                l.slots.refKeysToSlots.offsetBits,
-        //l.slots.refUsedSlotsToKeys.offset,            l.slots.refUsedSlotsToKeys.offsetBits,
-        //l.slots.refUsedKeys.offset,                   l.slots.refUsedKeys.offsetBits,
-        //l.slots.refKeys.offset,                       l.slots.refKeys.offsetBits,
-        //l.slots.usedKeys.memoryRef.offset,            l.slots.usedKeys.memoryRef.offsetBits,
-        //l.slots.usedKeys.memoryCount.offset,          l.slots.usedKeys.memoryCount.offsetBits,
-        //l.slots.usedSlotsToKeys.memoryRef.offset,     l.slots.usedSlotsToKeys.memoryRef.offsetBits,
-        //l.slots.usedSlotsToKeys.memoryCount.offset,   l.slots.usedSlotsToKeys.memoryCount.offsetBits,
-        //Zero))
-        // {void body() {}
-        // };
-       }
-     }
-
     if (memoryFile == null)                                                                                             // Initialize the tree unless memory has been reloaded from a prior snap shot
      {new RemoteExecution(new Int(freeChainArea()), computables())
        {void body()
@@ -303,7 +253,7 @@ class Tree extends Program                                                      
 
   private void free (Locatable Free)                                                                                    // Free a leaf or a branch and invalidate its contents
    {final Int a = Free.getLocation();
-    new RemoteExecution(new Int(freeChainArea()), computables(a))
+    new RemoteExecution(new Int(freeChainArea()), computables(mainMemoryRef.base, a))
      {void body()
        {lockFreeChain();
         freeChain.set(a);
@@ -316,7 +266,7 @@ class Tree extends Program                                                      
    {lockFreeChain(); final Bit f = freeChain.getBit(Node).Flip(); unlockFreeChain(); return f;
    }
 
-  private Int nodeAddress  (Int Node)                                                                                   // Convert an index to a byte address of node in memory
+  private Int nodeAddress (Int Node)                                                                                    // Convert an index to a byte address of node in memory
    {if (immediate())
      {if (Node.gt(new Int(numberOfNodes)).b()) stop("Node too big:",                                     Node);         // Check in range
       lockFreeChain();
@@ -593,7 +543,7 @@ class Tree extends Program                                                      
 
     class Put
      {Put(int Area, Int Index, String Title)
-       {new RemoteExecution(new Int(Area), computables(FileNo, mainMemoryRef.base))
+       {new RemoteExecution(new Int(Area), computables(FileNo, Index, mainMemoryRef.base))
          {void body()
            {new I()
              {void a()
@@ -653,7 +603,6 @@ class Tree extends Program                                                      
            };
          }
        };
-
       new Put( countArea(), refCount .getCurrentStart(), "count");
       new Put(heightArea(), refHeight.getCurrentStart(), "height");
      }
@@ -844,7 +793,7 @@ class Tree extends Program                                                      
              {leaf.set(p);                                                                                              // Show the key and matching leaf, free the read lock after the key and data have been read from the leaf
              }
             void Else()                                                                                                 // On a branch
-             {final Branch.StepDown d = branch(p).new StepDown(key, true);                                              // Step down details
+             {final Branch.StepDown d = branch(p).new StepDown(key);                                                    // Step down details
               freeLock(p);
               p.set(d.node);                                                                                            // Step down to next level
               Continue.set();                                                                                           // Continue search
@@ -882,27 +831,26 @@ class Tree extends Program                                                      
 
     new For(mnl())                                                                                                      // Step down from branch to branch
      {void body(Int Index, Bit Continue)
-       {new RemoteExecution(new Int(p), computables(p, Key))
-         {void body()
-           {new If (checkTypeLocal(p, BranchOrLeaf.branch))                                                             // On a branch
+       {new If (checkType(p, BranchOrLeaf.branch))                                                             // On a branch
+         {void Then()
+           {final Branch b = branch(p);                                                                    // Current branch
+            final Branch.StepDown d = b.new StepDown(Key);                                                            // Step down on key
+            new If (d.eqKey)                                                                                        // Found the matching key
              {void Then()
-               {final Branch          b = branch(p);                                                                    // Current branch
-                final Branch.StepDown d = b.new StepDown(Key, true);                                                    // Step down on key
-                new If (d.eqKey)                                                                                        // Found the matching key
-                 {void Then()
-                   {final MaximumKey  m = new MaximumKey(d.node, false);                                                // Maximum key in sub tree becomes the new key for this slot
-
-                    new If (m.maxKey)                                                                                   // Maximum was found
+               {final MaximumKey  m = new MaximumKey(d.node, false);                                                // Maximum key in sub tree becomes the new key for this slot
+                new RemoteExecution(new Int(b.mainMemoryRef.base), computables(m.maxKey.i(), d.slot))
+                 {void body()
+                   {new If (m.maxKey)                                                                                   // Maximum was found
                      {void Then() {b.setSlotAndKey(d.slot.i(),           b.keyIndex(d.slot.i()), m.maxKey.i());}        // Replace the existing key with the maximum of its sub tree in order to maintain the variant that the branch key is equal to the largest key in its sub tree
                       void Else() {new If (d.slot) {void Then() {b.deleteSlotAndKey(d.slot.i());}};}                    // There is no maximum key in the sub tree so the tree must be empty so we can delete it
                      };
-                   };
-                  void Else() {getLock(d.node); freeLock(p); p.set(d.node); Continue.set();}                            // Step down to the next branch
+                   }
                  };
                }
-              void Else() {freeLock(p);}                                                                                // Stepped down to a leaf so release the read lock on the parent branch because a branch containing the key was not found
+              void Else() {getLock(d.node); freeLock(p); p.set(d.node); Continue.set();}                            // Step down to the next branch
              };
            }
+          void Else() {freeLock(p);}                                                                                // Stepped down to a leaf so release the read lock on the parent branch because a branch containing the key was not found
          };
        }
      };
@@ -973,7 +921,7 @@ class Tree extends Program                                                      
               leaf.set(p);                                                                                              // End the path on a leaf
              }
             void Else()                                                                                                 // On a branch
-             {final Branch.StepDown d = branch(p).new StepDown(key, true);                                              // Step down
+             {final Branch.StepDown d = branch(p).new StepDown(key);                                                    // Step down
               new If (d.eqKey) {void Then() {eqKey.set();}};                                                            // Stepped through a key equal to the search key
               putPath(step, p);                                                                                         // Record index of node along path
               step.inc();                                                                                               // Next step along the path
@@ -1032,7 +980,7 @@ class Tree extends Program                                                      
            {void body(Int Index)
              {final Branch r = branch(getPath(Index.Dec()));                                                            // Parent branch whose child should be split
               final Branch c = branch(getPath(Index)      );                                                            // Child branch that should be split
-              final Branch.StepDown d = r.new StepDown(key, true);                                                      // Step down
+              final Branch.StepDown d = r.new StepDown(key);                                                            // Step down
               final Branch l = branch();                                                                                // Create a new branch to split into
               final Int   sk = c.splitLeft(l);                                                                          // Splitting key
 
@@ -1091,7 +1039,7 @@ class Tree extends Program                                                      
        {void body(Int Index, Bit Continue)
          {final Int             i = step.Sub(Index).add(start).dec();                                                   // Index of parent branch that contains the split siblings
           final Branch          p = branch(getPath(i));                                                                 // Parent branch containing split children
-          final Branch.StepDown d = p.new StepDown(key, true);                                                          // Locate key slot
+          final Branch.StepDown d = p.new StepDown(key);                                                                // Locate key slot
           new ForCount(new Int(4))                                                                                      // Try each merge possibility in turn
            {void body(Int Index)
              {new If (Index.eq(0)) {void Then() {mergeLeftLeft(  p, d.slot, m);}};
@@ -1264,7 +1212,7 @@ class Tree extends Program                                                      
     final Leaf   l = leaf();                                                                                            // New leaf
     final Int   sk = r.splitLeft(l);                                                                                    // Split the full leaf into the new leaf
 
-    final Branch.StepDown d = P.new StepDown(Key, true);                                                                // Step down from parent of last full branch in path
+    final Branch.StepDown d = P.new StepDown(Key);                                                                      // Step down from parent of last full branch in path
 
     final Bint s = new Bint();                                                                                          // Record the slot through which we are stepping from the parent of the last full branch in the path
     new If (d.slot) {void Then() {s.copy(d.slot);}};                                                                    // If the leaf was reached by stepping through top then insert the new left leaf high
@@ -1435,7 +1383,7 @@ class Tree extends Program                                                      
   private void mergeLeft (Branch Parent, Bint Pos, Merge Merge)                                                         // Merge into the specified sibling, referenced as a slot, from its left hand sibling and remove the left hand sibling if this is possible. The specified position is the slot number of the key relative to which to merge. If the specified position is invalid top is assumed.  Ensure that both nodes in the merge are locked
    {subStart("Tree.mergeLeft");
 
-    new RemoteExecution(Parent.at, computables(), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
+    new RemoteExecution(Parent.at, computables(Pos, Parent.mainMemoryRef.base), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
      {void body()
        {final Bint   L = new Bint();                                                                                    // Left child slot
         Merge.clear();
@@ -1467,7 +1415,7 @@ class Tree extends Program                                                      
   private void mergeLeftLeft (Branch Parent, Bint Pos, Merge Merge)                                                     // Merge into the left hand sibling of the specified sibling from the left hand sibling of the left hand sibling of the specified sibling if this is possible. The specified position is the slot number of the key relative to which to merge. If the specified position is invalid top is assumed.  Ensure that both nodes in the merge are locked
    {subStart("mergeLeftLeft");
 
-    new RemoteExecution(Parent.at, computables(Pos), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
+    new RemoteExecution(Parent.at, computables(Pos, Parent.mainMemoryRef.base), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
      {void body()
        {final Bint R = new Bint();                                                                                      // Right child of merge
         Merge.clear();
@@ -1499,7 +1447,7 @@ class Tree extends Program                                                      
 
   private void mergeRight (Branch Parent, Bint Pos, Merge Merge)                                                        // Merge the specified sibling into its right hand sibling if this is possible. The specified position is the slot number of the key relative to which to merge. Ensure that both nodes in the merge are locked
    {subStart("Tree.mergeRight");
-    new RemoteExecution(Parent.at, computables(), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
+    new RemoteExecution(Parent.at, computables(Pos, Parent.mainMemoryRef.base), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
      {void body()
        {final Bint   L = Pos;
         Merge.clear();
@@ -1525,7 +1473,7 @@ class Tree extends Program                                                      
 
   private void mergeRightRight (Branch Parent, Bint Pos, Merge Merge)                                                   // Merge the right hand sibling of the specified sibling with the right hand sibling of the right hand sibling if this is possible. The specified position is the slot number of the key relative to which to merge. Ensure that both nodes in the merge are locked
    {subStart("Tree.mergeRightRight");
-    new RemoteExecution(Parent.at, computables(), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
+    new RemoteExecution(Parent.at, computables(Pos, Parent.mainMemoryRef.base), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
      {void body()
        {final Bint L = new Bint();                                                                                      // Left child of merge
         Merge.clear();
@@ -3340,7 +3288,7 @@ Leaf   at:  12 size:   2, count:   2
 
   static void test_csDelete()
    {sayCurrentTestName();
-    final int    N = 5;
+    final int    N = 8;
     final String F = "/tmp/memory/test_csDelete_local_" +N+"_";
     final String f = "/tmp/memory/test_csDelete_remote_"+N+"_";
 
@@ -3354,7 +3302,7 @@ Leaf   at:  12 size:   2, count:   2
            };
 
           find(new Int(0)).valid().ok(false);                                                                           // Save trees
-          dumpMainMemory(F, Zero);
+          dumpMainMemory(F, new Int("FileNo").set(0));
           new ForCount(One, new Int(N+1))
            {void body(Int Index)
              {delete(Index).i().ok(Index.Mul(11));
@@ -3363,22 +3311,23 @@ Leaf   at:  12 size:   2, count:   2
            };
          }
        };
+     }
 
-      new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(!true).immediate(true).memoryFile(F+0))
+    if (!onServer())                                                                                                      // Otherwise it will be printed on every server as well
+     {new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(!true).immediate(true).memoryFile(F+0))
        {protected void treeCode()
-         {say("RRRR", printTree(), remoteExecutionMode(),  remoteExecutionArea());
+         {say("PPPP", printTree(), remoteExecutionMode(),  remoteExecutionArea());
          }
        };
      }
 
+
     final Tree T = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(F+0))
      {protected void treeCode()
-       {new I() {void a() {say("AAAA1111");} boolean trace() {return false;}};
-        dumpMainMemory(f, Zero);
-        new ForCount(One, new Int(N+1))
+       {dumpMainMemory(f, new Int("FileNo").set(0));
+        new ForCount(One, new Int("FileNo").set(N+1))
          {void body(Int Index)
-           {new I() {void a() {say("AAAA2222", Index);} boolean trace() {return false;}};
-            final Bint d = delete(new Int(Index));
+           {final Bint d = delete(Index);
             d.i().ok(Index.Mul(11));
 
             dumpMainMemory(f, Index);
@@ -3421,9 +3370,8 @@ Leaf   at:  12 size:   2, count:   2
 
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
-    //test_csDelete();
     //test_csFind();
-    test_tree();
+    test_csDelete();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
