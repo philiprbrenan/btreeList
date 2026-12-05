@@ -1658,7 +1658,7 @@ public class Test                                                               
     return ""+s;
    }
 
-  static boolean onServer() {return mainArguments != null && mainArg("server=") != null;}                                      // On server
+  static boolean onServer() {return mainArguments != null && mainArg("server=") != null;}                               // On server
 
 //D1 Tests                                                                                                              // Tests
 
