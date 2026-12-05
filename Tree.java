@@ -831,13 +831,13 @@ class Tree extends Program                                                      
 
     new For(mnl())                                                                                                      // Step down from branch to branch
      {void body(Int Index, Bit Continue)
-       {new If (checkType(p, BranchOrLeaf.branch))                                                             // On a branch
+       {new If (checkType(p, BranchOrLeaf.branch))                                                                      // On a branch
          {void Then()
-           {final Branch b = branch(p);                                                                    // Current branch
-            final Branch.StepDown d = b.new StepDown(Key);                                                            // Step down on key
-            new If (d.eqKey)                                                                                        // Found the matching key
+           {final Branch b = branch(p);                                                                                 // Current branch
+            final Branch.StepDown d = b.new StepDown(Key);                                                              // Step down on key
+            new If (d.eqKey)                                                                                            // Found the matching key
              {void Then()
-               {final MaximumKey  m = new MaximumKey(d.node, false);                                                // Maximum key in sub tree becomes the new key for this slot
+               {final MaximumKey  m = new MaximumKey(d.node, false);                                                    // Maximum key in sub tree becomes the new key for this slot
                 new RemoteExecution(new Int(b.mainMemoryRef.base), computables(m.maxKey.i(), d.slot))
                  {void body()
                    {new If (m.maxKey)                                                                                   // Maximum was found
@@ -847,10 +847,10 @@ class Tree extends Program                                                      
                    }
                  };
                }
-              void Else() {getLock(d.node); freeLock(p); p.set(d.node); Continue.set();}                            // Step down to the next branch
+              void Else() {getLock(d.node); freeLock(p); p.set(d.node); Continue.set();}                                // Step down to the next branch
              };
            }
-          void Else() {freeLock(p);}                                                                                // Stepped down to a leaf so release the read lock on the parent branch because a branch containing the key was not found
+          void Else() {freeLock(p);}                                                                                    // Stepped down to a leaf so release the read lock on the parent branch because a branch containing the key was not found
          };
        }
      };
@@ -3313,7 +3313,7 @@ Leaf   at:  12 size:   2, count:   2
        };
      }
 
-    if (!onServer())                                                                                                      // Otherwise it will be printed on every server as well
+    if (!onServer())                                                                                                    // Otherwise it will be printed on every server as well
      {new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(!true).immediate(true).memoryFile(F+0))
        {protected void treeCode()
          {say("PPPP", printTree(), remoteExecutionMode(),  remoteExecutionArea());
