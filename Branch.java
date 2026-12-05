@@ -196,22 +196,9 @@ class Branch extends Program implements Program.Locatable                       
       return ""+s;
      }
 
-    StepDown (Int Key, boolean Remote)                                                                                  // Return a reference to the next branch down whose sub tree might contain the specified key
+    StepDown (Int Key)                                                                                                  // Return a reference to the next branch down whose sub tree might contain the specified key
      {key.set(Key);                                                                                                     // Record the search key
-      new RemoteExecution(at, computables(Key, at
-        //refSlots.offset,                   refSlots.offsetBits,
-        //refData.offset,                    refData.offsetBits,
-        //refTop.offset,                     refTop.offsetBits,
-        //refLevel.offset,                   refLevel.offsetBits,
-        //slots.refSlotsToKeys.offset,       slots.refSlotsToKeys.offsetBits,
-        //slots.refKeysToSlots.offset,       slots.refKeysToSlots.offsetBits,
-        //slots.refUsedSlotsToKeys.offset,   slots.refUsedSlotsToKeys.offsetBits,
-        //slots.refUsedKeys.offset,          slots.refUsedKeys.offsetBits,
-        //slots.refKeys.offset,              slots.refKeys.offsetBits,
-        //slots.usedKeys.memoryRef.offset,   slots.usedKeys.memoryRef.offsetBits,
-        //slots.usedKeys.memoryCount.offset, slots.usedKeys.memoryCount.offsetBits,
-        //Zero
-        ), node, slot, eqKey)
+      new RemoteExecution(at, computables(Key, mainMemoryRef.base), node, slot, eqKey)
        {void body() {stepDown(Key);}                                                                                    // Lock the branch
        };
      }
@@ -248,8 +235,8 @@ class Branch extends Program implements Program.Locatable                       
    } // StepDown
 
   void stepDownAndDeleteRemote(Int Key)                                                                                 // Delete the slot containing the specified key assuming it is present
-   {final StepDown d = new StepDown(Key, true);
-    new RemoteExecution(at, computables(Key, d.slot, at, refSlots.base))
+   {final StepDown d = new StepDown(Key);
+    new RemoteExecution(at, computables(Key, d.slot, mainMemoryRef.base))
      {void body()
        {d.delete();
        }
@@ -982,10 +969,10 @@ Branch         size:   7, count:   7, top:  88, level:   0
         insert(new Int(20), new Int(2));
         insert(new Int(30), new Int(3));
         top   (             new Int(4));
-        final Branch.StepDown s1 = new StepDown(new Int(02), true); s1.node.ok(1); s1.slot.ok(1);
-        final Branch.StepDown s2 = new StepDown(new Int(12), true); s2.node.ok(2); s2.slot.ok(4);
-        final Branch.StepDown s3 = new StepDown(new Int(22), true); s3.node.ok(3); s3.slot.ok(5);
-        final Branch.StepDown s4 = new StepDown(new Int(32), true); s4.node.ok(4); s4.slot.notValid().ok(true);
+        final Branch.StepDown s1 = new StepDown(new Int(02)); s1.node.ok(1); s1.slot.ok(1);
+        final Branch.StepDown s2 = new StepDown(new Int(12)); s2.node.ok(2); s2.slot.ok(4);
+        final Branch.StepDown s3 = new StepDown(new Int(22)); s3.node.ok(3); s3.slot.ok(5);
+        final Branch.StepDown s4 = new StepDown(new Int(32)); s4.node.ok(4); s4.slot.notValid().ok(true);
         maxSteps(999_999);
         execute();
        }
