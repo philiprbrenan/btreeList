@@ -3288,7 +3288,7 @@ Leaf   at:  12 size:   2, count:   2
 
   static void test_csDelete()
    {sayCurrentTestName();
-    final int    N = 8;
+    final int    N = 16;
     final String F = "/tmp/memory/test_csDelete_local_" +N+"_";
     final String f = "/tmp/memory/test_csDelete_remote_"+N+"_";
 
