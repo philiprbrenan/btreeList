@@ -10,7 +10,7 @@ import java.util.*;
 class Branch extends Program implements Program.Locatable                                                               // A branch in a btree that translates keys into values to be implemented as an application specific integrated circuit
  {final int         maxSize;                                                                                            // The maximum number of entries in a branch of the tree
   final Slots         slots;                                                                                            // Slots used to order keys in branch
-  final Int              at = new Int();                                                                               // A representation of the location of the branch sufficient to be able to free it
+  final Int              at = new Int();                                                                                // A representation of the location of the branch sufficient to be able to free it
   Memory.Ref  mainMemoryRef = null;                                                                                     // Byte memory reference containing the tree
   final Memory.Ref refSlots;                                                                                            // The slot associated with each key being used
   final Memory.Ref  refData;                                                                                            // Bitset showing which slots are being mapped to keys
@@ -449,7 +449,7 @@ class Branch extends Program implements Program.Locatable                       
     final StringBuilder s = new StringBuilder();
     new I() {void a() {s.setLength(0); s.append(f("Branch")); } boolean trace() {return false;}};
 
-    final Int i = getLocation();                                                                                       // Index in memory if present
+    final Int i = getLocation();                                                                                        // Index in memory if present
     new If (i.gt(0))
      {void Then() {new I() {void a() {s.append(f(" at: %3d", i.i()));} boolean trace() {return false;}};}
       void Else() {new I() {void a() {s.append(" ".repeat(8));       } boolean trace() {return false;}};}
