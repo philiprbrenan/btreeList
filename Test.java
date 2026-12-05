@@ -1513,7 +1513,7 @@ public class Test                                                               
 
     UnixDomainServer (int Area)                                                                                         // Run a unix domain server that accepts integer messages from a single client, processes them and return the results to the client.  Messages are encoded as an integer giving the total message length followed by the bytes of the message. The area parameter supplies  a unique number to each server started
      {final String server = mainArg(serverKeyWord);                                                                     // Server socket file name
-      area = Area; onServer   = server != null; onClient = !onServer;                                                   // Whether we are on the server or the client
+      area = Area; onServer = server != null; onClient = !onServer;                                                     // Whether we are on the server or the client
       socketPath = onServer ? server : fe(socketDir, ""+UUID.randomUUID(), "sock");                                     // Choose a socket name or use the one supplied
 
       if (onServer)                                                                                                     // Run server
@@ -1657,6 +1657,8 @@ public class Test                                                               
     for (int i = 0; i < N; i++) s.append(f("%4d: %3d%n", i, B.get(i) & 0xFF));
     return ""+s;
    }
+
+  static boolean onServer() {return mainArguments != null && mainArg("server=") != null;}                                      // On server
 
 //D1 Tests                                                                                                              // Tests
 
