@@ -174,7 +174,7 @@ class Slots extends Program                                                     
      {void Then()
        {final Bint p = usedSlotsToKeys.prevZero(Position);                                                              // Prev free slot
         final Bint n = usedSlotsToKeys.nextZero(Position);                                                              // Next free slot
-        final Bit  d = new Bit().clear();                                                                                  // Done when set
+        final Bit  d = new Bit().clear();                                                                               // Done when set
 
         new If (p.valid())                                                                                              // Previous is valid
          {void Then()
@@ -217,7 +217,7 @@ class Slots extends Program                                                     
     return new Int(new Int.Constant(), "radius", r);
    }
 
-  Int locateNearestFreeSlotToKey (Int Position) {return locateNearestFreeSlotToKey(Position, new Bit().clear());}          // Locate the nearest free slot favoring a higher slot over a lower one if they are both the same  distance away
+  Int locateNearestFreeSlotToKey (Int Position) {return locateNearestFreeSlotToKey(Position, new Bit().clear());}       // Locate the nearest free slot favoring a higher slot over a lower one if they are both the same  distance away
 
   Int allocKey ()                                                                                                       // Allocate a key
    {subStart("Slots.allocKey");
@@ -501,7 +501,7 @@ class Slots extends Program                                                     
     final Int      N = NumberOfSlotsToKeys;                                                                             // Number of slots to keys as a constant
     final Int     lc = left .count();                                                                                   // Count on left
     final Int     rc = Right.count();                                                                                   // Count on right
-    final Bit      r = new Bit().clear();                                                                                  // Assume a merge is not possible
+    final Bit      r = new Bit().clear();                                                                               // Assume a merge is not possible
 
     new If (lc.Add(rc).le(numberOfKeys()))                                                                              // Can only merge if the result can fit in one set of slots
      {void Then()
@@ -569,7 +569,7 @@ class Slots extends Program                                                     
     final Int      N = NumberOfSlotsToKeys;                                                                             // Number of slots to keys as a constant
     final Int     lc = left .count();                                                                                   // Count on left
     final Int     rc = Right.count();                                                                                   // Count on right
-    final Bit      r = new Bit().clear();                                                                                  // Assume a merge is not possible
+    final Bit      r = new Bit().clear();                                                                               // Assume a merge is not possible
 
     new If (lc.Add(rc).le(numberOfKeys()))                                                                              // Can only merge if the result can fit in one set of slots
      {void Then()
@@ -843,7 +843,7 @@ class Slots extends Program                                                     
 
       new If (empty())                                                                                                  // Nothing to find if all the slots are empty
        {void Then()
-         {set(Zero, new Bit().clear(), new Bit().clear());                                                                    // Empty
+         {set(Zero, new Bit().clear(), new Bit().clear());                                                              // Empty
          }
         void Else()                                                                                                     // Not empty
          {final Int p = u.topOne().dup();                                                                               // Position in ones tree - start at the top
@@ -866,12 +866,12 @@ class Slots extends Program                                                     
                    {void body(Int Index, Bit Continue)
                      {new If (Key.lt(L))                                                                                // Search key is less than the lower bound
                        {void Then()
-                         {set(l, new Bit().set(), new Bit().clear());                                                        // Lower than the lower bound
+                         {set(l, new Bit().set(), new Bit().clear());                                                   // Lower than the lower bound
                          }
                         void Else()                                                                                     // Search key is equal to or greater than the lower bound
                          {new If (Key.gt(R))                                                                            // Search key is greater then the upper bound
                            {void Then()
-                             {set(r, new Bit().clear(), new Bit().set());                                                    // Higher than the upper bound
+                             {set(r, new Bit().clear(), new Bit().set());                                               // Higher than the upper bound
                              }
                             void Else()                                                                                 // Search range
                              {new If (u.canGoLeftToOne(p))                                                              // Go left if possible to search first part of range if it exists
@@ -882,7 +882,7 @@ class Slots extends Program                                                     
 
                                   new If (Key.eq(lR))                                                                   // Found at upper end of range
                                    {void Then()
-                                     {set(lr, new Bit().set(), new Bit().set());                                            // Equals current upper end of range
+                                     {set(lr, new Bit().set(), new Bit().set());                                        // Equals current upper end of range
                                      }
                                     void Else()                                                                         // Search new sub range
                                      {new If (Key.lt(lR))                                                               // Lower than upper bound
@@ -898,12 +898,12 @@ class Slots extends Program                                                     
                                               final Int rL = getSlotToKeyValue(rl);                                     // Key at lower end of search range
                                               new If (Key.eq(rL))                                                       // Equal to lower bound on right
                                                {void Then()
-                                                 {set(rl, new Bit().set(), new Bit().set());                                // Found equal to lower end of right sub range
+                                                 {set(rl, new Bit().set(), new Bit().set());                            // Found equal to lower end of right sub range
                                                  }
                                                 void Else()                                                             // Continue search
                                                  {new If (Key.lt(rL))                                                   // Less than the lower bound of right sub range
                                                    {void Then()
-                                                     {set(rl, new Bit().set(), new Bit().clear());                           // Not found and less than low end of right
+                                                     {set(rl, new Bit().set(), new Bit().clear());                      // Not found and less than low end of right
                                                      }
                                                     void Else()                                                         // Search new range
                                                      {p.set(rp); l.set(rl); L.set(rL);                                  // Somewhere in the right hand range of which we already know the upper limits
