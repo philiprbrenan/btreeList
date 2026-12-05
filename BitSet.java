@@ -431,7 +431,7 @@ public class BitSet extends Program                                             
    {subStart("Bitset.highOne");
     checkInActualOrOnes(Pos);
     if (immediate() && getBitNC(Pos).flip().b()) stop("Cannot go high from Pos:",   Pos, this);                         // We can only step down from a one in the ones tree
-    final Int p = new Int("p", Pos);                                                                                         // Position in ones tree
+    final Int p = new Int("p", Pos);                                                                                    // Position in ones tree
     new ForCount(heightOne(Pos))                                                                                        // Step down through the ones tree to reach the actual bits
      {void body(Int Index)
        {p.set(childHighOne(p));                                                                                         // Lower level bit
@@ -662,7 +662,7 @@ public class BitSet extends Program                                             
            {p.set(parentZero(p));                                                                                       // Move in the zeros tree
             new For(logBitSize())                                                                                       // Traverse down through the tree to the root
              {void body(Int I, Bit C)
-               {final Int q = new Int(new Int.Constant(), "q", p.Inc());                                                                       // Next bit over
+               {final Int q = new Int(new Int.Constant(), "q", p.Inc());                                                // Next bit over
 
                 new If (q.le(limitUpperZero(p)))                                                                        // Found adjacent bit set to one to the right of the path up from the start bit
                  {void Then()                                                                                           // Found the adjacent bit to the right
@@ -724,7 +724,7 @@ public class BitSet extends Program                                             
                {p.set(parentZero(p));                                                                                   // Every bit has a parent except the topmost bit in the tree but the loop will be terminated by the count field before the parent of the topmost bit is reached
                 new If (pos_zero(p).gt(0))                                                                              // At start of row
                  {void Then()                                                                                           // At start of row - not found
-                   {final Int Q = new Int(new Int.Constant(), "Q", p.Dec());                                  // Position to left
+                   {final Int Q = new Int(new Int.Constant(), "Q", p.Dec());                                            // Position to left
                     new If (getBitNC(Q).flip())                                                                         // Found a one
                      {void Then() {Prev.set(highZero(Q));}                                                              // Reached a one so we turn over and head back up the tree going as high as possible
                       void Else() {ContinueUp.set();}                                                                   // Continue the search for a one
@@ -751,7 +751,7 @@ public class BitSet extends Program                                             
 
   public Bit twoOrMoreOnes ()                                                                                           //N Whether there two or more ones in the bitset
    {subStart("Bitset.twoOrMoreOnes");
-    final Bit r = new Bit().clear();                                                                                       // Assume contrary
+    final Bit r = new Bit().clear();                                                                                    // Assume contrary
     final Int p = new Int(topOne());                                                                                    // Start at top of ones tree
 
     new If (getBitNC(p))                                                                                                // The root has a one so the bit set is not empty
@@ -806,7 +806,7 @@ public class BitSet extends Program                                             
       // boolean fast () {return true;}
      };
     subFinish();
-    return new Int(new Int.Constant(), "c", c);                                                                                                // Return count
+    return new Int(new Int.Constant(), "c", c);                                                                         // Return count
    };
 
   public Int countAllZeros ()                                                                                           // Count zeros in bitset
@@ -831,7 +831,7 @@ public class BitSet extends Program                                             
       // boolean fast () {return true;}
      };
     subFinish();
-    return new Int(new Int.Constant(), "c", c);                                                                                                // Return count
+    return new Int(new Int.Constant(), "c", c);                                                                         // Return count
    };
 
 //D1 Print                                                                                                              // Print the bit set
