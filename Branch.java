@@ -10,7 +10,7 @@ import java.util.*;
 class Branch extends Program implements Program.Locatable                                                               // A branch in a btree that translates keys into values to be implemented as an application specific integrated circuit
  {final int         maxSize;                                                                                            // The maximum number of entries in a branch of the tree
   final Slots         slots;                                                                                            // Slots used to order keys in branch
-  final Int              at = new Int();                                                                                // A representation of the location of the branch sufficient to be able to free it
+  final Int              at = new Int("Branch at");                                                                     // Node containing leaf in memory
   Memory.Ref  mainMemoryRef = null;                                                                                     // Byte memory reference containing the tree
   final Memory.Ref refSlots;                                                                                            // The slot associated with each key being used
   final Memory.Ref  refData;                                                                                            // Bitset showing which slots are being mapped to keys
@@ -72,7 +72,7 @@ class Branch extends Program implements Program.Locatable                       
     refLevel      = mainMemoryRef.step(m.posLevel);                                                                     // Level of this branch in the tree.  The first layer of branches above the leaves has level one, the next layer level two and so on, all the way up to the root
     refData       = mainMemoryRef.step(m.posData);                                                                      // Slots in use
     if (build.at != null) at.set(build.at);                                                                             // The location of the branch if supplied
-    slots         = new Slots(new Slots.Build().numberOfKeys(maxSize).memory(refSlots).parent(program()));              // Slots for branch
+    slots         = new Slots(new Slots.Build().numberOfKeys(maxSize).memory(refSlots).parent(program()).at(at));       // Slots for branch
     branchCode();                                                                                                       // Generate machine code if any assembler code has been supplied
    }
 
@@ -139,14 +139,18 @@ class Branch extends Program implements Program.Locatable                       
    }
 
   void moveLastChildInBodyOfParentToTop()                                                                               // Move last child in body of parent to top
-   {final Bint s = lastSlot();                                                                                          // Last slot in body of parent
-    new If (s)
-     {void Then()
-       {final Int d = data(keyIndex(s.i()));                                                                            // Uppermost child in body of parent
-        top(d);                                                                                                         // Make upper most child top
-        deleteSlotAndKey(s.i());                                                                                        // Remove uppermost child in body of parent now it has  been made top
-       }
-     };
+   {new RemoteExecution(new Int(at), computables(mainMemoryRef.base))
+    {void body()
+      {final Bint s = lastSlot();                                                                                          // Last slot in body of parent
+        new If (s)
+         {void Then()
+           {final Int d = data(keyIndex(s.i()));                                                                            // Uppermost child in body of parent
+            top(d);                                                                                                         // Make upper most child top
+            deleteSlotAndKey(s.i());                                                                                        // Remove uppermost child in body of parent now it has  been made top
+           }
+         };
+      }
+    };
    }
 
 //D1 Delete, find, insert                                                                                               // Delete, find, insert keys and data in a branch
@@ -373,7 +377,7 @@ class Branch extends Program implements Program.Locatable                       
         final Slots ls = left .slots;
         final Slots Rs = Right.slots;
         left .compactLeft();    Right.compactRight();                                                                   // Compact so both the slots and keys are in opposing extremal positions to avoid collisions when we merge
-        ls.compactKeysLeft ((t, s)->{left .data(t, left .data(s));});
+        ls.compactKeysLeft( (t, s)->{left .data(t, left .data(s));});
         Rs.compactKeysRight((t, s)->{Right.data(t, Right.data(s));});
 
         final Int lt = left .top();                                                                                     // Left top
@@ -391,8 +395,8 @@ class Branch extends Program implements Program.Locatable                       
   Bit mergeLeft (Branch Left, Int Sk)                                                                                   // Merge the specified branch into the left of this branch separating the two by the specified splitting key
    {subStart("Branch.mergeLeft");
     final Branch right = this;
-    final Int       lc = new Int(new Int.Constant(), "left count",  Left .count());
-    final Int       rc = new Int(new Int.Constant(), "right count", right.count());
+    final Int       lc = new Int(new Int.Constant(), "left count",  Left .countRemote());
+    final Int       rc = new Int(new Int.Constant(), "right count", right.countRemote());
     final Bit        r = new Bit().clear();
 
     new If (lc.Add(rc).lt(mergeLimit()))
@@ -401,7 +405,7 @@ class Branch extends Program implements Program.Locatable                       
         final Slots Ls = Left .slots;
         final Slots rs = right.slots;
         Left .compactLeft();    right.compactRight();                                                                   // Compact so both the slots and keys are in opposing extremal positions to avoid collisions when we merge
-        Ls.compactKeysLeft ((t, s)->{Left .data(t, Left .data(s));});
+        Ls.compactKeysLeft( (t, s)->{Left .data(t, Left .data(s));});
         rs.compactKeysRight((t, s)->{right.data(t, right.data(s));});
 
         final Int lt = Left .top();                                                                                     // Left top
