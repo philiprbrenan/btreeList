@@ -13,7 +13,7 @@ class Leaf extends Program implements Program.Locatable                         
  {final int         maxSize;                                                                                            // The maximum number of entries in a leaf of the tree
   final Slots         slots;                                                                                            // Slots used to order keys in leaf
   Memory.Ref  mainMemoryRef = null;                                                                                     // Byte memory reference containing the tree
-  final Int              at = new Int();                                                                                // An optional representation of the location of the leaf sufficient to be able to free it
+  final Int              at = new Int("Leaf at");                                                                       // Node containing leaf in memory
   final Memory.Ref refSlots;                                                                                            // The slot associated with each key being used
   final Memory.Ref refData;                                                                                             // Bitset showing which slots are being mapped to keys
   final Build        build;                                                                                             // Build used to construct this leaf
@@ -68,7 +68,7 @@ class Leaf extends Program implements Program.Locatable                         
     refSlots      = mainMemoryRef.step(m.posSlots);                                                                     // Slots provide an order to order the keys which are stored unordered.  Using one level of indirection to the keys speeds up insertions by allowing the narrower slot references to be moved rather than the wider keys
     refData       = mainMemoryRef.step(m.posData);                                                                      // Slots in use
     if (build.at != null) at.set(build.at);                                                                             // The location of the leaf, if supplied
-    slots         = new Slots(new Slots.Build().numberOfKeys(maxSize).memory(refSlots).parent(program()));              // Slots for leaf
+    slots         = new Slots(new Slots.Build().numberOfKeys(maxSize).memory(refSlots).parent(program()).at(at));       // Slots for leaf
     leafCode();                                                                                                         // Generate machine code if any assembler code has been supplied
    }
 
@@ -335,9 +335,7 @@ class Leaf extends Program implements Program.Locatable                         
 
 //D1 Iterate                                                                                                            // Iterate over a leaf
 
-  interface Iterator                                                                                                    // Process a key,data pair when iterating over the leaf
-   {void process(Int Key, Int Data);
-   }
+  interface Iterator {void process(Int Key, Int Data);}                                                                 // Process a key,data pair when iterating over the leaf
 
   void iterate (Iterator Iterator)                                                                                      // Iterate over a leaf
    {final Bint f = slots.firstSlot().dup();
