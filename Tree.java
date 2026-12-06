@@ -1015,7 +1015,7 @@ class Tree extends Program                                                      
               final Int    t = b.topRemote();                                                                           // Top of remote branch
               new If (t.eq(q))                                                                                          // Child is the top of its parent
                {void Then()
-                 {new If (b.empty())                                                                                    // Parent is now empty and so can also be removed
+                 {new If (b.emptyRemote())                                                                              // Parent is now empty and so can also be removed
                    {void Then()
                      {q.set(B);                                                                                         // Child is branch made empty by removal of top child
                       Continue.set();                                                                                   // Continue up until we get to the top or find a parent with an upper moist child in its body
@@ -1342,7 +1342,14 @@ class Tree extends Program                                                      
 
   private void mergeLeftBranchIntoRightSibling (Branch Parent, Int LeftSlot, Branch Left, Branch Right, Bit Unlock)     // Merge the specified left branch sibling into its right sibling if possible separating them with the specified splitting key.  The left sibling is specified by the index of its slot in the specified parent, the right by a leaf description
    {subStart("Tree.mergeLeftBranchIntoRightSibling");
-    final Int    k = Parent.keyValue(LeftSlot);                                                                         // The parent key for the left sibling
+
+    final Int k = new Int("k");                                                                                         // The parent key for the left sibling
+    new RemoteExecution(new Int(Parent.at), computables(LeftSlot, Parent.mainMemoryRef.base), k)
+     {void body()
+       {k.set(Parent.keyValue(LeftSlot));
+       }
+     };
+
     new If (Right.mergeLeft(Left, k))                                                                                   // Successfully merged
      {void Then()                                                                                                       // The left sibling can now be freed
        {Parent.deleteSlot(LeftSlot);                                                                                    // Remove from parent
@@ -3286,11 +3293,11 @@ Leaf   at:  12 size:   2, count:   2
      };
    }
 
-  static void test_csDelete()
+  static void test_csDeleteAscending()
    {sayCurrentTestName();
     final int    N = 16;
-    final String F = "/tmp/memory/test_csDelete_local_" +N+"_";
-    final String f = "/tmp/memory/test_csDelete_remote_"+N+"_";
+    final String F = "/tmp/memory/test_csDeleteAscending_local_" +N+"_";
+    final String f = "/tmp/memory/test_csDeleteAscending_remote_"+N+"_";
 
     if (!fileExists(F+0))                                                                                               // Without this "if" the block gets executed in every server as well which is too much
      {final Tree t = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(false).immediate(true))
@@ -3339,14 +3346,276 @@ Leaf   at:  12 size:   2, count:   2
        }
      };
 
+    final StringBuilder s = new StringBuilder();
     for(int i = 0; i <= N; ++i)
      {new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).memoryFile(f+i))
        {protected void treeCode()
-         {say("RRRR", printTree());
+         {s.append(printTree());
           execute();
          }
        };
      }
+    ok(s, """
+                                                 0008                                                       |
+                                                 (0,2)  5                                                   |
+                                                 [9,2]2                                                     |
+       0002          0004          0006                          0010          0012           0014          |
+       (9,0,0)       (9,0,2)       (9,0,4) 8                     (5,0,0)       (5,0,2)        (5,0,4) 2     |
+       [3,0]1        [4,2]1        [7,4]1                        [10,0]1       [6,2]1         [12,4]1       |
+1,2           3,4           5,6             7,8          9,10           11,12         13,14            15,16|
+(3,9,0)       (4,9,2)       (7,9,4)         (8,9)        (10,5,0)       (6,5,2)       (12,5,4)         (2,5)|
+                                                 0008                                                       |
+                                                 (0,2)  5                                                   |
+                                                 [9,2]2                                                     |
+       0002          0004          0006                          0010          0012           0014          |
+       (9,0,0)       (9,0,2)       (9,0,4) 8                     (5,0,0)       (5,0,2)        (5,0,4) 2     |
+       [3,0]1        [4,2]1        [7,4]1                        [10,0]1       [6,2]1         [12,4]1       |
+2             3,4           5,6             7,8          9,10           11,12         13,14            15,16|
+(3,9,0)       (4,9,2)       (7,9,4)         (8,9)        (10,5,0)       (6,5,2)       (12,5,4)         (2,5)|
+                                   0008                                                       |
+                                   (0,2)  5                                                   |
+                                   [9,2]2                                                     |
+       0004          0006                          0010          0012           0014          |
+       (9,0,2)       (9,0,4) 8                     (5,0,0)       (5,0,2)        (5,0,4) 2     |
+       [4,2]1        [7,4]1                        [10,0]1       [6,2]1         [12,4]1       |
+3,4           5,6             7,8          9,10           11,12         13,14            15,16|
+(4,9,2)       (7,9,4)         (8,9)        (10,5,0)       (6,5,2)       (12,5,4)         (2,5)|
+                                   0008                                                       |
+                                   (0,2)  5                                                   |
+                                   [9,2]2                                                     |
+       0004          0006                          0010          0012           0014          |
+       (9,0,2)       (9,0,4) 8                     (5,0,0)       (5,0,2)        (5,0,4) 2     |
+       [4,2]1        [7,4]1                        [10,0]1       [6,2]1         [12,4]1       |
+4             5,6             7,8          9,10           11,12         13,14            15,16|
+(4,9,2)       (7,9,4)         (8,9)        (10,5,0)       (6,5,2)       (12,5,4)         (2,5)|
+                     0008                                                       |
+                     (0,2)  5                                                   |
+                     [9,2]2                                                     |
+       0006                          0010          0012           0014          |
+       (9,0,4) 8                     (5,0,0)       (5,0,2)        (5,0,4) 2     |
+       [7,4]1                        [10,0]1       [6,2]1         [12,4]1       |
+5,6             7,8          9,10           11,12         13,14            15,16|
+(7,9,4)         (8,9)        (10,5,0)       (6,5,2)       (12,5,4)         (2,5)|
+                     0008                                                       |
+                     (0,2)  5                                                   |
+                     [9,2]2                                                     |
+       0006                          0010          0012           0014          |
+       (9,0,4) 8                     (5,0,0)       (5,0,2)        (5,0,4) 2     |
+       [7,4]1                        [10,0]1       [6,2]1         [12,4]1       |
+6               7,8          9,10           11,12         13,14            15,16|
+(7,9,4)         (8,9)        (10,5,0)       (6,5,2)       (12,5,4)         (2,5)|
+       0008                                                       |
+       (0,2)  5                                                   |
+       [9,2]2                                                     |
+                       0010          0012           0014          |
+ 8                     (5,0,0)       (5,0,2)        (5,0,4) 2     |
+                       [10,0]1       [6,2]1         [12,4]1       |
+  7,8          9,10           11,12         13,14            15,16|
+  (8,9)        (10,5,0)       (6,5,2)       (12,5,4)         (2,5)|
+       0008                                                       |
+       (0,2)  5                                                   |
+       [9,2]2                                                     |
+                       0010          0012           0014          |
+ 8                     (5,0,0)       (5,0,2)        (5,0,4) 2     |
+                       [10,0]1       [6,2]1         [12,4]1       |
+  8            9,10           11,12         13,14            15,16|
+  (8,9)        (10,5,0)       (6,5,2)       (12,5,4)         (2,5)|
+        0010          0012          0014          |
+        (0,0)         (0,2)         (0,4)   2     |
+        [10,0]1       [6,2]1        [12,4]1       |
+9,10           11,12        13,14            15,16|
+(10,0,0)       (6,0,2)      (12,0,4)         (2,0)|
+        0010          0012          0014          |
+        (0,0)         (0,2)         (0,4)   2     |
+        [10,0]1       [6,2]1        [12,4]1       |
+10             11,12        13,14            15,16|
+(10,0,0)       (6,0,2)      (12,0,4)         (2,0)|
+       0012          0014          |
+       (0,2)         (0,4)   2     |
+       [6,2]1        [12,4]1       |
+11,12        13,14            15,16|
+(6,0,2)      (12,0,4)         (2,0)|
+       0012          0014          |
+       (0,2)         (0,4)   2     |
+       [6,2]1        [12,4]1       |
+12           13,14            15,16|
+(6,0,2)      (12,0,4)         (2,0)|
+        0014          |
+        (0,4)   2     |
+        [12,4]1       |
+13,14            15,16|
+(12,0,4)         (2,0)|
+        0014          |
+        (0,4)   2     |
+        [12,4]1       |
+14               15,16|
+(12,0,4)         (2,0)|
+15,16|
+16|
+""");
+   }
+
+  static void test_csDeleteDescending()
+   {sayCurrentTestName();
+    final int    N = 16;
+    final String F = "/tmp/memory/test_csDeleteDescending_local_" +N+"_";
+    final String f = "/tmp/memory/test_csDeleteDescending_remote_"+N+"_";
+
+    if (!fileExists(F+0))                                                                                               // Without this "if" the block gets executed in every server as well which is too much
+     {final Tree t = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(false).immediate(true))
+       {protected void treeCode()
+         {new ForCount(One, new Int(N+1))
+           {void body(Int Index)
+             {insert(Index, Index.Mul(11));
+             }
+           };
+
+          find(new Int(0)).valid().ok(false);                                                                           // Save trees
+          dumpMainMemory(F, new Int("FileNo").set(0));
+          new ForCount(One, new Int(N+1))
+           {void body(Int Index)
+             {delete(Index).i().ok(Index.Mul(11));
+              dumpMainMemory(F, Index);
+             }
+           };
+         }
+       };
+     }
+
+    if (!onServer())                                                                                                    // Otherwise it will be printed on every server as well
+     {new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(!true).immediate(true).memoryFile(F+0))
+       {protected void treeCode()
+         {say("PPPP", printTree(), remoteExecutionMode(),  remoteExecutionArea());
+         }
+       };
+     }
+
+
+    final Tree T = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(F+0))
+     {protected void treeCode()
+       {dumpMainMemory(f, new Int("FileNo").set(0));
+        new ForCount(One, new Int("FileNo").set(N+1))
+         {void body(Int Index)
+           {final Int k = new Int(N).Sub(Index).inc();
+            final Bint d = delete(k);
+            d.i().ok(k.Mul(11));
+
+            dumpMainMemory(f, Index);
+           }
+         };
+        maxSteps(9_999_999);
+        execute();
+        //say("AAAA", printTree());
+       }
+     };
+
+    final StringBuilder s = new StringBuilder();
+    for(int i = 0; i <= N; ++i)
+     {new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).memoryFile(f+i))
+       {protected void treeCode()
+         {s.append(printTree());
+          execute();
+         }
+       };
+     }
+    ok(s, """
+                                                 0008                                                       |
+                                                 (0,2)  5                                                   |
+                                                 [9,2]2                                                     |
+       0002          0004          0006                          0010          0012           0014          |
+       (9,0,0)       (9,0,2)       (9,0,4) 8                     (5,0,0)       (5,0,2)        (5,0,4) 2     |
+       [3,0]1        [4,2]1        [7,4]1                        [10,0]1       [6,2]1         [12,4]1       |
+1,2           3,4           5,6             7,8          9,10           11,12         13,14            15,16|
+(3,9,0)       (4,9,2)       (7,9,4)         (8,9)        (10,5,0)       (6,5,2)       (12,5,4)         (2,5)|
+                                                 0008                                                       |
+                                                 (0,2)  5                                                   |
+                                                 [9,2]2                                                     |
+       0002          0004          0006                          0010          0012           0014          |
+       (9,0,0)       (9,0,2)       (9,0,4) 8                     (5,0,0)       (5,0,2)        (5,0,4) 2     |
+       [3,0]1        [4,2]1        [7,4]1                        [10,0]1       [6,2]1         [12,4]1       |
+1,2           3,4           5,6             7,8          9,10           11,12         13,14            16   |
+(3,9,0)       (4,9,2)       (7,9,4)         (8,9)        (10,5,0)       (6,5,2)       (12,5,4)         (2,5)|
+                                                 0008                                          |
+                                                 (0,2)  5                                      |
+                                                 [9,2]2                                        |
+       0002          0004          0006                          0010          0012            |
+       (9,0,0)       (9,0,2)       (9,0,4) 8                     (5,0,0)       (5,0,2) 12      |
+       [3,0]1        [4,2]1        [7,4]1                        [10,0]1       [6,2]1          |
+1,2           3,4           5,6             7,8          9,10           11,12            13,14 |
+(3,9,0)       (4,9,2)       (7,9,4)         (8,9)        (10,5,0)       (6,5,2)          (12,5)|
+                                                 0008                                          |
+                                                 (0,2)  5                                      |
+                                                 [9,2]2                                        |
+       0002          0004          0006                          0010          0012            |
+       (9,0,0)       (9,0,2)       (9,0,4) 8                     (5,0,0)       (5,0,2) 12      |
+       [3,0]1        [4,2]1        [7,4]1                        [10,0]1       [6,2]1          |
+1,2           3,4           5,6             7,8          9,10           11,12            13    |
+(3,9,0)       (4,9,2)       (7,9,4)         (8,9)        (10,5,0)       (6,5,2)          (12,5)|
+                                                 0008                          |
+                                                 (0,2)  5                      |
+                                                 [9,2]2                        |
+       0002          0004          0006                          0010          |
+       (9,0,0)       (9,0,2)       (9,0,4) 8                     (5,0,0) 6     |
+       [3,0]1        [4,2]1        [7,4]1                        [10,0]1       |
+1,2           3,4           5,6             7,8          9,10             11,12|
+(3,9,0)       (4,9,2)       (7,9,4)         (8,9)        (10,5,0)         (6,5)|
+                                                 0008                          |
+                                                 (0,2)  5                      |
+                                                 [9,2]2                        |
+       0002          0004          0006                          0010          |
+       (9,0,0)       (9,0,2)       (9,0,4) 8                     (5,0,0) 6     |
+       [3,0]1        [4,2]1        [7,4]1                        [10,0]1       |
+1,2           3,4           5,6             7,8          9,10             11   |
+(3,9,0)       (4,9,2)       (7,9,4)         (8,9)        (10,5,0)         (6,5)|
+                                                 0008             |
+                                                 (0,2)  5         |
+                                                 [9,2]2           |
+       0002          0004          0006                           |
+       (9,0,0)       (9,0,2)       (9,0,4) 8              10      |
+       [3,0]1        [4,2]1        [7,4]1                         |
+1,2           3,4           5,6             7,8             9,10  |
+(3,9,0)       (4,9,2)       (7,9,4)         (8,9)           (10,5)|
+                                                 0008             |
+                                                 (0,2)  5         |
+                                                 [9,2]2           |
+       0002          0004          0006                           |
+       (9,0,0)       (9,0,2)       (9,0,4) 8              10      |
+       [3,0]1        [4,2]1        [7,4]1                         |
+1,2           3,4           5,6             7,8             9     |
+(3,9,0)       (4,9,2)       (7,9,4)         (8,9)           (10,5)|
+       0002         0004         0006         |
+       (0,0)        (0,2)        (0,4)  8     |
+       [3,0]1       [4,2]1       [7,4]1       |
+1,2          3,4          5,6            7,8  |
+(3,0,0)      (4,0,2)      (7,0,4)        (8,0)|
+       0002         0004         0006         |
+       (0,0)        (0,2)        (0,4)  8     |
+       [3,0]1       [4,2]1       [7,4]1       |
+1,2          3,4          5,6            7    |
+(3,0,0)      (4,0,2)      (7,0,4)        (8,0)|
+       0002         0004         |
+       (0,0)        (0,2)  7     |
+       [3,0]1       [4,2]1       |
+1,2          3,4            5,6  |
+(3,0,0)      (4,0,2)        (7,0)|
+       0002         0004         |
+       (0,0)        (0,2)  7     |
+       [3,0]1       [4,2]1       |
+1,2          3,4            5    |
+(3,0,0)      (4,0,2)        (7,0)|
+       0002         |
+       (0,0)  4     |
+       [3,0]1       |
+1,2            3,4  |
+(3,0,0)        (4,0)|
+       0002         |
+       (0,0)  4     |
+       [3,0]1       |
+1,2            3    |
+(3,0,0)        (4,0)|
+1,2|
+1|
+""");
    }
 
   static void oldTests()                                                                                                // Tests thought to be in good shape
@@ -3365,13 +3634,17 @@ Leaf   at:  12 size:   2, count:   2
     //if (runTest(13)) test_rootFanOut3();
     if (runTest(14)) test_traverse();
     if (runTest(15)) test_csFind();
-    if (runTest(16)) {}//test_csDelete();
+    if (runTest(16)) test_csDeleteAscending();
+    if (runTest(17)) test_csDeleteDescending();
+    if (runTest(18)) {}
+    if (runTest(19)) {}
+    if (runTest(20)) {}
    }
 
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
     //test_csFind();
-    test_csDelete();
+    test_csDeleteDescending();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
