@@ -21,6 +21,7 @@ class Slots extends Program                                                     
   final Build                   build;                                                                                  // Build details
   final Int              NumberOfKeys;                                                                                  // Number of keys as an integer constant
   final Int       NumberOfSlotsToKeys;                                                                                  // Number of slots to keys as an integer constant
+  final Int                        at;                                                                                  // Node containing slots
 
 //D1 Construction                                                                                                       // Construct and layout the slots
 
@@ -30,11 +31,13 @@ class Slots extends Program                                                     
     Memory.Ref              mainMemoryRef;                                                                              // Program memory to be used
     Program                        parent;                                                                              // Parent program if any
     Build.MemoryPositions memoryPositions;                                                                              // Offsets of fields describing this leaf in memory
+    Int                                at;                                                                              // Node containing slots
 
-    Build    immediate (boolean  Immediate) {immediate     = Immediate;    return this;}
-    Build numberOfKeys (int   NumberOfKeys) {numberOfKeys  = NumberOfKeys; return this;}
-    Build       memory (Memory.Ref Ref)     {mainMemoryRef = Ref;          return this;}
-    Build       parent (Program    Parent)  {parent        = Parent;       return this;}
+    Build    immediate (boolean Immediate) {immediate     = Immediate;    return this;}
+    Build numberOfKeys (int  NumberOfKeys) {numberOfKeys  = NumberOfKeys; return this;}
+    Build       memory (Memory.Ref    Ref) {mainMemoryRef = Ref;          return this;}
+    Build       parent (Program    Parent) {parent        = Parent;       return this;}
+    Build           at (Int            At) {at            = At;           return this;}
 
     Program.Build build ()                                                                                              // Create a description of the needed containing program
      {subStart("Slots.build()");
@@ -83,6 +86,7 @@ class Slots extends Program                                                     
     usedKeys             = new BitSet(m.ur.memory(refUsedKeys)       .parent(parentProgram));                           // Bitset showing keys in use
     NumberOfKeys         = new Int("numberOfKeys",        numberOfKeys);                                                // Number of slots to keys as an integer constant
     NumberOfSlotsToKeys  = new Int("numberOfSlotsToKeys", numberOfSlotsToKeys());                                       // Number of slots to keys as an integer constant
+    at                   = build.at;                                                                                    // Node containing slots
     slotsCode();                                                                                                        // Generate machine code if any assembler code has been supplied
    }
 
@@ -319,18 +323,23 @@ class Slots extends Program                                                     
   void compactKeysLeft (CompactKey CompactKey)                                                                          // Compact the keys to the left using as few moves as possible while allowing the caller to observe the moves made
    {subStart("Slots.compactKeysLeft");
     final Slots slots = this;
-    new If (empty().flip())                                                                                             // Keys cannot be compacted if the slots are full or empty
-     {void Then()
-       {new If (full().flip())                                                                                          // Keys cannot be compacted if the slots are full or empty
+    new I() {void a() {say("CCCCll11", slots.at); } boolean trace() {return false;}};
+    new RemoteExecution(slots.at, computables())
+     {void body()
+       {new If (empty().flip())                                                                                         // Keys cannot be compacted if the slots are full or empty
          {void Then()
-           {new For(numberOfKeys)                                                                                       // No need to make any more than this number of moves
-             {void body(Int Index, Bit Continue)
-               {final Bint k = usedKeys .firstZero();                                                                   // First empty key
-                final Bint K = usedKeys .lastOne();                                                                     // Last used key so we get the longest possible move
-                new If (K.i().gt(k.i()))                                                                                // Compaction possible
-                 {void Then()
-                   {moveKey(k, K, Continue);
-                    if (CompactKey != null) CompactKey.update(k.i(), K.i());                                            // Expose the compaction move
+           {new If (full().flip())                                                                                      // Keys cannot be compacted if the slots are full or empty
+             {void Then()
+               {new For(numberOfKeys)                                                                                   // No need to make any more than this number of moves
+                 {void body(Int Index, Bit Continue)
+                   {final Bint k = usedKeys .firstZero();                                                               // First empty key
+                    final Bint K = usedKeys .lastOne();                                                                 // Last used key so we get the longest possible move
+                    new If (K.i().gt(k.i()))                                                                            // Compaction possible
+                     {void Then()
+                       {moveKey(k, K, Continue);
+                        if (CompactKey != null) CompactKey.update(k.i(), K.i());                                        // Expose the compaction move
+                       }
+                     };
                    }
                  };
                }
@@ -346,18 +355,23 @@ class Slots extends Program                                                     
   void compactKeysRight (CompactKey CompactKey)                                                                         // Compact the keys to the right using as few moves as possible while allowing the caller to observe the moves made
    {subStart("Slots.compactKeysRight");
     final Slots slots = this;
-     new If (empty().flip())                                                                                            // Keys cannot be compacted if the slots are full or empty
-      {void Then()
-        {new If (full().flip())                                                                                         // Keys cannot be compacted if the slots are full or empty
+    new I() {void a() {say("CCCCrr11", slots.at);} boolean trace() {return false;}};
+    new RemoteExecution(slots.at, computables())
+     {void body()
+       {new If (empty().flip())                                                                                         // Keys cannot be compacted if the slots are full or empty
          {void Then()
-           {new For(numberOfKeys)                                                                                       // No need to make any more than this number of moves
-              {void body(Int Index, Bit Continue)
-               {final Bint k = usedKeys .lastZero();                                                                    // Last empty key
-                final Bint K = usedKeys .firstOne();                                                                    // First used key so we get the longest possible move
-                new If (K.i().lt(k.i()))                                                                                // Compaction possible
-                 {void Then()
-                   {moveKey(k, K, Continue);
-                    if (CompactKey != null) CompactKey.update(k.i(), K.i());                                            // Expose the compaction move
+           {new If (full().flip())                                                                                      // Keys cannot be compacted if the slots are full or empty
+             {void Then()
+               {new For(numberOfKeys)                                                                                   // No need to make any more than this number of moves
+                 {void body(Int Index, Bit Continue)
+                   {final Bint k = usedKeys .lastZero();                                                                // Last empty key
+                    final Bint K = usedKeys .firstOne();                                                                // First used key so we get the longest possible move
+                    new If (K.i().lt(k.i()))                                                                            // Compaction possible
+                     {void Then()
+                       {moveKey(k, K, Continue);
+                        if (CompactKey != null) CompactKey.update(k.i(), K.i());                                        // Expose the compaction move
+                       }
+                     };
                    }
                  };
                }
@@ -577,8 +591,8 @@ class Slots extends Program                                                     
         if (CompactKey != null)                                                                                         // Skip compaction if already done by the caller
          {left .compactSlotsLeft ();
           Right.compactSlotsRight();
-          left .compactKeysLeft  (CompactKey);
-          Right.compactKeysRight (CompactKey);
+          left .compactKeysLeft( CompactKey);
+          Right.compactKeysRight(CompactKey);
          }
         new ForCount (N.Sub(rc), N)                                                                                     // Merge right into left
          {void body(Int Index)
