@@ -6,6 +6,7 @@
 // Add current transaction field to the end of memory after height so that each memory area can record the transaction currently being used to process it and thus make the memory area wait for a transaction to finish before another transaction can start processing the same block of memory
 // Remove initializeJavaMemory(), initializeJavaVars() if possible and move loadMemory call to Memory constructor except initialize vars is needed to debug remoteExecution
 // Memory.Ref must also allow for the case when the base is zero as this can be optimized further
+// ComputableInt so we can remove .base from, computables list in remote execution requests
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
@@ -34,7 +35,7 @@ public class Program extends Test                                               
   final static boolean             suppressImmediateOnly = true;                                                        // Only run the immediate mode version to establish test results if false otherwise run immediate and delayed modes if true
   final static int                        verilogTimeOut = 4000;                                                        // Time out a Icarus Verilog run after this many seconds if running locally
   final int                deltaInstructionTraceLocation = 2000;                                                        // Definition of near for instructions
-  final int                     instructionTraceLocation = 21492;                                                       // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
+  final int                     instructionTraceLocation = 231192;                                                      // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
 
   final static FileNames                   verilogFolder = new FileNames().verilog();                                   // Verilog folder contains temporary files which hold the generated Verilog and related files
   final static FileNames              verilogTestsFolder = verilogFolder.tests();                                       // Verilog tests
@@ -1311,12 +1312,10 @@ public class Program extends Test                                               
      }
 
     public String toString ()                                                                                           // Print the boolean integer
-     {final StringBuilder s = new StringBuilder();
-      new I()
-       {void a() {if (b.b()) s.append("Bint("+i+")"); else s.append("Bint(invalid)");}
-        boolean trace () {return false;}
-       };
-      return ""+s;
+     {final String N = i.name == null ?  "unnamed" : i.name;
+      final String V = b.v            ? ""+ii()    : "not set";
+      final String m = "Bint: "+N+"("+i.id+") = "+V;
+      return !clientServerMode ? m : m+", mode: "+remoteExecutionMode()+", area: "+remoteExecutionArea();
      }
    } // Bint
 
