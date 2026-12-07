@@ -962,7 +962,7 @@ class Slots extends Program                                                     
      }
     Find(Int Key, Int Area)
      {new RemoteExecution(Area, computables(), slot, lower, higher, equal, empty)
-       {void body()
+       {void remoteExecutionBody()
          {new Find(Key);
          }
        };
