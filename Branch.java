@@ -107,6 +107,14 @@ class Branch extends Program implements Program.Locatable                       
   void                lockBranch()                     {program(). getLock(at);}                                        // Lock a branch
   void              unlockBranch()                     {program().freeLock(at);}                                        // Unlock a branch
 
+  void dataRemote (Int Index, Int Value)                                                                                // Get value of top for a remote branch
+   {new RemoteExecution(at, computables(Index, Value, refSlots.base))
+     {void remoteExecutionBody()
+       {data(Index, Value);
+       }
+     };
+   }
+
   Int topRemote ()                                                                                                      // Get value of top for a remote branch
    {final Int t = new Int("top");
     new RemoteExecution(at, computables(refSlots.base), t)
@@ -115,6 +123,14 @@ class Branch extends Program implements Program.Locatable                       
        }
      };
     return t;
+   }
+
+  void topRemote (Int Top)                                                                                                      // Get value of top for a remote branch
+   {new RemoteExecution(at, computables(Top, mainMemoryRef.base))
+     {void remoteExecutionBody()
+       {refTop.putInt(Top);
+       }
+     };
    }
 
   Bit emptyRemote ()                                                                                                    // Is a remote branch empty
@@ -149,19 +165,35 @@ class Branch extends Program implements Program.Locatable                       
     return c;
    }
 
+  void levelRemote (Int Level)                                                                                          // Set the level of remote branch
+   {new RemoteExecution(at, computables(Level, mainMemoryRef.base))
+     {void remoteExecutionBody()
+       {level(Level);
+       }
+     };
+   }
+
   void moveLastChildInBodyOfParentToTop()                                                                               // Move last child in body of parent to top
    {new RemoteExecution(new Int(at), computables(mainMemoryRef.base))
     {void remoteExecutionBody()
-      {final Bint s = lastSlot();                                                                                          // Last slot in body of parent
+      {final Bint s = lastSlot();                                                                                       // Last slot in body of parent
         new If (s)
          {void Then()
-           {final Int d = data(keyIndex(s.i()));                                                                            // Uppermost child in body of parent
-            top(d);                                                                                                         // Make upper most child top
-            deleteSlotAndKey(s.i());                                                                                        // Remove uppermost child in body of parent now it has  been made top
+           {final Int d = data(keyIndex(s.i()));                                                                        // Uppermost child in body of parent
+            top(d);                                                                                                     // Make upper most child top
+            deleteSlotAndKey(s.i());                                                                                    // Remove uppermost child in body of parent now it has  been made top
            }
          };
       }
     };
+   }
+
+  void clearRemote ()                                                                                                   // Clear a branch remotely
+   {new RemoteExecution(at, computables(mainMemoryRef.base))
+     {void remoteExecutionBody()
+       {mainMemoryRef.clear(bytesNeeded());
+       }
+     };
    }
 
 //D1 Delete, find, insert                                                                                               // Delete, find, insert keys and data in a branch
@@ -260,9 +292,13 @@ class Branch extends Program implements Program.Locatable                       
 
   void insert (Int Key, Int Data)                                                                                       // Insert a key data pair into a branch assuming the key is not already present. Return the slot insertion details
    {if (immediate() && slots.new Find(Key).equal.b()) stop("Key already exists in branch:", Key, print());              // The key must not already be present
-    final Slots.Insert i = slots.insert(Key);
-    final Int          k = keyIndex(i.slot.i());
-    data(k, Data);
+    new RemoteExecution(at, computables(Key, Data, mainMemoryRef.base))
+     {void remoteExecutionBody()
+       {final Slots.Insert i = slots.insert(Key);
+        final Int          k = keyIndex(i.slot.i());
+        data(k, Data);
+       }
+     };
    }
 
   Int insert (Int Key, Int Data, Bint BelowSlot)                                                                        // Insert a key data pair into a branch when the slot below which to make the insertion is known, assuming the key is not already present, returning the index of the containing slot. If the specified slot is not valid, the key data pair are added at the end of the slots. This method generates less code than a normal insert does because it does not need to do a find to locate the slot in which to place the key
@@ -279,17 +315,17 @@ class Branch extends Program implements Program.Locatable                       
         data(k, Data);                                                                                                  // Place data in the location that corresponds to the key slot used to complete the insertion
        }
       void Else()                                                                                                       // No below slot supplied so insert in the middle if empty otherwise at the end
-       {new If (slots.empty())                                                                                          // Easy insert as the slots are empty
+       {new If (slots.emptyRemote())                                                                                    // Easy insert as the slots are empty
          {void Then()
            {r.set(slots.insertEmpty(Key));                                                                              // Insert immediately in the center
             data(Zero, Data);                                                                                           // Place data in the location that corresponds to the key slot used to complete the insertion
            }
           void Else()                                                                                                   // Insert above the last key, which is known to exist because the slots are not empty
-           {final Int l = slots.lastSlot().i();
+           {final Int l = slots.lastSlotRemote().i();
             final Slots.Find f = slots.new Find().requestBelowNotAbove(l, false);                                       // Construct the find to indicate how and where to perform the insertion as if we had just done a find
-            r.set(f.insert(Key));                                                                                       // Insert knowing the insertion slot in advance
-            final Int k = slots.getSlotToKeyIndex(r);
-            data(k, Data);                                                                                              // Place data in the location that corresponds to the key slot used to complete the insertion
+            r.set(f.insertRemote(Key));                                                                                 // Insert knowing the insertion slot in advance
+            final Int k = slots.getSlotToKeyIndexRemote(r);
+            dataRemote(k, Data);                                                                                        // Place data in the location that corresponds to the key slot used to complete the insertion
            }
          };
        }
