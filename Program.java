@@ -20,7 +20,7 @@ import java.nio.channels.*;
 //D1 Construct                                                                                                          // Generate the Btree algorithm in Verilog from the equivalent Java code to produce the kernel of "Database on a Chip"
 
 public class Program extends Test                                                                                       // Develop and test a Java program to create a micro-coded cpu in Verilog
- {final static String                     currentProject = "Remote execution short parameter lists";                    // How memory is shared between main program and sub program
+ {final static String                     currentProject = "Remote execution - insert";                                 // How memory is shared between main program and sub program
   final static boolean        suppressInstructionTracing = true;                                                        // Write a trace record for each instruction - the dump of program state at the end of the run will be the test of whether the program ran as expected
   final static boolean        suppressLocateInstructions = true;                                                        // Add traceback comments to instructions to help locate the point in the Java code at which the Verilog was generated - requires a lot of memory. Required for coverage analysis
   final static boolean              compressInstructions = true;                                                        // Compress out identical instructions. Doing so makes Yosys run a lot faster.
@@ -36,7 +36,7 @@ public class Program extends Test                                               
   final static boolean             suppressImmediateOnly = true;                                                        // Only run the immediate mode version to establish test results if false otherwise run immediate and delayed modes if true
   final static int                        verilogTimeOut = 4000;                                                        // Time out a Icarus Verilog run after this many seconds if running locally
   final int                deltaInstructionTraceLocation = 2000;                                                        // Definition of near for instructions
-  final int                     instructionTraceLocation = 794901;                                                      // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
+  final int                     instructionTraceLocation = 796411;                                                      // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
 
   final static FileNames                   verilogFolder = new FileNames().verilog();                                   // Verilog folder contains temporary files which hold the generated Verilog and related files
   final static FileNames              verilogTestsFolder = verilogFolder.tests();                                       // Verilog tests
@@ -1873,7 +1873,7 @@ endmodule
            {final I i = executing;
             if (remoteExecutionMode() == RemoteExecution.Modes.Client)                                                  // Attempt to access memory on the client rather than through the server
              {stopIn("Memory access being performed through client rather than through server, area:", a,
-                     "instruction:", i.instructionNumber, " ", i.traceBack);
+                     "instruction:\n", i.instructionNumber, "\n", i.traceBack != null ? i.traceBack : "");
              }
             if (remoteExecutionArea() != a)
              {stopIn("On wrong server for area, server:", remoteExecutionArea, "area:", a, executing.traceBack);        // The area associated with the server must match the area associated with the address being dereferenced
@@ -2311,7 +2311,7 @@ cd {f}; yosys -q {y}                                                            
     if (Name != null) m.append(" Name: "+Name);                                                                         // Name if known
     if (Constant)     m.append(" constant");                                                                            // Constant or variable
     m.append("\nDefined at:\n"+TraceBack);                                                                              // Variable defined here
-    if (i != null) m.append("\nReferenced at instruction: "+i.instructionNumber+"\n"+i.traceBack);                      // Variable referenced here
+    if (i != null) m.append("\nReferenced at instruction:\n"+i.instructionNumber+"\n"+i.traceBack);                      // Variable referenced here
     m.append("\n====\n");
     stop(m);                                                                                                            // Stop with message
    }
