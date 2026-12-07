@@ -94,7 +94,7 @@ public class Program extends Test                                               
   boolean                                      immediate = false;                                                       // Execute immediately if true else generate machine code and execute later
   boolean                        initializedForExecution = false;                                                       // Whether the program has been initialized for execution or not
   boolean                              generatingVerilog = false;                                                       // Whether or not we are generating Verilog at the moment
-  String                               inRemoteExecution = null;                                                        // Code location of remote execution block currently being executed
+  RemoteExecution                      inRemoteExecution = null;                                                        // Remote execution block currently being executed
   final RemoteExecution.Modes        remoteExecutionMode;                                                               // Normally run in local mode, but client and server modes are also possible
   final Integer                      remoteExecutionArea;                                                               // The area of memory controlled by this program if it is running in server mode
   final boolean                               checkLocks;                                                               // Check that memory has been locked before accessing it.  IMplied by client server mode.
@@ -179,7 +179,7 @@ public class Program extends Test                                               
   int       transactionId () {return program().transactionId;}                                                          // Number of transaction being executed by this program
   void      transactionId (int TransactionId) {program().transactionId = TransactionId;}                                // Set the transaction id
   boolean                  clientServerMode () {return program().clientServerMode;}                                     // Client server mode of main program
-  String                  inRemoteExecution () {return program().inRemoteExecution;}                                    // Already in remote execution if set
+  RemoteExecution         inRemoteExecution () {return program().inRemoteExecution;}                                    // Already in remote execution if set
   Integer               remoteExecutionArea () {return program().remoteExecutionArea;}                                  // Remote execution area of main program
   RemoteExecution.Modes remoteExecutionMode () {return program().remoteExecutionMode;}                                  // Remote execution mode of main program
   UnixDomainServer []     unixDomainServers () {return program().unixDomainServers;}                                    // Array of servers
@@ -205,7 +205,7 @@ public class Program extends Test                                               
        {m.append(", remote area: "+remoteExecutionArea()+", remoteExecutionMode: "+remoteExecutionMode());
        }
       if (i.traceBack != null) m.append("\nInstruction defined at:\n"+i.traceBack+"\n====\n");
-      if (inRemoteExecution() != null) m.append("\nIn remote execution defined at:\n"+inRemoteExecution()+"\n====\n");
+      if (inRemoteExecution() != null) m.append("\nIn remote execution defined at:\n"+inRemoteExecution().traceBack+"\n====\n");
       stop(m);
      }
    }
@@ -219,7 +219,7 @@ public class Program extends Test                                               
       if (clientServerMode())
        {m.append(", remote area: "+remoteExecutionArea()+", remoteExecutionMode: "+remoteExecutionMode());
        }
-      if (inRemoteExecution() != null) m.append("\nIn remote execution defined at:\n"+inRemoteExecution()+"\n====\n");
+      if (inRemoteExecution() != null) m.append("\nIn remote execution defined at:\n"+inRemoteExecution().traceBack+"\n====\n");
       stop(m);
      }
    }
@@ -1406,12 +1406,12 @@ public class Program extends Test                                               
           final Int t = TargetOffset.Add(Index);                                                                        // Target address
 
           new RemoteExecution(new Int(addressToArea.addressToArea(s)), computables(s), v)                               // Get value from source memory
-           {void body()
+           {void remoteExecutionBody()
              {v.set(SourceMemory.getInt(s));
              }
            };
           new RemoteExecution(new Int(addressToArea.addressToArea(t)), computables(t, v))
-           {void body()
+           {void remoteExecutionBody()
              {putInt(t, v);                                                                                             // Put value into target memory
              }
            };
@@ -3171,16 +3171,23 @@ endmodule
 //D1 Remote execution                                                                                                   // Methods to enable remote execution of delayed mode code
 
   abstract class RemoteExecution                                                                                        // Isolate code to be executed remotely
-   {int start;                                                                                                          // Start execution at this instruction
-    int finish;                                                                                                         // Finish execution when this instruction is reached
+   {final Int area;                                                                                                     // Memory covered by the
     final Stack<Computable>  inParameters = new Stack<>();                                                              // Input data fields
     final Stack<Computable> outParameters = new Stack<>();                                                              // Output data fields
     final String traceBack = traceBack();                                                                               // Record location of requested remote execution
+    int start;                                                                                                          // Start execution at this instruction
+    int finish;                                                                                                         // Finish execution when this instruction is reached
 
     RemoteExecution(Int Area, Computable[]In, Computable...Out)                                                         // Execute the code in method "body" on the specified "area" of memory after copying the variables named in "in" from the local variables to the target server. When the computation is complete copy the resulting "out" variables back into the local variables.
-     {if (inRemoteExecution() != null) stopIn("Already in remote execution started at:", inRemoteExecution(),
+     {final RemoteExecution r = inRemoteExecution();
+      area = Area;                                                                                                      // Record the variable describing the memory area and hence the server required by this remote execution
+      if (r != null)                                                                                                    // Already executing remotely
+       {if (r.area.id == area.id) {remoteExecutionBody(); return;}                                                      // Same variable describing the remote area already in use so we assume that we are on the the same
+        else stopIn("Already in remote execution for a different area:", r.area, "versus:", area, " started at:", inRemoteExecution(),
        "\nRemote execution started again at:\n");
-      program().inRemoteExecution = traceBack;
+       }
+
+      program().inRemoteExecution = this;                                                                               // Transfer parameters to server, execute the code there and return the results
       Collections.addAll(inParameters,  In);
       Collections.addAll(outParameters, Out);
 
@@ -3210,7 +3217,7 @@ endmodule
                };
              }
            };
-          body();                                                                                                       // Instructions to be executed
+          remoteExecutionBody();                                                                                        // Instructions to be executed
           new IfServer()
            {void Then()
              {new I()
@@ -3226,7 +3233,7 @@ endmodule
        };
       program().inRemoteExecution = null;
      }
-    abstract void body ();                                                                                              // Instructions to be executed
+    abstract void remoteExecutionBody ();                                                                                              // Instructions to be executed
 
     void pack (ByteBuffer Buffer, Stack<Computable> Parameters, boolean Instructions)                                   // Pack data into a buffer ready to be sent to the server or client
      {final ByteBuffer X = Buffer;
@@ -4555,13 +4562,13 @@ Locks, size: 2
         final Int c = new Int("c");
         final Int k = new Int("k", 64);
         final RemoteExecution s = new RemoteExecution(new Int(0), computables( ), b)
-         {void body()
+         {void remoteExecutionBody()
            {b.set(k);
              b.up();
            }
          };
         final RemoteExecution t = new RemoteExecution(new Int(1), computables(b), c)
-         {void body()
+         {void remoteExecutionBody()
            {c.set(b.Up());
            }
          };
@@ -4580,7 +4587,7 @@ Locks, size: 2
        {final Int a = new Int("a", 3);
         final Int b = new Int("b");
         new RemoteExecution(new Int(0), computables(), b)
-         {void body()
+         {void remoteExecutionBody()
            {b.set(a).up();
            }
          };
