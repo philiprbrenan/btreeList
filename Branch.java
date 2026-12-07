@@ -128,6 +128,17 @@ class Branch extends Program implements Program.Locatable                       
     return e;
    }
 
+  Bit fullRemote ()                                                                                                     // Is a remote branch empty
+   {final Bit e = new Bit("full branch");
+
+    new RemoteExecution(at, computables(refSlots.base), e)
+     {void body()
+       {e.set(full());
+       }
+     };
+    return e;
+   }
+
   Int countRemote ()                                                                                                    // Count of key value pairs in a remote branch
    {final Int c = new Int("count key/value pairs in branch");
     new RemoteExecution(at, computables(refSlots.base), c)
