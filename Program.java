@@ -35,7 +35,7 @@ public class Program extends Test                                               
   final static boolean             suppressImmediateOnly = true;                                                        // Only run the immediate mode version to establish test results if false otherwise run immediate and delayed modes if true
   final static int                        verilogTimeOut = 4000;                                                        // Time out a Icarus Verilog run after this many seconds if running locally
   final int                deltaInstructionTraceLocation = 2000;                                                        // Definition of near for instructions
-  final int                     instructionTraceLocation = 231192;                                                      // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
+  final int                     instructionTraceLocation = 280704;                                                      // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
 
   final static FileNames                   verilogFolder = new FileNames().verilog();                                   // Verilog folder contains temporary files which hold the generated Verilog and related files
   final static FileNames              verilogTestsFolder = verilogFolder.tests();                                       // Verilog tests
@@ -178,8 +178,9 @@ public class Program extends Test                                               
   Memory.Locks      locks () {return program().mainMemory.locks;}                                                       // Locks on the main memory used by the program
   int       transactionId () {return program().transactionId;}                                                          // Number of transaction being executed by this program
   void      transactionId (int TransactionId) {program().transactionId = TransactionId;}                                // Set the transaction id
-  Integer               remoteExecutionArea () {return program().remoteExecutionArea;}                                  // Remote execution area of main program
   boolean                  clientServerMode () {return program().clientServerMode;}                                     // Client server mode of main program
+  String                  inRemoteExecution () {return program().inRemoteExecution;}                                    // Already in remote execution if set
+  Integer               remoteExecutionArea () {return program().remoteExecutionArea;}                                  // Remote execution area of main program
   RemoteExecution.Modes remoteExecutionMode () {return program().remoteExecutionMode;}                                  // Remote execution mode of main program
   UnixDomainServer []     unixDomainServers () {return program().unixDomainServers;}                                    // Array of servers
   int                       numberOfServers () {return program().numberOfServers;}                                      // Number of servers
@@ -204,7 +205,7 @@ public class Program extends Test                                               
        {m.append(", remote area: "+remoteExecutionArea()+", remoteExecutionMode: "+remoteExecutionMode());
        }
       if (i.traceBack != null) m.append("\nInstruction defined at:\n"+i.traceBack+"\n====\n");
-      if (inRemoteExecution != null) m.append("\nIn remote execution defined at:\n"+inRemoteExecution+"\n====\n");
+      if (inRemoteExecution() != null) m.append("\nIn remote execution defined at:\n"+inRemoteExecution()+"\n====\n");
       stop(m);
      }
    }
@@ -218,7 +219,7 @@ public class Program extends Test                                               
       if (clientServerMode())
        {m.append(", remote area: "+remoteExecutionArea()+", remoteExecutionMode: "+remoteExecutionMode());
        }
-      if (inRemoteExecution != null) m.append("\nIn remote execution defined at:\n"+inRemoteExecution+"\n====\n");
+      if (inRemoteExecution() != null) m.append("\nIn remote execution defined at:\n"+inRemoteExecution()+"\n====\n");
       stop(m);
      }
    }
@@ -3177,9 +3178,9 @@ endmodule
     final String traceBack = traceBack();                                                                               // Record location of requested remote execution
 
     RemoteExecution(Int Area, Computable[]In, Computable...Out)                                                         // Execute the code in method "body" on the specified "area" of memory after copying the variables named in "in" from the local variables to the target server. When the computation is complete copy the resulting "out" variables back into the local variables.
-     {if (inRemoteExecution != null) stopIn("Already in remote execution started at:", inRemoteExecution,
+     {if (inRemoteExecution() != null) stopIn("Already in remote execution started at:", inRemoteExecution(),
        "\nRemote execution started again at:\n");
-      inRemoteExecution = traceBack;
+      program().inRemoteExecution = traceBack;
       Collections.addAll(inParameters,  In);
       Collections.addAll(outParameters, Out);
 
@@ -3223,7 +3224,7 @@ endmodule
           finish = code.size();                                                                                         // Location of finish instruction
          }
        };
-      inRemoteExecution = null;
+      program().inRemoteExecution = null;
      }
     abstract void body ();                                                                                              // Instructions to be executed
 
