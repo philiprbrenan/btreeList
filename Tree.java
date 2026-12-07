@@ -527,12 +527,14 @@ class Tree extends Program                                                      
   void dumpMainMemory(String File, Int FileNo)                                                                          // Write main memory memory into an indexed file
    {final int[]m = mainMemory.units;
     final int  N = m.length;
+    final Bint fileNo = new Bint("fileNo");
+    if (FileNo != null) fileNo.set(FileNo);
 
     class Out
      {final DataOutputStream out;
 
       Out() throws IOException
-       {final java.nio.file.Path p = java.nio.file.Path.of(File+(FileNo != null ? ""+FileNo.i() : ""));
+       {final java.nio.file.Path p = java.nio.file.Path.of(File+(fileNo.valid().b() ? ""+fileNo.ii() : ""));
         final OpenOption []      o = {StandardOpenOption.CREATE, StandardOpenOption.APPEND};
         out = new DataOutputStream(Files.newOutputStream(p, o));
        }
@@ -540,7 +542,7 @@ class Tree extends Program                                                      
 
     class Put
      {Put(int Area, Int Index, String Title)
-       {new RemoteExecution(new Int(Area), computables(FileNo, Index, mainMemoryRef.base))
+       {new RemoteExecution(new Int(Area), computables(fileNo, Index, mainMemoryRef.base))
          {void remoteExecutionBody()
            {new I()
              {void a()
@@ -571,7 +573,7 @@ class Tree extends Program                                                      
 
       for(int i = 0; i < numberOfNodes; ++i)                                                                            // Nodes
        {final int I = i;
-        new RemoteExecution(new Int(i), computables(FileNo, mainMemoryRef.base))
+        new RemoteExecution(new Int(i), computables(fileNo, mainMemoryRef.base))
          {void remoteExecutionBody()
            {new I()
              {void a()
@@ -586,7 +588,7 @@ class Tree extends Program                                                      
          };
        }
 
-      new RemoteExecution(new Int(freeChainArea()), computables(FileNo, refFreeChain.base))
+      new RemoteExecution(new Int(freeChainArea()), computables(fileNo, refFreeChain.base))
        {void remoteExecutionBody()
          {new I()
            {void a()
@@ -3294,7 +3296,8 @@ Leaf   at:  12 size:   2, count:   2
   static void test_csInsertAscending()
    {sayCurrentTestName();
     final int N = 2;
-    final String saveFile = "/tmp/memory/test_csInsertAscending";
+    final String saveFile    = "/tmp/memory/test_csInsertAscending";
+    final String resultsFile = "/tmp/memory/test_csInsertAscending_results";
 say("AAAA1111", currentCommandLine());
 
     if (!fileExists(saveFile))                                                                                        // Set up tree
@@ -3314,9 +3317,15 @@ say("AAAA3333");
            {insert(Index, Index.Mul(11));
            }
          };
+        dumpMainMemory(resultsFile);
         maxSteps(9_999_999);
         execute();
-        say("AAAA4444", printTree());
+       }
+     };
+say("AAAA4444");
+    final Tree p = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(!true).immediate(!false).memoryFile(resultsFile))
+     {protected void treeCode()
+       {say("AAAA5555", printTree());
        }
      };
    }
@@ -3664,7 +3673,7 @@ say("AAAA3333");
     if (runTest(15)) test_csFind();
     if (runTest(16)) test_csDeleteAscending();
     if (runTest(17)) test_csDeleteDescending();
-    if (runTest(18)) {}//test_csInsertAscending();
+    if (runTest(18)) test_csInsertAscending();
     if (runTest(19)) {}
     if (runTest(20)) {}
    }
@@ -3674,7 +3683,7 @@ say("AAAA3333");
     //test_csFind();
     //test_csDeleteAscending();
     //test_csDeleteDescending();
-    ///test_csInsertAscending();
+    test_csInsertAscending();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
