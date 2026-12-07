@@ -110,7 +110,7 @@ class Branch extends Program implements Program.Locatable                       
   Int topRemote ()                                                                                                      // Get value of top for a remote branch
    {final Int t = new Int("top");
     new RemoteExecution(at, computables(refSlots.base), t)
-     {void body()
+     {void remoteExecutionBody()
        {t.set(top());
        }
      };
@@ -121,7 +121,7 @@ class Branch extends Program implements Program.Locatable                       
    {final Bit e = new Bit("empty branch");
 
     new RemoteExecution(at, computables(refSlots.base), e)
-     {void body()
+     {void remoteExecutionBody()
        {e.set(empty());
        }
      };
@@ -132,7 +132,7 @@ class Branch extends Program implements Program.Locatable                       
    {final Bit e = new Bit("full branch");
 
     new RemoteExecution(at, computables(refSlots.base), e)
-     {void body()
+     {void remoteExecutionBody()
        {e.set(full());
        }
      };
@@ -142,7 +142,7 @@ class Branch extends Program implements Program.Locatable                       
   Int countRemote ()                                                                                                    // Count of key value pairs in a remote branch
    {final Int c = new Int("count key/value pairs in branch");
     new RemoteExecution(at, computables(refSlots.base), c)
-     {void body()
+     {void remoteExecutionBody()
        {c.set(slots.count());
        }
      };
@@ -151,7 +151,7 @@ class Branch extends Program implements Program.Locatable                       
 
   void moveLastChildInBodyOfParentToTop()                                                                               // Move last child in body of parent to top
    {new RemoteExecution(new Int(at), computables(mainMemoryRef.base))
-    {void body()
+    {void remoteExecutionBody()
       {final Bint s = lastSlot();                                                                                          // Last slot in body of parent
         new If (s)
          {void Then()
@@ -214,7 +214,7 @@ class Branch extends Program implements Program.Locatable                       
     StepDown (Int Key)                                                                                                  // Return a reference to the next branch down whose sub tree might contain the specified key
      {key.set(Key);                                                                                                     // Record the search key
       new RemoteExecution(at, computables(Key, mainMemoryRef.base), node, slot, eqKey)
-       {void body() {stepDown(Key);}                                                                                    // Lock the branch
+       {void remoteExecutionBody() {stepDown(Key);}                                                                                    // Lock the branch
        };
      }
 
@@ -252,7 +252,7 @@ class Branch extends Program implements Program.Locatable                       
   void stepDownAndDeleteRemote(Int Key)                                                                                 // Delete the slot containing the specified key assuming it is present
    {final StepDown d = new StepDown(Key);
     new RemoteExecution(at, computables(Key, d.slot, mainMemoryRef.base))
-     {void body()
+     {void remoteExecutionBody()
        {d.delete();
        }
      };
