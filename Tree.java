@@ -571,7 +571,7 @@ class Tree extends Program                                                      
 
       for(int i = 0; i < numberOfNodes; ++i)                                                                            // Nodes
        {final int I = i;
-        new RemoteExecution(new Int(i), computables())
+        new RemoteExecution(new Int(i), computables(FileNo, mainMemoryRef.base))
          {void body()
            {new I()
              {void a()
@@ -586,7 +586,7 @@ class Tree extends Program                                                      
          };
        }
 
-      new RemoteExecution(new Int(freeChainArea()), computables(refFreeChain.base))
+      new RemoteExecution(new Int(freeChainArea()), computables(FileNo, refFreeChain.base))
        {void body()
          {new I()
            {void a()
@@ -3672,7 +3672,9 @@ say("AAAA3333");
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
     //test_csFind();
-    test_csInsertAscending();
+    test_csDeleteAscending();
+    ///test_csDeleteDescending();
+    ///test_csInsertAscending();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
