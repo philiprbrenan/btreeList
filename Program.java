@@ -36,7 +36,7 @@ public class Program extends Test                                               
   final static boolean             suppressImmediateOnly = true;                                                        // Only run the immediate mode version to establish test results if false otherwise run immediate and delayed modes if true
   final static int                        verilogTimeOut = 4000;                                                        // Time out a Icarus Verilog run after this many seconds if running locally
   final int                deltaInstructionTraceLocation = 2000;                                                        // Definition of near for instructions
-  final int                     instructionTraceLocation = 1005542;                                                     // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
+  final int                     instructionTraceLocation = 794901;                                                      // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
 
   final static FileNames                   verilogFolder = new FileNames().verilog();                                   // Verilog folder contains temporary files which hold the generated Verilog and related files
   final static FileNames              verilogTestsFolder = verilogFolder.tests();                                       // Verilog tests
@@ -1425,8 +1425,7 @@ public class Program extends Test                                               
     Memory clear ()                                                                                                     // Clear memory in Java. Example: clear the merge path in Tree
      {subStart("Program.Memory.clear(I)");
       if (readOnly) stop("Target memory is read only and so can not be cleared");
-      final Int z = Zero;
-      new ForCount(size()) {void  body(Int Index) {putInt(Index, z);}};
+      new ForCount (size()) {void  body(Int Index) {putInt(Index, Zero);}};
       subFinish();
       return this;
      }
@@ -1435,6 +1434,30 @@ public class Program extends Test                                               
      {subStart("Program.Memory.clear(II)");
       if (readOnly) stop("Target memory is read only and so can not be cleared even in part");
       new ForCount (Start, Start.Add(Width)) {void body(Int Index) {putInt(Index, Zero);}};
+      subFinish();
+      return this;
+     }
+
+    Memory clearRemote ()                                                                                                     // Clear memory in Java. Example: clear the merge path in Tree
+     {subStart("Program.Memory.clear(I)");
+      if (readOnly) stop("Target memory is read only and so can not be cleared");
+      new RemoteExecution(Zero, computables())
+       {void remoteExecutionBody()
+         {new ForCount (size()) {void  body(Int Index) {putInt(Index, Zero);}};
+         }
+       };
+      subFinish();
+      return this;
+     }
+
+    Memory clearRemote (Int Start, int Width)                                                                                 // Clear memory range in Java
+     {subStart("Program.Memory.clear(II)");
+      if (readOnly) stop("Target memory is read only and so can not be cleared even in part");
+      new RemoteExecution(Zero, computables(Start))
+       {void remoteExecutionBody()
+         {new ForCount (Start, Start.Add(Width)) {void body(Int Index) {putInt(Index, Zero);}};
+         }
+       };
       subFinish();
       return this;
      }
