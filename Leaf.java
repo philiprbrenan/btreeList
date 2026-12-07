@@ -106,7 +106,7 @@ class Leaf extends Program implements Program.Locatable                         
    {final Bit e = new Bit("empty leaf");
 
     new RemoteExecution(at, computables(refSlots.base), e)
-     {void body()
+     {void remoteExecutionBody()
        {e.set(empty());
        }
      };
@@ -117,7 +117,7 @@ class Leaf extends Program implements Program.Locatable                         
    {final Bit e = new Bit("full leaf");
 
     new RemoteExecution(at, computables(refSlots.base), e)
-     {void body()
+     {void remoteExecutionBody()
        {e.set(full());
        }
      };
@@ -127,7 +127,7 @@ class Leaf extends Program implements Program.Locatable                         
   Int countRemote ()                                                                                                    // Count of key value pairs in a remote leaf
    {final Int c = new Int("count key/value pairs in leaf");
     new RemoteExecution(at, computables(refSlots.base), c)
-     {void body()
+     {void remoteExecutionBody()
        {c.set(slots.count());
        }
      };
@@ -188,7 +188,7 @@ class Leaf extends Program implements Program.Locatable                         
     FindLeafKey (Int Key)
      {key.set(Key);                                                                                                     // Record the search key
       new RemoteExecution(at, computables(refSlots.base, key),  slot, data)
-       {void body()
+       {void remoteExecutionBody()
          {final Slots.Find f = slots.new Find(key);                                                                     // Locate the specified key in the leaf
           new If (f.equal)                                                                                              // Found a matching key
            {void Then()                                                                                                 // Key exists in leaf
@@ -206,7 +206,7 @@ class Leaf extends Program implements Program.Locatable                         
      }
     void deleteKey ()                                                                                                   // Delete the key assuming that it exists
      {new RemoteExecution(at, computables(refSlots.base, slot.i()))
-      {void body()
+      {void remoteExecutionBody()
         {deleteSlot(slot.i());
         }
       };
@@ -248,7 +248,7 @@ class Leaf extends Program implements Program.Locatable                         
   void insert (Int Key, Int Data)                                                                                       // Insert a key, data pair into a leaf returning the index of the containing slot
    {if (immediate() && slots.new Find(Key).equal.b()) stop("Key already exists in leaf:", Key, print());                // The key must not already be present
     new RemoteExecution(new Int(at), computables(Key, Data,  at, mainMemoryRef.base))
-     {void body()
+     {void remoteExecutionBody()
        {final Slots.Insert i = slots.insert(Key);                                                                       // Insert key
         final Int          k = new Int(new Int.Constant(), "insert key", keyIndex(i.slot.i()));                         // Key into which the insertion was performed
         data(k, Data);
@@ -261,7 +261,7 @@ class Leaf extends Program implements Program.Locatable                         
 
   private void compactLeft ()                                                                                           // Compact a leaf to the left
    {new RemoteExecution(at, computables(refSlots.base))
-     {void body()
+     {void remoteExecutionBody()
        {slots.compactSlotsLeft();                                                                                       // Compact the slots to match
         slots.compactKeysLeft((t, s)->{data(t, data(s));});                                                             // Compact the slots to match
        }
@@ -270,7 +270,7 @@ class Leaf extends Program implements Program.Locatable                         
 
   private void compactRight ()                                                                                          // Compact a leaf to the right
    {new RemoteExecution(at, computables(refSlots.base))
-     {void body()
+     {void remoteExecutionBody()
        {slots.compactSlotsRight();                                                                                      // Compact the slots to match
         slots.compactKeysRight((t, s)->{data(t, data(s));});                                                            // Compact the slots to match
        }
