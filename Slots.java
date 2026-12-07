@@ -202,7 +202,17 @@ class Slots extends Program                                                     
    {final Int k = new Int("Key");
     new RemoteExecution(at, computables(Index, mainMemoryRef.base), k)
      {void remoteExecutionBody()
-       {k.set(getKeyValue(getSlotToKeyIndex(Index)));
+       {k.set(getSlotToKeyValue(Index));
+       }
+     };
+    return k;
+   }
+
+  Int getKeyValueRemote (Int Index)
+   {final Int k = new Int("Key");
+    new RemoteExecution(at, computables(Index, mainMemoryRef.base), k)
+     {void remoteExecutionBody()
+       {k.set(getKeyValue(Index));
        }
      };
     return k;
@@ -286,7 +296,11 @@ class Slots extends Program                                                     
    {for (int i : range(Slots.length)) putSlotToKeys(new Int(Slots[i]), new Int(i+1));
    }
 
-  void setSlotAndKey (Int P, Int Q, Int K) {putSlotToKeys(P, Q); putKey (Q, K);}                                        // Set a key and a slot to point to the key
+  void setSlotAndKey (Int P, Int Q, Int K)                                                                              // Set a key and a slot to point to the key
+   {new RemoteExecution(at, computables(P, Q, K, mainMemoryRef.base))
+     {void remoteExecutionBody() {putSlotToKeys(P, Q); putKey (Q, K);}
+     };
+   }
 
   void delSlotAndKey (Int P)                                                                                            // Delete an occupied slot and its corresponding key
    {if (immediate() && !getSlotToKeysInUse(P).b()) stop("Slot not in use:", P);                                         // Slot not occupied
@@ -656,26 +670,26 @@ class Slots extends Program                                                     
    {subStart("Slots.mergeFromRightEven");
     final Slots left = this;                                                                                            // Identify left hand side
     final Int      N = NumberOfSlotsToKeys;                                                                             // Number of slots to keys as a constant
-    final Int     lc = left .count();                                                                                   // Count on left
-    final Int     rc = Right.count();                                                                                   // Count on right
+    final Int     lc = left .countRemote();                                                                             // Count on left
+    final Int     rc = Right.countRemote();                                                                             // Count on right
     final Bit      r = new Bit().clear();                                                                               // Assume a merge is not possible
 
     new If (lc.Add(rc).le(numberOfKeys()))                                                                              // Can only merge if the result can fit in one set of slots
      {void Then()
        {r.set(true);                                                                                                    // Able to merge
-        left .compactSlotsLeft( );
-        Right.compactSlotsRight();
-        left .compactKeysLeft( CompactData);
-        Right.compactKeysRight(CompactData);
+        left .compactSlotsLeftRemote( );
+        Right.compactSlotsRightRemote();
+        left .compactKeysLeftRemote( CompactData);
+        Right.compactKeysRightRemote(CompactData);
         new ForCount (N.Sub(rc), N)                                                                                     // Merge right into left
          {void body(Int Index)
-           {final Int k = new Int(new Int.Constant(), "right key index", Right.getSlotToKeyIndex(Index));               // Index of key from right
-            final Int K = new Int(new Int.Constant(), "right key value", Right.getKeyValue(k));                         // Value of key from right
+           {final Int k = new Int(new Int.Constant(), "right key index", Right.getSlotToKeyIndexRemote(Index));         // Index of key from right
+            final Int K = new Int(new Int.Constant(), "right key value", Right.getKeyValueRemote(k));                   // Value of key from right
             left.setSlotAndKey(Index, k, K);                                                                            // Reinsert right key into left in same position
            }
          };
-        left .redistribute();                                                                                           // Redistribute left
-        Right.redistribute();                                                                                           // Redistribute right
+        left .redistributeRemote();                                                                                     // Redistribute left
+        Right.redistributeRemote();                                                                                     // Redistribute right
        }
      };
     subFinish();
@@ -687,26 +701,26 @@ class Slots extends Program                                                     
    {subStart("Slots.mergeFromLeftEven");
     final Slots right = this;
     final Int       N = NumberOfSlotsToKeys;                                                                            // Number of slots to keys as a constant
-    final Int      rc = right.count();
-    final Int      lc = Left .count();
+    final Int      rc = right.countRemote();
+    final Int      lc = Left .countRemote();
     final Bit       r = new Bit().clear();
 
     new If (lc.Add(rc).le(numberOfKeys()))                                                                              // Can only merge if the result can fit in one set of slots
      {void Then()
        {r.set(true);
-        Left .compactSlotsLeft ();
-        right.compactSlotsRight();
-        Left .compactKeysLeft( CompactData);
-        right.compactKeysRight(CompactData);
+        Left .compactSlotsLeftRemote ();
+        right.compactSlotsRightRemote();
+        Left .compactKeysLeftRemote( CompactData);
+        right.compactKeysRightRemote(CompactData);
         new ForCount (lc)
          {void body(Int Index)
-           {final Int k = Left.getSlotToKeyIndex(Index);                                                                // Index of key from left
-            final Int K = Left.getKeyValue(k);                                                                          // Value of key from left
+           {final Int k = Left.getSlotToKeyIndexRemote(Index);                                                                // Index of key from left
+            final Int K = Left.getKeyValueRemote(k);                                                                          // Value of key from left
             right.setSlotAndKey(Index, k, K);                                                                           // Reinsert left key in right target
            }
          };
-        Left .redistribute();                                                                                           // Redistribute left
-        right.redistribute();                                                                                           // Redistribute right
+        Left .redistributeRemote();                                                                                           // Redistribute left
+        right.redistributeRemote();                                                                                           // Redistribute right
        }
      };
     subFinish();
@@ -720,28 +734,28 @@ class Slots extends Program                                                     
    {subStart("Slots.mergeFromRightOdd");
     final Slots left = this;
     final Int      N = NumberOfSlotsToKeys;                                                                             // Number of slots to keys as a constant
-    final Int     lc = left .count();                                                                                   // Count on left
-    final Int     rc = Right.count();                                                                                   // Count on right
+    final Int     lc = left .countRemote();                                                                                   // Count on left
+    final Int     rc = Right.countRemote();                                                                                   // Count on right
     final Bit      r = new Bit().clear();                                                                               // Assume a merge is not possible
 
     new If (lc.Add(rc).le(numberOfKeys()))                                                                              // Can only merge if the result can fit in one set of slots
      {void Then()
        {r.set(true);                                                                                                    // Able to merge
-        left .compactSlotsLeft ();
-        Right.compactSlotsRight();
-        left .compactKeysLeft( CompactData);
-        Right.compactKeysRight(CompactData);
+        left .compactSlotsLeftRemote ();
+        Right.compactSlotsRightRemote();
+        left .compactKeysLeftRemote( CompactData);
+        Right.compactKeysRightRemote(CompactData);
         new ForCount (N.Sub(rc), N)                                                                                     // Merge right into left
          {void body(Int Index)
-           {final Int k = Right.getSlotToKeyIndex(Index);                                                               // Index of key from right
-            final Int K = Right.getKeyValue(k);                                                                         // Value of key from right
+           {final Int k = Right.getSlotToKeyIndexRemote(Index);                                                         // Index of key from right
+            final Int K = Right.getKeyValueRemote(k);                                                                         // Value of key from right
             left.setSlotAndKey(Index, k, K);                                                                            // Reinsert right key into left in same position
            }
          };
 
         left.setSlotAndKey(lc, lc, Sk);                                                                                 // Insert splitting key
-        left .redistribute();                                                                                           // Redistribute left
-        Right.redistribute();                                                                                           // Redistribute right
+        left .redistributeRemote();                                                                                           // Redistribute left
+        Right.redistributeRemote();                                                                                           // Redistribute right
        }
      };
     subFinish();
@@ -753,28 +767,28 @@ class Slots extends Program                                                     
    {subStart("Slots.mergeFromLeftOdd");
     final Slots right = this;
     final Int       N = NumberOfSlotsToKeys;                                                                            // Number of slots to keys as a constant
-    final Int      rc = right.count();
-    final Int      lc = Left .count();
+    final Int      rc = right.countRemote();
+    final Int      lc = Left .countRemote();
     final Bit       r = new Bit().clear();
 
     new If (lc.Add(rc).lt(numberOfKeys()))                                                                              // Can only merge if the result can fit in one set of slots with space for the additional key
      {void Then()
        {r.set(true);
-        Left .compactSlotsLeft();
-        right.compactSlotsRight();
-        Left .compactKeysLeft( CompactData);
-        right.compactKeysRight(CompactData);
+        Left .compactSlotsLeftRemote();
+        right.compactSlotsRightRemote();
+        Left .compactKeysLeftRemote( CompactData);
+        right.compactKeysRightRemote(CompactData);
         new ForCount (lc)
          {void body(Int Index)
-           {final Int k = Left.getSlotToKeyIndex(Index);                                                                // Index of key from left
-            final Int K = Left.getKeyValue(k);                                                                          // Value of key from left
+           {final Int k = Left.getSlotToKeyIndexRemote(Index);                                                                // Index of key from left
+            final Int K = Left.getKeyValueRemote(k);                                                                          // Value of key from left
             right.setSlotAndKey(Index, k, K);                                                                           // Reinsert left key in right target
            }
          };
 
         setSlotAndKey(lc, lc, Sk);                                                                                      // Insert splitting key
-        Left .redistribute();                                                                                           // Redistribute left
-        right.redistribute();                                                                                           // Redistribute right
+        Left .redistributeRemote();                                                                                           // Redistribute left
+        right.redistributeRemote();                                                                                           // Redistribute right
        }
      };
     subFinish();
