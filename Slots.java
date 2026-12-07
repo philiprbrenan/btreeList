@@ -324,8 +324,8 @@ class Slots extends Program                                                     
    {subStart("Slots.compactKeysLeft");
     final Slots slots = this;
     new I() {void a() {say("CCCCll11", slots.at); } boolean trace() {return false;}};
-    new RemoteExecution(slots.at, computables())
-     {void body()
+//    new RemoteExecution(slots.at, computables())
+//     {void body()
        {new If (empty().flip())                                                                                         // Keys cannot be compacted if the slots are full or empty
          {void Then()
            {new If (full().flip())                                                                                      // Keys cannot be compacted if the slots are full or empty
@@ -347,7 +347,7 @@ class Slots extends Program                                                     
            }
          };
        }
-     };
+//   };
     subFinish();
    }
 
@@ -356,8 +356,8 @@ class Slots extends Program                                                     
    {subStart("Slots.compactKeysRight");
     final Slots slots = this;
     new I() {void a() {say("CCCCrr11", slots.at);} boolean trace() {return false;}};
-    new RemoteExecution(slots.at, computables())
-     {void body()
+//    new RemoteExecution(slots.at, computables())
+//     {void body()
        {new If (empty().flip())                                                                                         // Keys cannot be compacted if the slots are full or empty
          {void Then()
            {new If (full().flip())                                                                                      // Keys cannot be compacted if the slots are full or empty
@@ -379,7 +379,7 @@ class Slots extends Program                                                     
            }
          };
        }
-     };
+//   };
     subFinish();
    }
 
