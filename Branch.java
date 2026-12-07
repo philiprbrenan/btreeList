@@ -2,7 +2,7 @@
 // Branch of a btree implemented using distributed sparse slots.
 // Philip R Brenan at appaapps dot com, Appa Apps Ltd Inc., 2026
 //----------------------------------------------------------------------------------------------------------------------
-// StepDown - make a branch inside the remote  execution block to avoid the long remote parameter list
+// Extend this class from slots
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
@@ -350,14 +350,16 @@ class Branch extends Program implements Program.Locatable                       
   private void compactLeft ()                                                                                           // Compact a branch to the left
    {subStart("Branch.compactLeft");
     slots.compactSlotsLeft();                                                                                           // Compact the slots to match
-    slots.compactKeysLeft((t, s)->{data(t, data(s));});                                                                 // Compact the slots to match
+    final Slots.CompactData sd = slots.new CompactData() {void update() {data(target, data(source));}};                 // Compact data to match
+    slots.compactKeysLeft(sd);                                                                                          // Compact the slots to match
     subFinish();
    }
 
   private void compactRight ()                                                                                          // Compact a branch to the right
    {subStart("Branch.compactRight");
     slots.compactSlotsRight();                                                                                          // Compact the slots to match
-    slots.compactKeysRight((t, s)->{data(t, data(s));});                                                                // Compact the slots to match
+    final Slots.CompactData sd = slots.new CompactData() {void update() {data(target, data(source));}};                 // Compact data to match
+    slots.compactKeysRight(sd);                                                                                         // Compact the slots to match
     subFinish();
    }
 
@@ -424,8 +426,10 @@ class Branch extends Program implements Program.Locatable                       
         final Slots ls = left .slots;
         final Slots Rs = Right.slots;
         left .compactLeft();    Right.compactRight();                                                                   // Compact so both the slots and keys are in opposing extremal positions to avoid collisions when we merge
-        ls.compactKeysLeft( (t, s)->{left .data(t, left .data(s));});
-        Rs.compactKeysRight((t, s)->{Right.data(t, Right.data(s));});
+        final Slots.CompactData ld = slots.new CompactData() {void update() {left .data(target, left .data(source));}}; // Compact data to match
+        final Slots.CompactData Rd = slots.new CompactData() {void update() {Right.data(target, Right.data(source));}}; // Compact data to match
+        ls.compactKeysLeft( ld);
+        Rs.compactKeysRight(Rd);
 
         final Int lt = left .top();                                                                                     // Left top
         final Int Rt = Right.top();                                                                                     // Right top
@@ -452,8 +456,10 @@ class Branch extends Program implements Program.Locatable                       
         final Slots Ls = Left .slots;
         final Slots rs = right.slots;
         Left .compactLeft();    right.compactRight();                                                                   // Compact so both the slots and keys are in opposing extremal positions to avoid collisions when we merge
-        Ls.compactKeysLeft( (t, s)->{Left .data(t, Left .data(s));});
-        rs.compactKeysRight((t, s)->{right.data(t, right.data(s));});
+        final Slots.CompactData Ld = slots.new CompactData() {void update() {Left .data(target, Left .data(source));}}; // Compact data to match
+        final Slots.CompactData rd = slots.new CompactData() {void update() {right.data(target, right.data(source));}}; // Compact data to match
+        Ls.compactKeysLeft( Ld);
+        rs.compactKeysRight(rd);
 
         final Int lt = Left .top();                                                                                     // Left top
         final Int rt = right.top();                                                                                     // Right top
