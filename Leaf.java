@@ -3,8 +3,7 @@
 // Philip R Brenan at appaapps dot com, Appa Apps Ltd Inc., 2026
 //----------------------------------------------------------------------------------------------------------------------
 // Compact left and right could be done in parallel
-// Reduce the amount of data sent in FindLeafKey by creating a leaf description on the remote
-// Extend slots
+// Extend this class from slots
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
@@ -260,19 +259,21 @@ class Leaf extends Program implements Program.Locatable                         
 //D2 Compact                                                                                                            // Compact a leaf to the left or right
 
   private void compactLeft ()                                                                                           // Compact a leaf to the left
-   {new RemoteExecution(at, computables(refSlots.base))
+   {final Slots.CompactData sd = slots.new CompactData() {void update() {data(target, data(source));}};                 // Compact data to match
+    new RemoteExecution(at, computables(refSlots.base))
      {void remoteExecutionBody()
        {slots.compactSlotsLeft();                                                                                       // Compact the slots to match
-        slots.compactKeysLeft((t, s)->{data(t, data(s));});                                                             // Compact the slots to match
+        slots.compactKeysLeft(sd);                                                                                      // Compact the slots to match
        }
      };
    }
 
   private void compactRight ()                                                                                          // Compact a leaf to the right
-   {new RemoteExecution(at, computables(refSlots.base))
+   {final Slots.CompactData sd = slots.new CompactData() {void update() {data(target, data(source));}};                 // Compact data to match
+    new RemoteExecution(at, computables(refSlots.base))
      {void remoteExecutionBody()
        {slots.compactSlotsRight();                                                                                      // Compact the slots to match
-        slots.compactKeysRight((t, s)->{data(t, data(s));});                                                            // Compact the slots to match
+        slots.compactKeysRight(sd);                                                                                     // Compact the slots to match
        }
      };
    }
@@ -300,7 +301,17 @@ class Leaf extends Program implements Program.Locatable                         
   private void copyMergeData (Leaf Source, Int Start, Int End)                                                          // Copy the data values directly in the specified key range from the specified source and place them in the exact same position in the target
    {new ForCount (Start, End)
      {void body(Int Index)
-       {data(Index, Source.data(Index));                                                                                // The keys have been compacted left and right so we can copy them from the source position into the same position in the target without collisions
+       {final Int s = new Int("Source data");                                                                           // The keys have been compacted left and right so we can copy them from the source position into the same position in the target without collisions
+        new RemoteExecution(Source.at, computables(Index, Source.mainMemoryRef.base), s)
+         {void remoteExecutionBody()
+           {s.set(Source.data(Index));                                                                                  // The keys have been compacted left and right so we can copy them from the source position into the same position in the target without collisions
+           }
+         };
+        new RemoteExecution(at, computables(s, Index, mainMemoryRef.base))
+         {void remoteExecutionBody()
+           {data(Index, s);                                                                                             // The keys have been compacted left and right so we can copy them from the source position into the same position in the target without collisions
+           }
+         };
        }
      };
    }
@@ -315,8 +326,10 @@ class Leaf extends Program implements Program.Locatable                         
      {void Then()
        {r.set();
         left .compactLeft();    Right.compactRight();                                                                   // Compact so both the slots and keys are in opposing extremal positions to avoid collisions when we merge
-        left .slots.compactKeysLeft ((t, s)->{left .data(t, left .data(s));});
-        Right.slots.compactKeysRight((t, s)->{Right.data(t, Right.data(s));});
+        final Slots.CompactData ld = slots.new CompactData() {void update() {left .data(target, left .data(source));}}; // Compact data to match
+        final Slots.CompactData Rd = slots.new CompactData() {void update() {Right.data(target, Right.data(source));}}; // Compact data to match
+        left .slots.compactKeysLeft (ld);
+        Right.slots.compactKeysRight(Rd);
 
         left.copyMergeData(Right, new Int(maxSize).Sub(rc), new Int(maxSize()));                                        // Copy the right data values into the left data values
         left.slots.mergeFromRightEven(Right.slots);                                                                     // Merge the slots
@@ -336,8 +349,10 @@ class Leaf extends Program implements Program.Locatable                         
        {r.set();
         Left .compactLeft();
         right.compactRight();                                                                                           // Compact so both the slots and keys are in opposing extremal positions to avoid collisions when we merge
-        Left .slots.compactKeysLeft ((t, s)->{Left .data(t, Left .data(s));});
-        right.slots.compactKeysRight((t, s)->{right.data(t, right.data(s));});
+        final Slots.CompactData Ld = slots.new CompactData() {void update() {Left .data(target, Left .data(source));}}; // Compact data to match
+        final Slots.CompactData rd = slots.new CompactData() {void update() {right.data(target, right.data(source));}}; // Compact data to match
+        Left .slots.compactKeysLeftRemote( Ld);
+        right.slots.compactKeysRightRemote(rd);
 
         right.copyMergeData(Left, Zero, lc);                                                                            // Copy the data values associated with the slots
         right.slots.mergeFromLeftEven(Left.slots);                                                                      // Merge the slots
