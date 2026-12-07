@@ -751,7 +751,7 @@ class Slots extends Program                                                     
       if (immediate() && empty().b()) stop("Insert after find requires a non empty set of slots");                      // The slots must have at least one element
 
       final Bit rd = new Bit().clear();                                                                                 // Block extends far enough up to require a redistribution to create new insertion points within it.  Might it be possible to do this locally without having to redistribute through the entire set of slots?
-      new If (s.ge(p))
+      new If (s.ge(p))                                                                                                  // Nearest free slot is above desired insertion point
        {void Then() {rd.set(s.Sub(p).ge(redistributionWidth()));}
         void Else() {rd.set(p.Sub(s).ge(redistributionWidth()));}
        };
@@ -1051,18 +1051,22 @@ class Slots extends Program                                                     
   Insert insert (Int Key)                                                                                               // Insert a key into slots and return the slot chosen and indicate whether this is a new key or an existing one
    {if (immediate() && usedKeys.full().b()) stop("No more space to insert key:", Key);                                  // No space left
     final Insert i = new Insert();                                                                                      // Record the insertion result
-    new If (empty())                                                                                                    // Slots are empty so insert immediately in the middle
-     {void Then()
-       {i.set(Key, insertEmpty(Key), true);                                                                             // New key as slots are empty
-       }
-      void Else()                                                                                                       // Insert into a free slot while maintaining the order of the slots
-       {final Find f = new Find(Key);                                                                                   // Find nearest existing key in slots
-        new If (f.equal)
-         {void Then() {i.set(Key, f.slot.i(),    false);}                                                               // Existing key
-          void Else() {i.set(Key, f.insert(Key), true);}                                                                // New key in non empty slots per find results
+//    new RemoteExecution(new Int(at), computables(Key, mainMemoryRef.base), i.key, i.slot, i.inserted)
+//     {void body()
+       {new If (empty())                                                                                                // Slots are empty so insert immediately in the middle
+         {void Then()
+           {i.set(Key, insertEmpty(Key), true);                                                                         // New key as slots are empty
+           }
+          void Else()                                                                                                   // Insert into a free slot while maintaining the order of the slots
+           {final Find f = new Find(Key);                                                                               // Find nearest existing key in slots
+            new If (f.equal)
+             {void Then() {i.set(Key, f.slot.i(),    false);}                                                           // Existing key
+              void Else() {i.set(Key, f.insert(Key), true);}                                                            // New key in non empty slots per find results
+             };
+           }
          };
        }
-     };
+//     };
     return i;                                                                                                           // Slot into which the key was inserted
    }
 
@@ -1800,15 +1804,15 @@ Zero:
 """);
         maxSteps(9_999_999);
         execute();
-        check(new Find(new Int( 5)).print(), "Find(slot=Bint(Int: unnamed(593) = 0), lower=Bit: unnamed(115) = true, higher=Bit: unnamed(116) = false, equal=Bit: unnamed(117) = false, empty=Bit: unnamed(118) = false)");
-        check(new Find(new Int(11)).print(), "Find(slot=Bint(Int: unnamed(690) = 0), lower=Bit: unnamed(144) = true, higher=Bit: unnamed(145) = true, equal=Bit: unnamed(146) = true, empty=Bit: unnamed(147) = false)");
-        check(new Find(new Int(15)).print(), "Find(slot=Bint(Int: unnamed(786) = 2), lower=Bit: unnamed(169) = true, higher=Bit: unnamed(170) = false, equal=Bit: unnamed(171) = false, empty=Bit: unnamed(172) = false)");
-        check(new Find(new Int(22)).print(), "Find(slot=Bint(Int: unnamed(1037) = 2), lower=Bit: unnamed(234) = true, higher=Bit: unnamed(235) = true, equal=Bit: unnamed(236) = true, empty=Bit: unnamed(237) = false)");
-        check(new Find(new Int(25)).print(), "Find(slot=Bint(Int: unnamed(1222) = 4), lower=Bit: unnamed(282) = true, higher=Bit: unnamed(283) = false, equal=Bit: unnamed(284) = false, empty=Bit: unnamed(285) = false)");
-        check(new Find(new Int(33)).print(), "Find(slot=Bint(Int: unnamed(1447) = 4), lower=Bit: unnamed(339) = true, higher=Bit: unnamed(340) = true, equal=Bit: unnamed(341) = true, empty=Bit: unnamed(342) = false)");
-        check(new Find(new Int(35)).print(), "Find(slot=Bint(Int: unnamed(1592) = 15), lower=Bit: unnamed(377) = true, higher=Bit: unnamed(378) = false, equal=Bit: unnamed(379) = false, empty=Bit: unnamed(380) = false)");
-        check(new Find(new Int(44)).print(), "Find(slot=Bint(Int: unnamed(1783) = 15), lower=Bit: unnamed(425) = true, higher=Bit: unnamed(426) = true, equal=Bit: unnamed(427) = true, empty=Bit: unnamed(428) = false)");
-        check(new Find(new Int(45)).print(), "Find(slot=Bint(Int: unnamed(1879) = 15), lower=Bit: unnamed(451) = false, higher=Bit: unnamed(452) = true, equal=Bit: unnamed(453) = false, empty=Bit: unnamed(454) = false)");
+        check(new Find(new Int( 5)).print(), "Find(slot=Bint: unnamed(593) = 0, lower=Bit: unnamed(115) = true, higher=Bit: unnamed(116) = false, equal=Bit: unnamed(117) = false, empty=Bit: unnamed(118) = false)");
+        check(new Find(new Int(11)).print(), "Find(slot=Bint: unnamed(690) = 0, lower=Bit: unnamed(144) = true, higher=Bit: unnamed(145) = true, equal=Bit: unnamed(146) = true, empty=Bit: unnamed(147) = false)");
+        check(new Find(new Int(15)).print(), "Find(slot=Bint: unnamed(786) = 2, lower=Bit: unnamed(169) = true, higher=Bit: unnamed(170) = false, equal=Bit: unnamed(171) = false, empty=Bit: unnamed(172) = false)");
+        check(new Find(new Int(22)).print(), "Find(slot=Bint: unnamed(1037) = 2, lower=Bit: unnamed(234) = true, higher=Bit: unnamed(235) = true, equal=Bit: unnamed(236) = true, empty=Bit: unnamed(237) = false)");
+        check(new Find(new Int(25)).print(), "Find(slot=Bint: unnamed(1222) = 4, lower=Bit: unnamed(282) = true, higher=Bit: unnamed(283) = false, equal=Bit: unnamed(284) = false, empty=Bit: unnamed(285) = false)");
+        check(new Find(new Int(33)).print(), "Find(slot=Bint: unnamed(1447) = 4, lower=Bit: unnamed(339) = true, higher=Bit: unnamed(340) = true, equal=Bit: unnamed(341) = true, empty=Bit: unnamed(342) = false)");
+        check(new Find(new Int(35)).print(), "Find(slot=Bint: unnamed(1592) = 15, lower=Bit: unnamed(377) = true, higher=Bit: unnamed(378) = false, equal=Bit: unnamed(379) = false, empty=Bit: unnamed(380) = false)");
+        check(new Find(new Int(44)).print(), "Find(slot=Bint: unnamed(1783) = 15, lower=Bit: unnamed(425) = true, higher=Bit: unnamed(426) = true, equal=Bit: unnamed(427) = true, empty=Bit: unnamed(428) = false)");
+        check(new Find(new Int(45)).print(), "Find(slot=Bint: unnamed(1879) = 15, lower=Bit: unnamed(451) = false, higher=Bit: unnamed(452) = true, equal=Bit: unnamed(453) = false, empty=Bit: unnamed(454) = false)");
        }
      };
    }
@@ -1932,15 +1936,15 @@ Zero:
 """);
         maxSteps(9_999_999);
         execute();
-        check(new Find(new Int( 5)).print(), "Find(slot=Bint(Int: unnamed(555) = 9), lower=Bit: unnamed(108) = true, higher=Bit: unnamed(109) = false, equal=Bit: unnamed(110) = false, empty=Bit: unnamed(111) = false)");
-        check(new Find(new Int(11)).print(), "Find(slot=Bint(Int: unnamed(652) = 9), lower=Bit: unnamed(137) = true, higher=Bit: unnamed(138) = true, equal=Bit: unnamed(139) = true, empty=Bit: unnamed(140) = false)");
-        check(new Find(new Int(15)).print(), "Find(slot=Bint(Int: unnamed(748) = 11), lower=Bit: unnamed(162) = true, higher=Bit: unnamed(163) = false, equal=Bit: unnamed(164) = false, empty=Bit: unnamed(165) = false)");
-        check(new Find(new Int(22)).print(), "Find(slot=Bint(Int: unnamed(976) = 11), lower=Bit: unnamed(224) = true, higher=Bit: unnamed(225) = true, equal=Bit: unnamed(226) = true, empty=Bit: unnamed(227) = false)");
-        check(new Find(new Int(25)).print(), "Find(slot=Bint(Int: unnamed(1138) = 13), lower=Bit: unnamed(269) = true, higher=Bit: unnamed(270) = false, equal=Bit: unnamed(271) = false, empty=Bit: unnamed(272) = false)");
-        check(new Find(new Int(33)).print(), "Find(slot=Bint(Int: unnamed(1340) = 13), lower=Bit: unnamed(323) = true, higher=Bit: unnamed(324) = true, equal=Bit: unnamed(325) = true, empty=Bit: unnamed(326) = false)");
-        check(new Find(new Int(35)).print(), "Find(slot=Bint(Int: unnamed(1542) = 15), lower=Bit: unnamed(376) = true, higher=Bit: unnamed(377) = false, equal=Bit: unnamed(378) = false, empty=Bit: unnamed(379) = false)");
-        check(new Find(new Int(44)).print(), "Find(slot=Bint(Int: unnamed(1810) = 15), lower=Bit: unnamed(446) = true, higher=Bit: unnamed(447) = true, equal=Bit: unnamed(448) = true, empty=Bit: unnamed(449) = false)");
-        check(new Find(new Int(45)).print(), "Find(slot=Bint(Int: unnamed(1906) = 15), lower=Bit: unnamed(472) = false, higher=Bit: unnamed(473) = true, equal=Bit: unnamed(474) = false, empty=Bit: unnamed(475) = false)");
+        check(new Find(new Int( 5)).print(), "Find(slot=Bint: unnamed(555) = 9, lower=Bit: unnamed(108) = true, higher=Bit: unnamed(109) = false, equal=Bit: unnamed(110) = false, empty=Bit: unnamed(111) = false)");
+        check(new Find(new Int(11)).print(), "Find(slot=Bint: unnamed(652) = 9, lower=Bit: unnamed(137) = true, higher=Bit: unnamed(138) = true, equal=Bit: unnamed(139) = true, empty=Bit: unnamed(140) = false)");
+        check(new Find(new Int(15)).print(), "Find(slot=Bint: unnamed(748) = 11, lower=Bit: unnamed(162) = true, higher=Bit: unnamed(163) = false, equal=Bit: unnamed(164) = false, empty=Bit: unnamed(165) = false)");
+        check(new Find(new Int(22)).print(), "Find(slot=Bint: unnamed(976) = 11, lower=Bit: unnamed(224) = true, higher=Bit: unnamed(225) = true, equal=Bit: unnamed(226) = true, empty=Bit: unnamed(227) = false)");
+        check(new Find(new Int(25)).print(), "Find(slot=Bint: unnamed(1138) = 13, lower=Bit: unnamed(269) = true, higher=Bit: unnamed(270) = false, equal=Bit: unnamed(271) = false, empty=Bit: unnamed(272) = false)");
+        check(new Find(new Int(33)).print(), "Find(slot=Bint: unnamed(1340) = 13, lower=Bit: unnamed(323) = true, higher=Bit: unnamed(324) = true, equal=Bit: unnamed(325) = true, empty=Bit: unnamed(326) = false)");
+        check(new Find(new Int(35)).print(), "Find(slot=Bint: unnamed(1542) = 15, lower=Bit: unnamed(376) = true, higher=Bit: unnamed(377) = false, equal=Bit: unnamed(378) = false, empty=Bit: unnamed(379) = false)");
+        check(new Find(new Int(44)).print(), "Find(slot=Bint: unnamed(1810) = 15, lower=Bit: unnamed(446) = true, higher=Bit: unnamed(447) = true, equal=Bit: unnamed(448) = true, empty=Bit: unnamed(449) = false)");
+        check(new Find(new Int(45)).print(), "Find(slot=Bint: unnamed(1906) = 15, lower=Bit: unnamed(472) = false, higher=Bit: unnamed(473) = true, equal=Bit: unnamed(474) = false, empty=Bit: unnamed(475) = false)");
        }
      };
    }
@@ -2555,8 +2559,8 @@ keys     :    0   0   0   0
 
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
-    //test_find(true);
-    test_findRight(true);
+    test_find(true);
+    //test_findRight(true);
    }
 
 // perl -M"MakeWithPerl" -e"MakeWithPerl::makeWithPerl" -I/home/phil/perl/cpan/MakeWithPerl/lib -- --run  "/home/phil/btreeList/Slots.java" --javaHome "/home/phil/btreeList"
