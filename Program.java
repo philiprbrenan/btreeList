@@ -7,6 +7,7 @@
 // Remove initializeJavaMemory(), initializeJavaVars() if possible and move loadMemory call to Memory constructor except initialize vars is needed to debug remoteExecution
 // Memory.Ref must also allow for the case when the base is zero as this can be optimized further
 // ComputableInt so we can remove .base from, computables list in remote execution requests
+// if remote within remote works replace original versions with *Remote versions
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
@@ -35,7 +36,7 @@ public class Program extends Test                                               
   final static boolean             suppressImmediateOnly = true;                                                        // Only run the immediate mode version to establish test results if false otherwise run immediate and delayed modes if true
   final static int                        verilogTimeOut = 4000;                                                        // Time out a Icarus Verilog run after this many seconds if running locally
   final int                deltaInstructionTraceLocation = 2000;                                                        // Definition of near for instructions
-  final int                     instructionTraceLocation = 19; //280704;                                                      // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
+  final int                     instructionTraceLocation = 1005542;                                                     // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
 
   final static FileNames                   verilogFolder = new FileNames().verilog();                                   // Verilog folder contains temporary files which hold the generated Verilog and related files
   final static FileNames              verilogTestsFolder = verilogFolder.tests();                                       // Verilog tests
@@ -3188,6 +3189,8 @@ endmodule
        }
 
       program().inRemoteExecution = this;                                                                               // Transfer parameters to server, execute the code there and return the results
+      for(int c = 0; c < In.length;  ++c) if (In [c] == null) stopIn("Null input parameter provided for remote execution at position:", c);
+      for(int c = 0; c < Out.length; ++c) if (Out[c] == null) stopIn("Null output parameter provided for remote execution at position:", c);
       Collections.addAll(inParameters,  In);
       Collections.addAll(outParameters, Out);
 
