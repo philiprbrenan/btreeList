@@ -4,6 +4,8 @@
 //----------------------------------------------------------------------------------------------------------------------
 // Shorten remote execution parameter lists by copying all constants to each server at the start of server execution
 // Optimize merges by merging into the most full node from the least full node
+// Change freeChain to usedChain as it will be initialized by zeroes
+// make sure immediate os flase when cs is true
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
@@ -37,27 +39,27 @@ class Tree extends Program                                                      
 //D1 Construction                                                                                                       // Construct and layout a tree
 
   final static class Build                                                                                              // Parameters describing a tree
-   {boolean       immediate = true;                                                                                     // Immediate execution mode
-    boolean    clientServer = false;                                                                                    // Client sever mode
-    int          branchSize;                                                                                            // Size of a branch
-    int            leafSize;                                                                                            // Size of a leaf
-    int            nodeSize;                                                                                            // Size of a node: a leaf or a branch whichever is bigger. By using fixed size memory allocation we greatly simplify memory allocation - so it is worth adjusting the branch and leaf sizes to be as equal as possible.
-    int    logTwoSizeOfNode;                                                                                            // Log two size of a node in the tree
+   {boolean               immediate = true;                                                                             // Immediate execution mode
+    boolean            clientServer = false;                                                                            // Client sever mode
+    int                  branchSize;                                                                                    // Size of a branch
+    int                    leafSize;                                                                                    // Size of a leaf
+    int                    nodeSize;                                                                                    // Size of a node: a leaf or a branch whichever is bigger. By using fixed size memory allocation we greatly simplify memory allocation - so it is worth adjusting the branch and leaf sizes to be as equal as possible.
+    int            logTwoSizeOfNode;                                                                                    // Log two size of a node in the tree
 
-    int         maxLeafSize =  4;
-    int       maxBranchSize =  3;
-    int       numberOfNodes = 99;
-    int       rootFanLevels =  0;
-    int          leafFanOut =  0;
-    int        branchFanOut =  0;
+    int                 maxLeafSize =  4;
+    int               maxBranchSize =  3;
+    int               numberOfNodes = 99;
+    int               rootFanLevels =  0;
+    int                  leafFanOut =  0;
+    int                branchFanOut =  0;
 
-    String             name;
-    String       memoryFile;
-    BitSet.Build  freeChain;
-    Branch.Build     branch;
-    Leaf  .Build       leaf;
-    int unitsNeededForNodes;                                                                                            // Bytes needed for all the nodes
-    int  unitsNeededForFree;                                                                                            // Bytes needed for free chain
+    String                     name;
+    String               memoryFile;
+    BitSet.Build          freeChain;
+    Branch.Build             branch;
+    Leaf  .Build               leaf;
+    int         unitsNeededForNodes;                                                                                    // Bytes needed for all the nodes
+    int          unitsNeededForFree;                                                                                    // Bytes needed for free chain
     AddressToArea     addressToArea;                                                                                    // Translate addresses in main memory to areas of memory controlled by each server
     MemoryPositions memoryPositions;                                                                                    // Layout of memory
 
@@ -189,24 +191,20 @@ class Tree extends Program                                                      
     freeChain  = new BitSet(build.freeChain.memory(refFreeChain).parent(this));                                         // Memory for free chain
 
     if (memoryFile == null)                                                                                             // Initialize the tree unless memory has been reloaded from a prior snap shot
-     {new RemoteExecution(new Int(freeChainArea()), computables())
-       {void body()
-         {lockFreeChain();                                                                                              // Lock free chain
-          new ForCount(new Int(numberOfNodes))                                                                          // Initial free chain with root as an allocated leaf. Each active leaf or branch resides in a node of the tree allocated from the free chain. Using a single node size greatly simplifies memory management which is crucial in long running processes like database systems.
-           {void body(Int Index)
-             {freeChain.set(Index);
-             }
-           };
-          unlockFreeChain();                                                                                            // Unlock free chain
+     {lockFreeChain();                                                                                                  // Lock free chain
+      new ForCount(new Int(numberOfNodes))                                                                              // Initial free chain with root as an allocated leaf. Each active leaf or branch resides in a node of the tree allocated from the free chain. Using a single node size greatly simplifies memory management which is crucial in long running processes like database systems.
+       {void body(Int Index)
+         {freeChain.set(Index);
          }
        };
+      unlockFreeChain();                                                                                                // Unlock free chain
 
+      countInc();                                                                                                       // Current height of the tree is the one leaf root
       height(One);                                                                                                      // Current height of the tree is the one leaf root
-
       leaf().unlockLeaf();                                                                                              // Initialize the root as a leaf and unlock it
      }
-
     initializationCodeSize = codeSize();                                                                                // Record the extent of the initialization code so that we can run this far on each server to intialize it.
+
     treeCode();
    }
 
@@ -284,13 +282,12 @@ class Tree extends Program                                                      
    }
 
   Int                root () {return Zero;}                                                                             // The root is always at node zero
-  private Bit  isRootLeaf () {return checkType(root(), BranchOrLeaf.leaf  );}                                           // Whether the root is a leaf
+  private Bit  isRootLeaf () {return checkType(root(), BranchOrLeaf.leaf);}                                             // Whether the root is a leaf
 
   private Bit   checkType (Int Node, BranchOrLeaf Type)                                                                 // Check the type of a node remotely
    {final Int a = nodeAddress(Node);                                                                                    // Area of memory containing node
     final Int t = new Int("t");
-
-    new RemoteExecution(Node, computables(Node), t)                                                                     // Get type of memory area
+    new RemoteExecution(Node, computables(mainMemoryRef.base, Node), t)                                                 // Get type of memory area
      {void body()
        {getLock(Node);
         t.set(mainMemory.getInt(nodeAddress(Node)));                                                                    // The type of the memoryy (Leaf or Branch) is held in the first integer of the memory
@@ -332,28 +329,28 @@ class Tree extends Program                                                      
     final Tree    tree = this;                                                                                          // Current tree
 
     return new Leaf(build.leaf.parent(program()).memory(r).at(Node))                                                    // Return locked leaf based at the indexed address
-     {Bit full()                                                                                                        // Whether the branch should be regarded as full or not
-       {final Bit F = super.full();                                                                                     // Normal result of full
-        if (leafFanOut > 0)                                                                                             // Leaf fan out has been requested
-         {final Int h = tree.height();                                                                                  // Make leaves close to the root small to reduce queuing for the root branch when operating multiple parallel readers. This does waste siomemmeory, but not much over the entire tree whilst the reduced queuing at the root is expected to be a significant improvement
-          final Bit f = new Bit("Full", false);                                                                         // Whether the leaf is full under the criterion of root fan out
-          new If (h.le(rootFanLevels))                                                                                  // Close enough to the root
-           {void Then() {f.set(count().ge(leafFanOut));}                                                                // The amount of fanout requested for leaves close to the root
-            void Else() {f.set(F);}                                                                                     // For other levels use the normal definition of full
-           };
-          return f;
-         }
-        return F;                                                                                                       // Revert to normal definition of full - i.e. when the branch is actually full
-       }
-
-      Int mergeLimit ()                                                                                                 // Maximum size of merge
-       {final Int m = new Int("maxSize").set(maxSize());                                                                // Full size
-        if (leafFanOut > 0)                                                                                             // Leaf fan out has been requested
-         {final Int h = tree.height();                                                                                  // Make leaves close to the root small to reduce queuing for the root branch when operating multiple parallel readers. This does waste siomemmeory, but not much over the entire tree whilst the reduced queuing at the root is expected to be a significant improvement
-          new If (h.le(rootFanLevels)) {void Then() {m.min(leafFanOut);}};                                              // Close enough to the root to  leaf request fan out
-         }
-        return m;                                                                                                       // Revert to normal definition of full - i.e. when the branch is actually full
-       }
+     {//Bit full()                                                                                                        // Whether the branch should be regarded as full or not
+      // {final Bit F = super.full();                                                                                     // Normal result of full
+      //  if (leafFanOut > 0)                                                                                             // Leaf fan out has been requested
+      //   {final Int h = tree.height();                                                                                  // Make leaves close to the root small to reduce queuing for the root branch when operating multiple parallel readers. This does waste siomemmeory, but not much over the entire tree whilst the reduced queuing at the root is expected to be a significant improvement
+      //    final Bit f = new Bit("Full", false);                                                                         // Whether the leaf is full under the criterion of root fan out
+      //    new If (h.le(rootFanLevels))                                                                                  // Close enough to the root
+      //     {void Then() {f.set(count().ge(leafFanOut));}                                                                // The amount of fanout requested for leaves close to the root
+      //      void Else() {f.set(F);}                                                                                     // For other levels use the normal definition of full
+      //     };
+      //    return f;
+      //   }
+      //  return F;                                                                                                       // Revert to normal definition of full - i.e. when the branch is actually full
+      // }
+      //
+      //Int mergeLimit ()                                                                                                 // Maximum size of merge
+      // {final Int m = new Int("maxSize").set(maxSize());                                                                // Full size
+      //  if (leafFanOut > 0)                                                                                             // Leaf fan out has been requested
+      //   {final Int h = tree.height();                                                                                  // Make leaves close to the root small to reduce queuing for the root branch when operating multiple parallel readers. This does waste siomemmeory, but not much over the entire tree whilst the reduced queuing at the root is expected to be a significant improvement
+      //    new If (h.le(rootFanLevels)) {void Then() {m.min(leafFanOut);}};                                              // Close enough to the root to  leaf request fan out
+      //   }
+      //  return m;                                                                                                       // Revert to normal definition of full - i.e. when the branch is actually full
+      // }
      };
    }
 
@@ -379,28 +376,28 @@ class Tree extends Program                                                      
     final Tree   tree = this;                                                                                           // Current tree
 
     return new Branch(build.branch.parent(program()).memory(r).at(Node))                                                // Base branch at the indexed address
-     {Bit full()                                                                                                        // Whether the branch should be regarded as full or not
-       {final Bit F = super.full();                                                                                     // Normal result of full
-        if (rootFanLevels > 0)                                                                                          // Root fan out has been requested
-         {final Int d = tree.height().Dec().sub(level());                                                               // Make branches close to the root small to reduce queuing for the root branch when operating multiple parallel readers. This does waste siomemmeory, but not much over the entire tree whilst the reduced queuing at the root is expected to be a significant improvement
-          final Bit f = new Bit("Full", false);                                                                         // Whether the branch is full under the criterion of root fan out
-          new If (d.le(rootFanLevels))                                                                                  // Close enough to the root
-           {void Then() {f.set(count().gt(branchFanOut));}                                                              // The amount of fan out requested for branches close to the root
-            void Else() {f.set(F);}                                                                                     // For other levels use the normal definition of full
-           };
-          return f;
-         }
-        return F;                                                                                                       // Revert to normal definition of full - i.e. when the branch is actually full
-       }
-
-      Int mergeLimit ()                                                                                                 // Maximum size of merge
-       {final Int m = new Int("maxSize").set(maxSize());                                                                // Full size
-        if (branchFanOut > 0)                                                                                           // Branch fan out has been requested
-         {final Int d = tree.height().Dec().sub(level());                                                               // Make branches close to the root small to reduce queuing for the root branch when operating multiple parallel readers. This does waste siomemmeory, but not much over the entire tree whilst the reduced queuing at the root is expected to be a significant improvement
-          new If (d.le(rootFanLevels)) {void Then() {m.min(branchFanOut);}};                                            // Close enough to the root to branch request fan out
-         }
-        return m;                                                                                                       // Revert to normal definition of full - i.e. when the branch is actually full
-       }
+     {//Bit full()                                                                                                        // Whether the branch should be regarded as full or not
+      // {final Bit F = super.full();                                                                                     // Normal result of full
+      //  if (rootFanLevels > 0)                                                                                          // Root fan out has been requested
+      //   {final Int d = tree.height().Dec().sub(level());                                                               // Make branches close to the root small to reduce queuing for the root branch when operating multiple parallel readers. This does waste siomemmeory, but not much over the entire tree whilst the reduced queuing at the root is expected to be a significant improvement
+      //    final Bit f = new Bit("Full", false);                                                                         // Whether the branch is full under the criterion of root fan out
+      //    new If (d.le(rootFanLevels))                                                                                  // Close enough to the root
+      //     {void Then() {f.set(count().gt(branchFanOut));}                                                              // The amount of fan out requested for branches close to the root
+      //      void Else() {f.set(F);}                                                                                     // For other levels use the normal definition of full
+      //     };
+      //    return f;
+      //   }
+      //  return F;                                                                                                       // Revert to normal definition of full - i.e. when the branch is actually full
+      // }
+      //
+      //Int mergeLimit ()                                                                                                 // Maximum size of merge
+      // {final Int m = new Int("maxSize").set(maxSize());                                                                // Full size
+      //  if (branchFanOut > 0)                                                                                           // Branch fan out has been requested
+      //   {final Int d = tree.height().Dec().sub(level());                                                               // Make branches close to the root small to reduce queuing for the root branch when operating multiple parallel readers. This does waste siomemmeory, but not much over the entire tree whilst the reduced queuing at the root is expected to be a significant improvement
+      //    new If (d.le(rootFanLevels)) {void Then() {m.min(branchFanOut);}};                                            // Close enough to the root to branch request fan out
+      //   }
+      //  return m;                                                                                                       // Revert to normal definition of full - i.e. when the branch is actually full
+      // }
      };
    }
 
@@ -526,7 +523,7 @@ class Tree extends Program                                                      
     return s;
    }
 
-  void dumpMainMemory(String File) {dumpMainMemory(File, Zero);}                                                        // Write main memory memory into a file
+  void dumpMainMemory(String File) {dumpMainMemory(File, null);}                                                        // Write main memory memory into a file
   void dumpMainMemory(String File, Int FileNo)                                                                          // Write main memory memory into an indexed file
    {final int[]m = mainMemory.units;
     final int  N = m.length;
@@ -543,7 +540,7 @@ class Tree extends Program                                                      
 
     class Put
      {Put(int Area, Int Index, String Title)
-       {new RemoteExecution(new Int(Area), computables(FileNo, Index, mainMemoryRef.base))
+       {new RemoteExecution(new Int(Area), computables(Index, mainMemoryRef.base))
          {void body()
            {new I()
              {void a()
@@ -574,7 +571,7 @@ class Tree extends Program                                                      
 
       for(int i = 0; i < numberOfNodes; ++i)                                                                            // Nodes
        {final int I = i;
-        new RemoteExecution(new Int(i), computables(FileNo))
+        new RemoteExecution(new Int(i), computables())
          {void body()
            {new I()
              {void a()
@@ -589,7 +586,7 @@ class Tree extends Program                                                      
          };
        }
 
-      new RemoteExecution(new Int(freeChainArea()), computables(FileNo, refFreeChain.base))
+      new RemoteExecution(new Int(freeChainArea()), computables(refFreeChain.base))
        {void body()
          {new I()
            {void a()
@@ -785,10 +782,11 @@ class Tree extends Program                                                      
      {subStart("Tree."+title());
       final Int p = root().dup();                                                                                       // Start at root
       key.set(Key);                                                                                                     // Record the search key for posterity
-
       new For(mnl())                                                                                                    // Step down from branch to branch
        {void body(Int Index, Bit Continue)
-         {new If (isLeaf(p))                                                                                            // On a leaf
+         {final Bit l = isLeaf(p);
+
+          new If (isLeaf(p))                                                                                            // On a leaf
            {void Then()
              {leaf.set(p);                                                                                              // Show the key and matching leaf, free the read lock after the key and data have been read from the leaf
              }
@@ -1154,7 +1152,7 @@ class Tree extends Program                                                      
         new If (f.slot)                                                                                                 // Key exists in leaf root
          {void Then() {f.setData(Data); unlockRoot();}                                                                  // Update data associated with key via the indexing slot
           void Else()                                                                                                   // The key does not exist in the root leaf
-           {new If (R.full())                                                                                           // Is the leaf full
+           {new If (R.fullRemote())                                                                                     // Is the leaf full
              {void Then()                                                                                               // Split the root leaf to make room for  the new key
                {final Leaf l = leaf(), r = leaf();                                                                      // Child leaves of root branch
                 l.copy(R);                                                                                              // Duplicate the root
@@ -3293,6 +3291,36 @@ Leaf   at:  12 size:   2, count:   2
      };
    }
 
+  static void test_csInsertAscending()
+   {sayCurrentTestName();
+    final int N = 2;
+    final String saveFile = "/tmp/memory/test_csInsertAscending";
+say("AAAA1111", currentCommandLine());
+
+    if (!fileExists(saveFile))                                                                                        // Set up tree
+     {
+say("AAAA2222");
+      final Tree t = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(false).immediate(true))   // Create a server initialization file
+       {protected void treeCode()
+         {dumpMainMemory(saveFile);
+         }
+       };
+     }
+say("AAAA3333");
+    final Tree t = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(saveFile))
+     {protected void treeCode()
+       {new ForCount(One, new Int(N+1))
+         {void body(Int Index)
+           {insert(Index, Index.Mul(11));
+           }
+         };
+        maxSteps(9_999_999);
+        execute();
+        say("AAAA4444", printTree());
+       }
+     };
+   }
+
   static void test_csDeleteAscending()
    {sayCurrentTestName();
     final int    N = 16;
@@ -3636,7 +3664,7 @@ Leaf   at:  12 size:   2, count:   2
     if (runTest(15)) test_csFind();
     if (runTest(16)) test_csDeleteAscending();
     if (runTest(17)) test_csDeleteDescending();
-    if (runTest(18)) {}
+    if (runTest(18)) test_csInsertAscending();
     if (runTest(19)) {}
     if (runTest(20)) {}
    }
@@ -3644,7 +3672,7 @@ Leaf   at:  12 size:   2, count:   2
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
     //test_csFind();
-    test_csDeleteDescending();
+    test_csInsertAscending();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
