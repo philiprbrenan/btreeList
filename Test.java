@@ -1658,7 +1658,9 @@ public class Test                                                               
     return ""+s;
    }
 
-  static boolean onServer() {return mainArguments != null && mainArg("server=") != null;}                               // On server
+  static boolean onServer ()         {return mainArguments != null && mainArg("server=") != null;}                      // On server
+  static int       inArea ()         {return Integer.parseInt(mainArg("area="));}                                       // Memory area controlled by server
+  static boolean   inArea (int Area) {return onServer() && inArea() == Area;}                                           // On server and controlling the specified area of memory
 
 //D1 Tests                                                                                                              // Tests
 
