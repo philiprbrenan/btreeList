@@ -233,9 +233,9 @@ class Tree extends Program                                                      
   private void    unlockHeight () {freeLock(   heightArea());}                                                          // Unlock height of tree
 
   private Int      allocate ()                                                                                          // Allocate a leaf or a branch using the first free node on the free chain
-   {final Int a = new Int("index");
+   {final Int a = new Int("allocated node");
 
-    new RemoteExecution(new Int(freeChainArea()), computables(), a)                                                     // Return index of allocated area
+    new RemoteExecution(new Int(freeChainArea()), computables(mainMemoryRef.base), a)                                   // Return index of allocated area
      {void remoteExecutionBody()
        {lockFreeChain();
         final Bint A = freeChain.firstOne();                                                                            // First element on free chain
@@ -310,8 +310,15 @@ class Tree extends Program                                                      
    }
 
   private void setType (Int Node, BranchOrLeaf Type)                                                                    // Set the type of a node
-   {final Int a = nodeAddress(Node);
-    mainMemory.putInt(a, new Int(Type.value()));
+   {mainMemory.putInt(nodeAddress(Node), new Int(Type.value()));
+   }
+
+  private void setTypeRemote (Int Node, BranchOrLeaf Type)                                                                    // Set the type of a node
+   {new RemoteExecution(Node, computables())
+    {void remoteExecutionBody()
+      {setType(Node, Type);
+      }
+    };
    }
 
   private Bit isBranch (Int Node) {return checkType(Node, BranchOrLeaf.branch);}                                        // Whether the indexed node a branch
@@ -357,7 +364,7 @@ class Tree extends Program                                                      
   private Leaf makeLeaf (Int Node)                                                                                      // Make a leaf description from the specified node given the locked status of the node
    {final Leaf l = leaf(Node, false);
 
-    new RemoteExecution(Node, computables(l.mainMemoryRef.base))
+    new RemoteExecution(Node, computables(Node, l.mainMemoryRef.base))
      {void remoteExecutionBody()
        {l.clear();
         setType(Node, BranchOrLeaf.leaf);
@@ -403,8 +410,8 @@ class Tree extends Program                                                      
 
   private Branch makeBranch (Int Node)                                                                                  // Describe a branch from the specified node
    {final Branch b = branch(Node, false);
-    b.clear();
-    setType(Node, BranchOrLeaf.branch);
+    b.clearRemote();
+    setTypeRemote(Node, BranchOrLeaf.branch);
     return b;
    }
 
@@ -946,7 +953,7 @@ class Tree extends Program                                                      
        {void body(Int Index, Bit Continue)                                                                              // Step up from leaf to root
          {final Int p = step.Sub(Index).add(start).dec();                                                               // Position on path
           final Int b = getPath(p);                                                                                     // Branch index
-          new If (branch(b).full())                                                                                     // On a full branch
+          new If (branch(b).fullRemote())                                                                               // On a full branch
            {void Then() {split.set(p); Continue.set();}                                                                 // Highest full branch so far that will need splitting
             void Else()                                                                                                 // The branch above the highest branch that needs splitting
              {over.set(p);                                                                                              // Branch over highest splitting branch
@@ -1161,12 +1168,12 @@ class Tree extends Program                                                      
                 final Int    k = l.splitRight(r);                                                                       // Split the root leaf in two
                 final Branch b = makeBranch(root());                                                                    // Make the root into a branch
                 b.insert(k, l.getLocation());                                                                           // Insert the left leaf
-                b.top(r.getLocation());                                                                                 // The right leaf becomes top of the root branch
+                b.topRemote(r.getLocation());                                                                           // The right leaf becomes top of the root branch
                 new If (Key.le(k))                                                                                      // Insert left or right leaf depending on key versus splitting key
                  {void Then() {l.insert(Key, Data);}
                   void Else() {r.insert(Key, Data);}
                  };
-                b.level(One);                                                                                           // Level of a root branch made by splitting a leaf
+                b.levelRemote(One);                                                                                     // Level of a root branch made by splitting a leaf
                 heightInc();                                                                                            // The tree is now one level higher as we have split the root leaf
                 l.unlockLeaf(); r.unlockLeaf();
                }
@@ -1187,7 +1194,7 @@ class Tree extends Program                                                      
            {F.setData(Data);                                                                                            // Update data associated with key indexed by the found slot
            }
           void Else()                                                                                                   // Key is not present in the leaf
-           {new If (l.full())                                                                                           // The target leaf is full
+           {new If (l.fullRemote())                                                                                     // The target leaf is full
              {void Then() {insertFullLeaf(Key, Data);}                                                                  // Insert into a tree known to have a branch at the root and probably still has a full target leaf for the key
               void Else() {l.insert(Key, Data);}                                                                        // Insert a new key into a non full leaf
              };
@@ -3295,9 +3302,9 @@ Leaf   at:  12 size:   2, count:   2
 
   static void test_csInsertAscending()
    {sayCurrentTestName();
-    final int N = 2;
-    final String saveFile    = "/tmp/memory/test_csInsertAscending";
-    final String resultsFile = "/tmp/memory/test_csInsertAscending_results";
+    final int N = 4;
+    final String saveFile    = "/tmp/memory/test_csInsertAscending"+N;
+    final String resultsFile = "/tmp/memory/test_csInsertAscending_results"+N;
 say("AAAA1111", currentCommandLine());
 
     if (!fileExists(saveFile))                                                                                        // Set up tree
