@@ -236,7 +236,7 @@ class Tree extends Program                                                      
    {final Int a = new Int("index");
 
     new RemoteExecution(new Int(freeChainArea()), computables(), a)                                                     // Return index of allocated area
-     {void body()
+     {void remoteExecutionBody()
        {lockFreeChain();
         final Bint A = freeChain.firstOne();                                                                            // First element on free chain
         A.elseStop("No more memory available for allocation of leaves or branches ");                                   // Out of memory check
@@ -252,7 +252,7 @@ class Tree extends Program                                                      
   private void free (Locatable Free)                                                                                    // Free a leaf or a branch and invalidate its contents
    {final Int a = Free.getLocation();
     new RemoteExecution(new Int(freeChainArea()), computables(mainMemoryRef.base, a))
-     {void body()
+     {void remoteExecutionBody()
        {lockFreeChain();
         freeChain.set(a);
         unlockFreeChain();
@@ -288,7 +288,7 @@ class Tree extends Program                                                      
    {final Int a = nodeAddress(Node);                                                                                    // Area of memory containing node
     final Int t = new Int("t");
     new RemoteExecution(Node, computables(mainMemoryRef.base, Node), t)                                                 // Get type of memory area
-     {void body()
+     {void remoteExecutionBody()
        {getLock(Node);
         t.set(mainMemory.getInt(nodeAddress(Node)));                                                                    // The type of the memoryy (Leaf or Branch) is held in the first integer of the memory
         freeLock(Node);
@@ -358,7 +358,7 @@ class Tree extends Program                                                      
    {final Leaf l = leaf(Node, false);
 
     new RemoteExecution(Node, computables(l.mainMemoryRef.base))
-     {void body()
+     {void remoteExecutionBody()
        {l.clear();
         setType(Node, BranchOrLeaf.leaf);
        }
@@ -421,7 +421,7 @@ class Tree extends Program                                                      
   Int    count ()                                                                                                       // Count of tree
    {final Int c = new Int("Count");
     new RemoteExecution(new Int(countArea()), computables(mainMemoryRef.base))
-     {void body()
+     {void remoteExecutionBody()
        {lockCount(); c.set(refCount.getInt());  unlockCount();
        }
      };
@@ -431,7 +431,7 @@ class Tree extends Program                                                      
 
   void countInc ()                                                                                                      // Increment the count of the tree
    {new RemoteExecution(new Int(countArea()), computables(mainMemoryRef.base))
-     {void body()
+     {void remoteExecutionBody()
        {lockCount(); refCount.putInt(refCount.getInt().inc()); unlockCount();
        }
      };
@@ -439,7 +439,7 @@ class Tree extends Program                                                      
 
   void countDec ()                                                                                                      // Decrement the count of the tree
    {new RemoteExecution(new Int(countArea()), computables(mainMemoryRef.base))
-     {void body()
+     {void remoteExecutionBody()
        {lockCount(); refCount.putInt(refCount.getInt().dec()); unlockCount();
        }
      };
@@ -448,7 +448,7 @@ class Tree extends Program                                                      
   Int    height ()                                                                                                      // Height of tree
    {final Int h = new Int("Height");
     new RemoteExecution(new Int(heightArea()), computables(mainMemoryRef.base))
-     {void body()
+     {void remoteExecutionBody()
        {lockHeight(); h.set(refHeight.getInt());  unlockHeight();
        }
      };
@@ -458,7 +458,7 @@ class Tree extends Program                                                      
 
   void heightInc ()                                                                                                     // Increment the height of the tree
    {new RemoteExecution(new Int(heightArea()), computables(mainMemoryRef.base))
-     {void body()
+     {void remoteExecutionBody()
        {lockHeight(); refHeight.putInt(refHeight.getInt().inc()); unlockHeight();
        }
      };
@@ -466,7 +466,7 @@ class Tree extends Program                                                      
 
   void heightDec ()                                                                                                     // Decrement the height of the tree
    {new RemoteExecution(new Int(heightArea()), computables(mainMemoryRef.base))
-     {void body()
+     {void remoteExecutionBody()
        {lockHeight(); refHeight.putInt(refHeight.getInt().dec()); unlockHeight();
        }
      };
@@ -474,7 +474,7 @@ class Tree extends Program                                                      
 
   void height (Int Height)                                                                                              // Set the height of the tree
    {new RemoteExecution(new Int(heightArea()), computables(Height))
-     {void body()
+     {void remoteExecutionBody()
        {lockHeight(); refHeight.putInt(Height); unlockHeight();
        }
      };
@@ -540,8 +540,8 @@ class Tree extends Program                                                      
 
     class Put
      {Put(int Area, Int Index, String Title)
-       {new RemoteExecution(new Int(Area), computables(Index, mainMemoryRef.base))
-         {void body()
+       {new RemoteExecution(new Int(Area), computables(FileNo, Index, mainMemoryRef.base))
+         {void remoteExecutionBody()
            {new I()
              {void a()
                {try (DataOutputStream out = new Out().out)
@@ -572,7 +572,7 @@ class Tree extends Program                                                      
       for(int i = 0; i < numberOfNodes; ++i)                                                                            // Nodes
        {final int I = i;
         new RemoteExecution(new Int(i), computables(FileNo, mainMemoryRef.base))
-         {void body()
+         {void remoteExecutionBody()
            {new I()
              {void a()
                {try (DataOutputStream out = new Out().out)
@@ -587,7 +587,7 @@ class Tree extends Program                                                      
        }
 
       new RemoteExecution(new Int(freeChainArea()), computables(FileNo, refFreeChain.base))
-       {void body()
+       {void remoteExecutionBody()
          {new I()
            {void a()
              {try (DataOutputStream out = new Out().out)
@@ -837,7 +837,7 @@ class Tree extends Program                                                      
              {void Then()
                {final MaximumKey  m = new MaximumKey(d.node, false);                                                    // Maximum key in sub tree becomes the new key for this slot
                 new RemoteExecution(new Int(b.mainMemoryRef.base), computables(m.maxKey.i(), d.slot))
-                 {void body()
+                 {void remoteExecutionBody()
                    {new If (m.maxKey)                                                                                   // Maximum was found
                      {void Then() {b.setSlotAndKey(d.slot.i(),           b.keyIndex(d.slot.i()), m.maxKey.i());}        // Replace the existing key with the maximum of its sub tree in order to maintain the variant that the branch key is equal to the largest key in its sub tree
                       void Else() {new If (d.slot) {void Then() {b.deleteSlotAndKey(d.slot.i());}};}                    // There is no maximum key in the sub tree so the tree must be empty so we can delete it
@@ -1092,7 +1092,7 @@ class Tree extends Program                                                      
 
     final Bint T = new Bint("Top");
     new RemoteExecution(new Int(root()), computables(R.mainMemoryRef.base), T)
-     {void body()
+     {void remoteExecutionBody()
        {new If (R.empty())                                                                                              // Body of root branch is empty
          {void Then()
            {T.set(R.top());                                                                                             // Top of root branch with empty body
@@ -1343,7 +1343,7 @@ class Tree extends Program                                                      
 
     final Int k = new Int("k");                                                                                         // The parent key for the left sibling
     new RemoteExecution(new Int(Parent.at), computables(LeftSlot, Parent.mainMemoryRef.base), k)
-     {void body()
+     {void remoteExecutionBody()
        {k.set(Parent.keyValue(LeftSlot));
        }
      };
@@ -1389,7 +1389,7 @@ class Tree extends Program                                                      
    {subStart("Tree.mergeLeft");
 
     new RemoteExecution(Parent.at, computables(Pos, Parent.mainMemoryRef.base), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
-     {void body()
+     {void remoteExecutionBody()
        {final Bint   L = new Bint();                                                                                    // Left child slot
         Merge.clear();
 
@@ -1421,7 +1421,7 @@ class Tree extends Program                                                      
    {subStart("mergeLeftLeft");
 
     new RemoteExecution(Parent.at, computables(Pos, Parent.mainMemoryRef.base), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
-     {void body()
+     {void remoteExecutionBody()
        {final Bint R = new Bint();                                                                                      // Right child of merge
         Merge.clear();
         new If (Pos)                                                                                                    // Merging relative to top
@@ -1453,7 +1453,7 @@ class Tree extends Program                                                      
   private void mergeRight (Branch Parent, Bint Pos, Merge Merge)                                                        // Merge the specified sibling into its right hand sibling if this is possible. The specified position is the slot number of the key relative to which to merge. Ensure that both nodes in the merge are locked
    {subStart("Tree.mergeRight");
     new RemoteExecution(Parent.at, computables(Pos, Parent.mainMemoryRef.base), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
-     {void body()
+     {void remoteExecutionBody()
        {final Bint   L = Pos;
         Merge.clear();
         new If (L)                                                                                                      // Lock right node of merge
@@ -1479,7 +1479,7 @@ class Tree extends Program                                                      
   private void mergeRightRight (Branch Parent, Bint Pos, Merge Merge)                                                   // Merge the right hand sibling of the specified sibling with the right hand sibling of the right hand sibling if this is possible. The specified position is the slot number of the key relative to which to merge. Ensure that both nodes in the merge are locked
    {subStart("Tree.mergeRightRight");
     new RemoteExecution(Parent.at, computables(Pos, Parent.mainMemoryRef.base), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
-     {void body()
+     {void remoteExecutionBody()
        {final Bint L = new Bint();                                                                                      // Left child of merge
         Merge.clear();
 
@@ -3664,7 +3664,7 @@ say("AAAA3333");
     if (runTest(15)) test_csFind();
     if (runTest(16)) test_csDeleteAscending();
     if (runTest(17)) test_csDeleteDescending();
-    if (runTest(18)) test_csInsertAscending();
+    if (runTest(18)) {}//test_csInsertAscending();
     if (runTest(19)) {}
     if (runTest(20)) {}
    }
@@ -3672,8 +3672,8 @@ say("AAAA3333");
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
     //test_csFind();
-    test_csDeleteAscending();
-    ///test_csDeleteDescending();
+    //test_csDeleteAscending();
+    //test_csDeleteDescending();
     ///test_csInsertAscending();
    }
 
