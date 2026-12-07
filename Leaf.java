@@ -113,6 +113,17 @@ class Leaf extends Program implements Program.Locatable                         
     return e;
    }
 
+  Bit fullRemote ()                                                                                                     // Is a remote leaf empty
+   {final Bit e = new Bit("full leaf");
+
+    new RemoteExecution(at, computables(refSlots.base), e)
+     {void body()
+       {e.set(full());
+       }
+     };
+    return e;
+   }
+
   Int countRemote ()                                                                                                    // Count of key value pairs in a remote leaf
    {final Int c = new Int("count key/value pairs in leaf");
     new RemoteExecution(at, computables(refSlots.base), c)
@@ -236,9 +247,13 @@ class Leaf extends Program implements Program.Locatable                         
 
   void insert (Int Key, Int Data)                                                                                       // Insert a key, data pair into a leaf returning the index of the containing slot
    {if (immediate() && slots.new Find(Key).equal.b()) stop("Key already exists in leaf:", Key, print());                // The key must not already be present
-    final Slots.Insert i = slots.insert(Key);                                                                           // Insert key
-    final Int          k = new Int(new Int.Constant(), "insert key", keyIndex(i.slot.i()));                             // Key into which the insertion was performed
-    data(k, Data);
+    new RemoteExecution(new Int(at), computables(Key, Data,  at, mainMemoryRef.base))
+     {void body()
+       {final Slots.Insert i = slots.insert(Key);                                                                       // Insert key
+        final Int          k = new Int(new Int.Constant(), "insert key", keyIndex(i.slot.i()));                         // Key into which the insertion was performed
+        data(k, Data);
+       }
+     };
    }
 
 //D1 Compact, Split, Merge                                                                                              // Compact, split or merge leaves
