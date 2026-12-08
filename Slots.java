@@ -296,9 +296,11 @@ class Slots extends Program                                                     
    {for (int i : range(Slots.length)) putSlotToKeys(new Int(Slots[i]), new Int(i+1));
    }
 
-  void setSlotAndKey (Int P, Int Q, Int K)                                                                              // Set a key and a slot to point to the key
+  void setSlotAndKey (Int P, Int Q, Int K)  {putSlotToKeys(P, Q); putKey (Q, K);}                                       // Set a key and a slot to point to the key
+
+  void setSlotAndKeyRemote (Int P, Int Q, Int K)                                                                        // Set a key and a slot to point to the key
    {new RemoteExecution(at, computables(P, Q, K, mainMemoryRef.base))
-     {void remoteExecutionBody() {putSlotToKeys(P, Q); putKey (Q, K);}
+     {void remoteExecutionBody() {setSlotAndKey(P, Q, K);}
      };
    }
 
@@ -685,7 +687,7 @@ class Slots extends Program                                                     
          {void body(Int Index)
            {final Int k = new Int(new Int.Constant(), "right key index", Right.getSlotToKeyIndexRemote(Index));         // Index of key from right
             final Int K = new Int(new Int.Constant(), "right key value", Right.getKeyValueRemote(k));                   // Value of key from right
-            left.setSlotAndKey(Index, k, K);                                                                            // Reinsert right key into left in same position
+            left.setSlotAndKeyRemote(Index, k, K);                                                                            // Reinsert right key into left in same position
            }
          };
         left .redistributeRemote();                                                                                     // Redistribute left
@@ -716,7 +718,7 @@ class Slots extends Program                                                     
          {void body(Int Index)
            {final Int k = Left.getSlotToKeyIndexRemote(Index);                                                                // Index of key from left
             final Int K = Left.getKeyValueRemote(k);                                                                          // Value of key from left
-            right.setSlotAndKey(Index, k, K);                                                                           // Reinsert left key in right target
+            right.setSlotAndKeyRemote(Index, k, K);                                                                           // Reinsert left key in right target
            }
          };
         Left .redistributeRemote();                                                                                           // Redistribute left
@@ -749,11 +751,11 @@ class Slots extends Program                                                     
          {void body(Int Index)
            {final Int k = Right.getSlotToKeyIndexRemote(Index);                                                         // Index of key from right
             final Int K = Right.getKeyValueRemote(k);                                                                         // Value of key from right
-            left.setSlotAndKey(Index, k, K);                                                                            // Reinsert right key into left in same position
+            left.setSlotAndKeyRemote(Index, k, K);                                                                            // Reinsert right key into left in same position
            }
          };
 
-        left.setSlotAndKey(lc, lc, Sk);                                                                                 // Insert splitting key
+        left.setSlotAndKeyRemote(lc, lc, Sk);                                                                                 // Insert splitting key
         left .redistributeRemote();                                                                                           // Redistribute left
         Right.redistributeRemote();                                                                                           // Redistribute right
        }
@@ -782,11 +784,11 @@ class Slots extends Program                                                     
          {void body(Int Index)
            {final Int k = Left.getSlotToKeyIndexRemote(Index);                                                                // Index of key from left
             final Int K = Left.getKeyValueRemote(k);                                                                          // Value of key from left
-            right.setSlotAndKey(Index, k, K);                                                                           // Reinsert left key in right target
+            right.setSlotAndKeyRemote(Index, k, K);                                                                           // Reinsert left key in right target
            }
          };
 
-        setSlotAndKey(lc, lc, Sk);                                                                                      // Insert splitting key
+        setSlotAndKeyRemote(lc, lc, Sk);                                                                                      // Insert splitting key
         Left .redistributeRemote();                                                                                           // Redistribute left
         right.redistributeRemote();                                                                                           // Redistribute right
        }
