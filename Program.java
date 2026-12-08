@@ -31,7 +31,7 @@ public class Program extends Test                                               
 //final static boolean                        runOpenRAM = true;                                                        // Run OpenRAM to create memories for programs
   final static boolean         compressInstructionLabels = true;                                                        // Reduce the instruction loop case statement by using an array to find the first instruction in the equivalence class associated with each instruction and recording that single instruction id as the sole label for each case statement possibilities
   final static boolean    suppressIntegerUsageStatistics = !github_action;                                              // Print read/write usage of integers
-  final static boolean       suppressInstructionCoverage = !github_action;                                              // Track instruction execution by location in Java code where the instruction was generated
+  final static boolean       suppressInstructionCoverage = true;                                                        // Track instruction execution by location in Java code where the instruction was generated
   final static boolean       suppressExecutionStatistics = true;                                                        // Print wasted read and write operations and other execution statistics
   final static boolean             suppressImmediateOnly = true;                                                        // Only run the immediate mode version to establish test results if false otherwise run immediate and delayed modes if true
   final static int                        verilogTimeOut = 4000;                                                        // Time out a Icarus Verilog run after this many seconds if running locally
@@ -2188,7 +2188,7 @@ endmodule
 //  if (mainMemory.memoryFile != null) mainMemory.loadMemory(mainMemory.memoryFile);                                    // Load memory from a file
 
     if (!suppressInstructionCoverage) initializeInstructionCoverage();                                                  // Update instruction coverage by location in Java code where instruction was generated
-    if (!generateVerilog) say(f("            Code size: %,12d", codeSize()));                                           // Code size check unless we are executing Verilog in which case the code size will be printed after the preparation of the Verilog equivalent so that the uncompressed code size can be compared with the compressed code size
+//  if (!generateVerilog) say(f("            Code size: %,12d", codeSize()));                                           // Code size check unless we are executing Verilog in which case the code size will be printed after the preparation of the Verilog equivalent so that the uncompressed code size can be compared with the compressed code size
 
     for(int i = 0, N = numberOfServers(); i < N; ++i)                                                                   // Start all the requested servers. The code up to her is executed by the client and by each server,  The servers wait here to process requests from the client, the client continues to execute its code transferring work to each server every time it needs access to memory
      {final UnixDomainServer s = unixDomainServers[i] = new UnixDomainServer(i)                                         // Start server on known socket
@@ -2214,8 +2214,10 @@ endmodule
     new Execute(new Execute.Build());                                                                                   // Execute instructions
 
     if (steps >= maxSteps && pc >= 0 && pc < codeSize()) stop("Out of steps after step:", steps);                       // Show ran out of steps
-    if (!generateVerilog) say(f("            Execution: %,12d", steps));                                                // Show number of steps unless we are going to print this in during the Verilog process
-
+    if (!generateVerilog)
+     {final int c = codeSize(), v = ints.size() + bits.size();
+      say(f("            Execution: %,12d, code: %4d, vars: %4d", steps, c, v));                                                // Show number of steps unless we are going to print this in during the Verilog process
+     }
     if (subs .size() > 0) stop("Subroutine starts contains:",  subs);                                                   // Confirm that all subroutine opens had matching closes
     if (checkLocks) checkAllLocksHaveBeenReleased();                                                                    // Optionally confirm that all locks have been released
 
