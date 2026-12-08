@@ -207,6 +207,14 @@ class Branch extends Program implements Program.Locatable                       
   Int               keyValue (Int Index) {return slots.getSlotToKeyValue(Index);}                                       // The value of the key from the index of the slot in the branch
   private Int         getKey (Int Index) {return slots.getKeyValue(Index);}                                             // The value of the indexed key without stepping through the slots first
 
+  void deleteSlotRemote (Int Slot)                                                                                                   // Clear a branch remotely
+   {new RemoteExecution(at, computables(Slot, mainMemoryRef.base))
+     {void remoteExecutionBody()
+       {deleteSlot (Slot);
+       }
+     };
+   }
+
   private Bint getDataFromKey (Int Key, boolean Delete)                                                                 // Get the data associated with a key with the option of deleting the key if found
    {final Slots.Find f = slots.new Find(Key);                                                                           // Find the key
     final Bint       r = new Bint();                                                                                    // Result
