@@ -133,7 +133,6 @@ class Leaf extends Program implements Program.Locatable                         
     return c;
    }
 
-
   private Slots.FindGe findGe(Int Key)   {return slots.new FindGe(Key);}                                                // Find slot containing the first key greater then or equal to the search key
 
   class FirstEntry                                                                                                      // Details of first entry in this leaf
