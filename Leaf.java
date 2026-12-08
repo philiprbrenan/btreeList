@@ -245,11 +245,11 @@ class Leaf extends Program implements Program.Locatable                         
 
   void insert (Int Key, Int Data)                                                                                       // Insert a key, data pair into a leaf returning the index of the containing slot
    {if (immediate() && slots.new Find(Key).equal.b()) stop("Key already exists in leaf:", Key, print());                // The key must not already be present
-    new RemoteExecution(new Int(at), computables(Key, Data,  at, mainMemoryRef.base))
+    final Slots.Insert i = slots.insertRemote(Key);                                                                     // Insert key
+    new RemoteExecution(new Int(at), computables(Data, i.key, l.slot, l.inserted, mainMemoryRef.base))
      {void remoteExecutionBody()
-       {final Slots.Insert i = slots.insert(Key);                                                                       // Insert key
-        final Int          k = new Int(new Int.Constant(), "insert key", keyIndex(i.slot.i()));                         // Key into which the insertion was performed
-        data(k, Data);
+       {final Int k = new Int(new Int.Constant(), "insert key", keyIndex(i.slot.i()));                                  // Key into which the insertion was performed
+        dataRemote(k, Data);
        }
      };
    }
