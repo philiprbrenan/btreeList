@@ -2,10 +2,9 @@
 // Btree with stucks implemented as distributed sparse slots
 // Philip R Brenan at appaapps dot com, Appa Apps Ltd Inc., 2026
 //----------------------------------------------------------------------------------------------------------------------
-// Shorten remote execution parameter lists by copying all constants to each server at the start of server execution
 // Optimize merges by merging into the most full node from the least full node
 // Change freeChain to usedChain as it will be initialized by zeroes
-// make sure immediate os flase when cs is true
+// Make sure immediate is false when cs is true
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
@@ -1334,10 +1333,10 @@ class Tree extends Program                                                      
   private void mergeLeftLeafIntoRightSibling (Branch Parent, Int LeftSlot, Leaf Left, Leaf Right, Bit Unlock)           // Merge the specified left leaf sibling into its right sibling if possible.  The left sibling is specified by the index of its slot in the specified parent, the right by a leaf description
    {subStart("Tree.mergeLeftLeafIntoRightSibling");
     new If (Right.mergeLeft(Left))                                                                                      // Successfully merged
-     {void Then()
-       {Parent.deleteSlot(LeftSlot);                                                                                    // The left sibling can now be unlocked and freed
+     {void Then()                                                                                                       // Remove left sibling leaf from parent and free
+       {Parent.deleteSlotRemote(LeftSlot);                                                                              // Remove leaf leaf from parent
         //Left.unlockLeaf();
-        free(Left);
+        free(Left);                                                                                                     // Free leaf
        }
       void Else()
        {//Left.unlockLeaf();
@@ -1358,10 +1357,10 @@ class Tree extends Program                                                      
      };
 
     new If (Right.mergeLeft(Left, k))                                                                                   // Successfully merged
-     {void Then()                                                                                                       // The left sibling can now be freed
-       {Parent.deleteSlot(LeftSlot);                                                                                    // Remove from parent
+     {void Then()                                                                                                       // Remove left sibling branch from parent and free
+       {Parent.deleteSlotRemote(LeftSlot);                                                                              // Remove left sibling branch from parent
         //Left.unlockBranch();
-        free(Left);
+        free(Left);                                                                                                     // Free removed left branch sibling
        }
       void Else()
        {//Left.unlockBranch();
@@ -3307,7 +3306,7 @@ Leaf   at:  12 size:   2, count:   2
     final String resultsFile = "/tmp/memory/test_csInsertAscending_results"+N;
 say("AAAA1111", currentCommandLine());
 
-    if (!fileExists(saveFile))                                                                                        // Set up tree
+    if (!fileExists(saveFile))                                                                                          // Set up tree
      {
 say("AAAA2222");
       final Tree t = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(false).immediate(true))   // Create a server initialization file
@@ -3332,7 +3331,14 @@ say("AAAA3333");
 say("AAAA4444");
     final Tree p = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(!true).immediate(!false).memoryFile(resultsFile))
      {protected void treeCode()
-       {say("AAAA5555", printTree());
+       {if (N == 4) ok(printTree(), """
+       0002         |
+       (0,4)  2     |
+       [3,4]1       |
+1,2            3,4  |
+(3,0,4)        (2,0)|
+""");
+        else say("AAAA5555", printTree());
        }
      };
    }
