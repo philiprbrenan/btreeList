@@ -1438,7 +1438,7 @@ public class Program extends Test                                               
       return this;
      }
 
-    Memory clearRemote ()                                                                                                     // Clear memory in Java. Example: clear the merge path in Tree
+    Memory clearRemote ()                                                                                               // Clear memory in Java. Example: clear the merge path in Tree
      {subStart("Program.Memory.clear(I)");
       if (readOnly) stop("Target memory is read only and so can not be cleared");
       new RemoteExecution(Zero, computables())
@@ -1450,7 +1450,7 @@ public class Program extends Test                                               
       return this;
      }
 
-    Memory clearRemote (Int Start, int Width)                                                                                 // Clear memory range in Java
+    Memory clearRemote (Int Start, int Width)                                                                           // Clear memory range in Java
      {subStart("Program.Memory.clear(II)");
       if (readOnly) stop("Target memory is read only and so can not be cleared even in part");
       new RemoteExecution(Zero, computables(Start))
@@ -4701,5 +4701,5 @@ Locks, size: 2
    }
  }
 //https://github.com/philiprbrenan/btreeList/compare/oldSha...newSha                                                    // Compare github commits
-// ^(.{10,119}|.{121,})//                                                                                                         // Misplaced comment markers
+// ^(.{10,119}|.{121,})//                                                                                               // Misplaced comment markers
 // \b[A-Za-z_$][A-Za-z0-9_$]*(?:| {2,})\(.*?\)(?: *//[^\r\n]*)?(?:\r?\n *//[^\r\n]*)* *\{                               // Methods declared without intervening space
