@@ -1300,7 +1300,7 @@ class Tree extends Program                                                      
       R.insertEmpty(k, l.getLocation());                                                                                // Insert the left branch below the splitting key
       R.topRemote(r.getLocation());                                                                                     // Insert right as top of root
 
-      R.levelRemote(l.levelRemote().inc());                                                                                   // Level of root is no one more than that of the branches below
+      R.levelRemote(l.levelRemote().inc());                                                                             // Level of root is no one more than that of the branches below
       heightInc();                                                                                                      // Increase height of tree
 
       subFinish();
