@@ -36,7 +36,7 @@ public class Program extends Test                                               
   final static boolean             suppressImmediateOnly = true;                                                        // Only run the immediate mode version to establish test results if false otherwise run immediate and delayed modes if true
   final static int                        verilogTimeOut = 4000;                                                        // Time out a Icarus Verilog run after this many seconds if running locally
   final int                deltaInstructionTraceLocation = 2000;                                                        // Definition of near for instructions
-  final int                     instructionTraceLocation = 842108;                                                      // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
+  final int                     instructionTraceLocation = 324046;                                                      // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
 
   final static FileNames                   verilogFolder = new FileNames().verilog();                                   // Verilog folder contains temporary files which hold the generated Verilog and related files
   final static FileNames              verilogTestsFolder = verilogFolder.tests();                                       // Verilog tests
@@ -2311,8 +2311,13 @@ cd {f}; yosys -q {y}                                                            
     if (Name != null) m.append(" Name: "+Name);                                                                         // Name if known
     if (Constant)     m.append(" constant");                                                                            // Constant or variable
     m.append("\nDefined at:\n"+TraceBack);                                                                              // Variable defined here
-    if (i != null) m.append("\nReferenced at instruction:\n"+i.instructionNumber+"\n"+i.traceBack);                      // Variable referenced here
-    m.append("\n====\n");
+    if (i != null)
+     {m.append("\nReferenced at instruction:\n"+i.instructionNumber+"\n");                                              // Variable referenced here
+      if (i.traceBack != null)
+       {m.append(i.traceBack+"\n====\n");
+       }
+      else m.append("Set instructionTraceLocation to the previous instruction number and rerun\n");                     // Variable referenced here
+     }
     stop(m);                                                                                                            // Stop with message
    }
 
