@@ -19,6 +19,7 @@ my $shaFile     = fpe $folder, q(sha);                                          
 my $wf          = q(.github/workflows/main.yml);                                                                        # Work flow on Ubuntu - compile and test
 my $wfcpd       = q(.github/workflows/cpd.yml);                                                                         # Work flow on Ubuntu - copy paste detection
 my @ext         = qw(c java pl md png gds);                                                                             # Extensions of files to upload to github
+my $javaParms   = q(-XX:+UseZGC -Xmx1g);                                                                                # Java parameters
 my @containers  = (                                                                                                     # Containers to use to run the java code once through each set of EDA tools as it is difficult to combine them in one image
 #[qw(or ghcr.io/philiprbrenan/or_github:latest)],                                                                       # Open ram container - but not in use as OpenRam can only produce small memories
  [qw(sc ghcr.io/philiprbrenan/sc_github:latest)]);                                                                      # Silicon compiler
@@ -173,7 +174,7 @@ END
     - name: $N
       if: \${{             matrix.task == '$N' }}
       run: |
-        java -XX:+UseZGC -cp Classes $c/$C $G
+        java $javaParms -cp Classes $c/$C $G
         tree --prune -I '*.class'
 
     - name: Upload $N
