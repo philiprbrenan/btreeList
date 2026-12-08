@@ -175,10 +175,29 @@ class Branch extends Program implements Program.Locatable                       
     return c;
    }
 
-  void levelRemote (Int Level)                                                                                          // Set the level of remote branch
+  void levelRemote (Int Level)                                                                                          // Set the level of a remote branch
    {new RemoteExecution(at, computables(Level, mainMemoryRef.base))
      {void remoteExecutionBody()
        {level(Level);
+       }
+     };
+   }
+
+  Int levelRemote ()                                                                                                    // Get the level of a remote branch
+   {final Int l = new Int("level of branch");
+    new RemoteExecution(at, computables(mainMemoryRef.base), l)
+     {void remoteExecutionBody()
+       {l.set(level());
+       }
+     };
+    return l;
+   }
+
+  void levelDecRemote ()                                                                                                // Decrement the level of a remote branch
+   {new RemoteExecution(at, computables(mainMemoryRef.base))
+     {void remoteExecutionBody()
+       {if (immediate && level().i() < 1) stop("Level is zero");
+        level(level().Dec());
        }
      };
    }
@@ -227,7 +246,7 @@ class Branch extends Program implements Program.Locatable                       
 
   Int getKeyRemote (Int Index)                                                                                          // Get the value of the indexed key
    {final Int k = new Int("branch key");                                                                                // Indexed key from branch
-    new RemoteExecution(at, computables(Index, mainMemoryRef.base))
+    new RemoteExecution(at, computables(Index, mainMemoryRef.base), k)
      {void remoteExecutionBody()
        {k.set(getKey(Index));
        }
@@ -365,8 +384,8 @@ class Branch extends Program implements Program.Locatable                       
    {subStart("Branch.insertEmpty");
     if (immediate() && !slots.empty().b()) stop("Branch must be empty, but it is not");                                 // Check that the branch is empty
     final Int r = new Int();                                                                                            // The slot containing the inserted key
-    r.set(slots.insertEmpty(Key));                                                                                      // Insert immediately in the center
-    data(Zero, Data);                                                                                                   // Place data in first key slot
+    r.set(slots.insertEmptyRemote(Key));                                                                                // Insert immediately in the center
+    dataRemote(Zero, Data);                                                                                             // Place data in first key slot
     subFinish();
     return r;                                                                                                           // Return the slot in the branch in which the key, data pair was actually inserted
    }
@@ -377,17 +396,17 @@ class Branch extends Program implements Program.Locatable                       
 
   private void compactLeft ()                                                                                           // Compact a branch to the left
    {subStart("Branch.compactLeft");
-    slots.compactSlotsLeft();                                                                                           // Compact the slots to match
+    slots.compactSlotsLeftRemote();                                                                                           // Compact the slots to match
     final Slots.CompactData sd = slots.new CompactData() {void update() {data(target, data(source));}};                 // Compact data to match
-    slots.compactKeysLeft(sd);                                                                                          // Compact the slots to match
+    slots.compactKeysLeftRemote(sd);                                                                                          // Compact the slots to match
     subFinish();
    }
 
   private void compactRight ()                                                                                          // Compact a branch to the right
    {subStart("Branch.compactRight");
-    slots.compactSlotsRight();                                                                                          // Compact the slots to match
+    slots.compactSlotsRightRemote();                                                                                          // Compact the slots to match
     final Slots.CompactData sd = slots.new CompactData() {void update() {data(target, data(source));}};                 // Compact data to match
-    slots.compactKeysRight(sd);                                                                                         // Compact the slots to match
+    slots.compactKeysRightRemote(sd);                                                                                         // Compact the slots to match
     subFinish();
    }
 
@@ -435,7 +454,7 @@ class Branch extends Program implements Program.Locatable                       
    {subStart("Branch.copyMergeData");
     new ForCount (Start, End)
      {void body(Int Index)
-       {data(Index, Source.data(Index));                                                                                // The keys have been compacted left and right so we can copy them from the source position into the same position in the target without collisions
+       {dataRemote(Index, Source.dataRemote(Index));                                                                    // The keys have been compacted left and right so we can copy them from the source position into the same position in the target without collisions
        }
      };
     subFinish();
@@ -444,8 +463,8 @@ class Branch extends Program implements Program.Locatable                       
   Bit mergeRight (Branch Right, Int Sk)                                                                                 // Merge the specified branch into the right of this branch separating the two by the specified splitting key
    {subStart("Branch.mergeRight");
     final Branch left = this;
-    final Int      lc = new Int(new Int.Constant(), "left count",  left .count());
-    final Int      rc = new Int(new Int.Constant(), "right count", Right.count());
+    final Int      lc = new Int(new Int.Constant(), "left count",  left .countRemote());
+    final Int      rc = new Int(new Int.Constant(), "right count", Right.countRemote());
     final Bit       r = new Bit().clear();
 
     new If (lc.Add(rc).lt(mergeLimit()))
@@ -456,14 +475,14 @@ class Branch extends Program implements Program.Locatable                       
         left .compactLeft();    Right.compactRight();                                                                   // Compact so both the slots and keys are in opposing extremal positions to avoid collisions when we merge
         final Slots.CompactData ld = slots.new CompactData() {void update() {left .data(target, left .data(source));}}; // Compact data to match
         final Slots.CompactData Rd = slots.new CompactData() {void update() {Right.data(target, Right.data(source));}}; // Compact data to match
-        ls.compactKeysLeft( ld);
-        Rs.compactKeysRight(Rd);
+        ls.compactKeysLeftRemote( ld);
+        Rs.compactKeysRightRemote(Rd);
 
-        final Int lt = left .top();                                                                                     // Left top
-        final Int Rt = Right.top();                                                                                     // Right top
+        final Int lt = left .topRemote();                                                                                     // Left top
+        final Int Rt = Right.topRemote();                                                                                     // Right top
         left.copyMergeData(Right, new Int(maxSize).Sub(rc), new Int(maxSize()));                                        // Copy the right data values into the left data values
-        left.top(Rt);                                                                                                   // Set right top
-        left.data(lc, lt);                                                                                              // Place left top in left data values
+        left.topRemote(Rt);                                                                                                   // Set right top
+        left.dataRemote(lc, lt);                                                                                              // Place left top in left data values
         ls.mergeFromRightOdd(Rs, Sk);                                                                                   // Merge the slots
        }
      };
@@ -486,13 +505,13 @@ class Branch extends Program implements Program.Locatable                       
         Left .compactLeft();    right.compactRight();                                                                   // Compact so both the slots and keys are in opposing extremal positions to avoid collisions when we merge
         final Slots.CompactData Ld = slots.new CompactData() {void update() {Left .data(target, Left .data(source));}}; // Compact data to match
         final Slots.CompactData rd = slots.new CompactData() {void update() {right.data(target, right.data(source));}}; // Compact data to match
-        Ls.compactKeysLeft( Ld);
-        rs.compactKeysRight(rd);
+        Ls.compactKeysLeftRemote( Ld);
+        rs.compactKeysRightRemote(rd);
 
-        final Int lt = Left .top();                                                                                     // Left top
-        final Int rt = right.top();                                                                                     // Right top
+        final Int lt = Left .topRemote();                                                                               // Left top
+        final Int rt = right.topRemote();                                                                               // Right top
         right.copyMergeData(Left, Zero, lc);                                                                            // Copy the left data values into the right data values
-        right.data(lc, lt);                                                                                             // Place left top in left data values
+        right.dataRemote(lc, lt);                                                                                       // Place left top in left data values
         rs.mergeFromLeftOdd(Ls, Sk);                                                                                    // Merge the slots
        }
      };
