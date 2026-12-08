@@ -5,6 +5,7 @@
 // Optimize merges by merging into the most full node from the least full node
 // Change freeChain to usedChain as it will be initialized by zeroes
 // Make sure immediate is false when cs is true
+// Replace .getLocation() with .at
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
@@ -312,8 +313,8 @@ class Tree extends Program                                                      
    {mainMemory.putInt(nodeAddress(Node), new Int(Type.value()));
    }
 
-  private void setTypeRemote (Int Node, BranchOrLeaf Type)                                                                    // Set the type of a node
-   {new RemoteExecution(Node, computables())
+  private void setTypeRemote (Int Node, BranchOrLeaf Type)                                                              // Set the type of a node
+   {new RemoteExecution(Node, computables(Node))
     {void remoteExecutionBody()
       {setType(Node, Type);
       }
@@ -1293,13 +1294,13 @@ class Tree extends Program                                                      
       l.copy(R);                                                                                                        // Copy the root into the left branch
 
       final Int    k = splitKey = l.splitRight(r);                                                                      // Splitting key
-      R.clear();                                                                                                        // Clear the root
+      R.clearRemote();                                                                                                  // Clear the root
       makeBranch(R.getLocation());                                                                                      // Mark the root as a branch
 
       R.insertEmpty(k, l.getLocation());                                                                                // Insert the left branch below the splitting key
-      R.top(r.getLocation());                                                                                           // Insert right as top of root
+      R.topRemote(r.getLocation());                                                                                     // Insert right as top of root
 
-      R.level(l.level().inc());                                                                                         // Level of root is no one more than that of the branches below
+      R.levelRemote(l.levelRemote().inc());                                                                                   // Level of root is no one more than that of the branches below
       heightInc();                                                                                                      // Increase height of tree
 
       subFinish();
@@ -3301,21 +3302,17 @@ Leaf   at:  12 size:   2, count:   2
 
   static void test_csInsertAscending()
    {sayCurrentTestName();
-    final int N = 4;
+    final int N = 16;
     final String saveFile    = "/tmp/memory/test_csInsertAscending"+N;
     final String resultsFile = "/tmp/memory/test_csInsertAscending_results"+N;
-say("AAAA1111", currentCommandLine());
 
     if (!fileExists(saveFile))                                                                                          // Set up tree
-     {
-say("AAAA2222");
-      final Tree t = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(false).immediate(true))   // Create a server initialization file
+     {final Tree t = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(false).immediate(true))   // Create a server initialization file
        {protected void treeCode()
          {dumpMainMemory(saveFile);
          }
        };
      }
-say("AAAA3333");
     final Tree t = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(saveFile))
      {protected void treeCode()
        {new ForCount(One, new Int(N+1))
@@ -3328,7 +3325,6 @@ say("AAAA3333");
         execute();
        }
      };
-say("AAAA4444");
     final Tree p = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(!true).immediate(!false).memoryFile(resultsFile))
      {protected void treeCode()
        {if (N == 4) ok(printTree(), """
@@ -3338,7 +3334,101 @@ say("AAAA4444");
 1,2            3,4  |
 (3,0,4)        (2,0)|
 """);
-        else say("AAAA5555", printTree());
+        else if (N == 8) ok(printTree(), """
+       0002         0004         0006         |
+       (0,0)        (0,2)        (0,4)  2     |
+       [3,0]1       [4,2]1       [7,4]1       |
+1,2          3,4          5,6            7,8  |
+(3,0,0)      (4,0,2)      (7,0,4)        (2,0)|
+""");
+        else if (N == 12) ok(printTree(), """
+                                                 0008                          |
+                                                 (0,4)  5                      |
+                                                 [9,4]2                        |
+       0002          0004          0006                          0010          |
+       (9,0,0)       (9,0,2)       (9,0,4) 8                     (5,0,4) 2     |
+       [3,0]1        [4,2]1        [7,4]1                        [10,4]1       |
+1,2           3,4           5,6             7,8          9,10             11,12|
+(3,9,0)       (4,9,2)       (7,9,4)         (8,9)        (10,5,4)         (2,5)|
+""");
+        else if (N == 16) ok(printTree(), """
+                                                 0008                                                       |
+                                                 (0,2)  5                                                   |
+                                                 [9,2]2                                                     |
+       0002          0004          0006                          0010          0012           0014          |
+       (9,0,0)       (9,0,2)       (9,0,4) 8                     (5,0,0)       (5,0,2)        (5,0,4) 2     |
+       [3,0]1        [4,2]1        [7,4]1                        [10,0]1       [6,2]1         [12,4]1       |
+1,2           3,4           5,6             7,8          9,10           11,12         13,14            15,16|
+(3,9,0)       (4,9,2)       (7,9,4)         (8,9)        (10,5,0)       (6,5,2)       (12,5,4)         (2,5)|
+""");
+        else say("AAAA9999", printTree());
+       }
+     };
+   }
+
+  static void test_csInsertDescending()
+   {sayCurrentTestName();
+    final int N = 16;
+    final String saveFile    = "/tmp/memory/test_csInsertDescending"+N;
+    final String resultsFile = "/tmp/memory/test_csInsertDescending_results"+N;
+
+    if (!fileExists(saveFile))                                                                                          // Set up tree
+     {final Tree t = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(false).immediate(true))   // Create a server initialization file
+       {protected void treeCode()
+         {dumpMainMemory(saveFile);
+         }
+       };
+     }
+    final Tree t = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(saveFile))
+     {protected void treeCode()
+       {new ForCount(One, new Int(N+1))
+         {void body(Int Index)
+           {final Int k = new Int(N+1).Sub(Index);
+            insert(Index, Index.Mul(11));
+           }
+         };
+        dumpMainMemory(resultsFile);
+        maxSteps(9_999_999);
+        execute();
+       }
+     };
+    final Tree p = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(!true).immediate(!false).memoryFile(resultsFile))
+     {protected void treeCode()
+       {if (N == 4) ok(printTree(), """
+       0002         |
+       (0,4)  2     |
+       [3,4]1       |
+1,2            3,4  |
+(3,0,4)        (2,0)|
+""");
+        else if (N == 8) ok(printTree(), """
+       0002         0004         0006         |
+       (0,0)        (0,2)        (0,4)  2     |
+       [3,0]1       [4,2]1       [7,4]1       |
+1,2          3,4          5,6            7,8  |
+(3,0,0)      (4,0,2)      (7,0,4)        (2,0)|
+""");
+        else if (N == 12) ok(printTree(), """
+                                                 0008                          |
+                                                 (0,4)  5                      |
+                                                 [9,4]2                        |
+       0002          0004          0006                          0010          |
+       (9,0,0)       (9,0,2)       (9,0,4) 8                     (5,0,4) 2     |
+       [3,0]1        [4,2]1        [7,4]1                        [10,4]1       |
+1,2           3,4           5,6             7,8          9,10             11,12|
+(3,9,0)       (4,9,2)       (7,9,4)         (8,9)        (10,5,4)         (2,5)|
+""");
+        else if (N == 16) ok(printTree(), """
+                                                 0008                                                       |
+                                                 (0,2)  5                                                   |
+                                                 [9,2]2                                                     |
+       0002          0004          0006                          0010          0012           0014          |
+       (9,0,0)       (9,0,2)       (9,0,4) 8                     (5,0,0)       (5,0,2)        (5,0,4) 2     |
+       [3,0]1        [4,2]1        [7,4]1                        [10,0]1       [6,2]1         [12,4]1       |
+1,2           3,4           5,6             7,8          9,10           11,12         13,14            15,16|
+(3,9,0)       (4,9,2)       (7,9,4)         (8,9)        (10,5,0)       (6,5,2)       (12,5,4)         (2,5)|
+""");
+        else say("AAAA9999", printTree());
        }
      };
    }
@@ -3687,16 +3777,13 @@ say("AAAA4444");
     if (runTest(16)) test_csDeleteAscending();
     if (runTest(17)) test_csDeleteDescending();
     if (runTest(18)) test_csInsertAscending();
-    if (runTest(19)) {}
+    if (runTest(19)) test_csInsertDescending();
     if (runTest(20)) {}
    }
 
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
-    //test_csFind();
-    //test_csDeleteAscending();
-    //test_csDeleteDescending();
-    test_csInsertAscending();
+    test_csInsertDescending();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
