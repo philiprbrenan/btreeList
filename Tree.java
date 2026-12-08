@@ -27,7 +27,7 @@ class Tree extends Program                                                      
   final Memory.Ref   mainMemoryRef;                                                                                     // Memory used by tree leaves and branches
   final Memory.Ref        refNodes;                                                                                     // The nodes associated with this tree
   final Memory.Ref    refFreeChain;                                                                                     // The free chain for this tree
-  final Memory.Ref        refCount;                                                                                     // The number of keys in this tree
+  final Memory.Ref        refCount;                                                                                     // The number of keys in this tree over all leaves
   final Memory.Ref       refHeight;                                                                                     // The height of the tree
   final Build                build;                                                                                     // Memory containing the tree base followed by the leaves and branches of the tree
   final int    linesToPrintABranch = 4;                                                                                 // The number of lines required to print a branch
@@ -199,7 +199,7 @@ class Tree extends Program                                                      
        };
       unlockFreeChain();                                                                                                // Unlock free chain
 
-      countInc();                                                                                                       // Current height of the tree is the one leaf root
+//    countInc();                                                                                                       // Current height of the tree is the one leaf root
       height(One);                                                                                                      // Current height of the tree is the one leaf root
       leaf().unlockLeaf();                                                                                              // Initialize the root as a leaf and unlock it
      }
@@ -3783,7 +3783,6 @@ Leaf   at:  12 size:   2, count:   2
 
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
-    test_csInsertDescending();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
