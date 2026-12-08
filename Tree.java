@@ -3673,7 +3673,7 @@ Leaf   at:  12 size:   2, count:   2
        0002          0004          0006                          0010          0012           0014          |
        (9,0,0)       (9,0,2)       (9,0,4) 8                     (5,0,0)       (5,0,2)        (5,0,4) 2     |
        [3,0]1        [4,2]1        [7,4]1                        [10,0]1       [6,2]1         [12,4]1       |
-1,2           3,4           5,6             7,8          9,10           11,12         13,14            16   |
+1,2           3,4           5,6             7,8          9,10           11,12         13,14            15   |
 (3,9,0)       (4,9,2)       (7,9,4)         (8,9)        (10,5,0)       (6,5,2)       (12,5,4)         (2,5)|
                                                  0008                                          |
                                                  (0,2)  5                                      |
@@ -3782,7 +3782,8 @@ Leaf   at:  12 size:   2, count:   2
    }
 
   static void newTests()                                                                                                // Tests being worked on
-   {//oldTests();
+   {oldTests();
+    //test_insert();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
