@@ -218,6 +218,14 @@ class Slots extends Program                                                     
     return k;
    }
 
+  void putKeyValueRemote (Int Index, Int Value)
+   {new RemoteExecution(at, computables(Index, Value, mainMemoryRef.base))
+     {void remoteExecutionBody()
+       {putKeyValue(Index, Value);
+       }
+     };
+   }
+
   Bint indexOfFirstKey ()                                                                                                // Index of first key if there is one
    {final Bint f = firstSlot();                                                                                         // First used slot
     new If (f) {void Then() {f.set(getSlotToKeyIndex(f.i()));}};                                                        // Location of key associated with first used slot
@@ -590,7 +598,7 @@ class Slots extends Program                                                     
 
   Int splitRightOdd (Slots Right)                                                                                       // Split a full set of slots that contains an odd number of entries redistributing the slots in the source and target slots. Return the index of the splitting key
    {subStart("Slots.splitRightOdd");
-    final Int N = new Int(new Int.Constant(), "count",             count());                                            // Number of keys is use
+    final Int N = new Int(new Int.Constant(), "count",             countRemote());                                      // Number of keys is use
     final Int M = new Int(new Int.Constant(), "midPoint",          N.Down());                                           // Mid point
     final Int R = new Int(new Int.Constant(), "right range start", M.Inc());                                            // Start of right range
     if (immediate() && N.i() < 3) stop("Odd slot set must have at least three keys to be split right");                 // Minimum splittable size
@@ -599,11 +607,11 @@ class Slots extends Program                                                     
     left.compactSlotsLeftRemote();                                                                                      // Compacting the source on the left will not affect the order of the keys
     Right.copy(left);                                                                                                   // Duplicate left into right
 
-    final Int sk = new Int(new Int.Constant(), "splitting key index", left.getSlotToKeyIndex(M));                       // Get the index of the splitting key. The actual key can be recovered from the index.
-    final Int sK = new Int(new Int.Constant(), "splitting key value", left.getKeyValue(sk)     );                       // Value of the splitting key
+    final Int sk = new Int(new Int.Constant(), "splitting key index", left.getSlotToKeyIndexRemote(M));                 // Get the index of the splitting key. The actual key can be recovered from the index.
+    final Int sK = new Int(new Int.Constant(), "splitting key value", left.getKeyValueRemote(sk)     );                 // Value of the splitting key
 
-//    new ForCount(R)    {void body(Int Index) {Right.delete(Index);}};                                                   // Clear lower half of target right slots
-//    new ForCount(M, N) {void body(Int Index) {left .delete(Index);}};                                                   // Clear upper half of left slots
+//    new ForCount(R)    {void body(Int Index) {Right.delete(Index);}};                                                 // Clear lower half of target right slots
+//    new ForCount(M, N) {void body(Int Index) {left .delete(Index);}};                                                 // Clear upper half of left slots
 
     new RemoteExecution(Right.at, computables(R, Right.mainMemoryRef.base))
      {void remoteExecutionBody()
@@ -617,7 +625,7 @@ class Slots extends Program                                                     
        }
      };
 
-    left.putKeyValue(sk, sK);                                                                                           // Leave splitting key in position so that the returned splitting key index can still refer to it, but the slot has been marked as free so it is only valid until it is overwritten
+    left.putKeyValueRemote(sk, sK);                                                                                           // Leave splitting key in position so that the returned splitting key index can still refer to it, but the slot has been marked as free so it is only valid until it is overwritten
 
     left .redistributeRemote();                                                                                         // Redistribute source and target slots if requested
     Right.redistributeRemote();
@@ -627,7 +635,7 @@ class Slots extends Program                                                     
 
   Int splitLeftOdd (Slots Left)                                                                                         // Split a full set of slots that contains an odd number of entries optionally redistributing the slots in the source and target slots. Return the index of the splitting key
    {subStart("Slots.splitLeftOdd");
-    final Int N = new Int(new Int.Constant(), "count",             count());                                            // Number of keys is use
+    final Int N = new Int(new Int.Constant(), "count",             countRemote());                                      // Number of keys is use
     final Int M = new Int(new Int.Constant(), "midPoint",          N.Down());                                           // Mid point
     final Int R = new Int(new Int.Constant(), "right range start", M.Inc());                                            // Start of right range
     if (immediate() && N.i() < 3) stop("Odd slot set must have at least three keys to be split left");                  // Minimum splittable size
@@ -636,11 +644,11 @@ class Slots extends Program                                                     
     right.compactSlotsLeftRemote();                                                                                     // Compacting the source on the left will not affect the order of the keys
     Left.copy(right);                                                                                                   // Duplicate left into right
 
-    final Int sk = new Int(new Int.Constant(), "splitting key index", right.getSlotToKeyIndex(M));                      // Get the index of the splitting key. The actual key can be recovered from the index.
-    final Int sK = new Int(new Int.Constant(), "splitting key value", right.getKeyValue(sk));                           // Value of the splitting key
+    final Int sk = new Int(new Int.Constant(), "splitting key index", right.getSlotToKeyIndexRemote(M));                // Get the index of the splitting key. The actual key can be recovered from the index.
+    final Int sK = new Int(new Int.Constant(), "splitting key value", right.getKeyValueRemote(sk));                     // Value of the splitting key
 
 //    new ForCount(R)     {void body(Int Index) {right.delete(Index);}};                                                // Clear lower half of target right slots
-    right.putKeyValue(sk, sK);                                                                                          // Leave splitting key in position so that the returned splitting key index can still refer to it, but the slot has been marked as free so it is only valid until it is overwritten
+    right.putKeyValueRemote(sk, sK);                                                                                    // Leave splitting key in position so that the returned splitting key index can still refer to it, but the slot has been marked as free so it is only valid until it is overwritten
 //    new ForCount(M, N)  {void body(Int Index) {Left .delete(Index);}};                                                // Clear upper half of left slots
 
     new RemoteExecution(right.at, computables(R, right.mainMemoryRef.base))
@@ -649,7 +657,7 @@ class Slots extends Program                                                     
        }
      };
 
-    right.putKeyValue(sk, sK);                                                                                          // Leave splitting key in position so that the returned splitting key index can still refer to it, but the slot has been marked as free so it is only valid until it is overwritten
+    right.putKeyValueRemote(sk, sK);                                                                                          // Leave splitting key in position so that the returned splitting key index can still refer to it, but the slot has been marked as free so it is only valid until it is overwritten
 
     new RemoteExecution(Left.at, computables(M, N, Left.mainMemoryRef.base))
      {void remoteExecutionBody()
@@ -1212,11 +1220,29 @@ class Slots extends Program                                                     
   Insert insert (Int Key)                                                                                               // Insert a key into slots and return the slot chosen and indicate whether this is a new key or an existing one
    {if (immediate() && usedKeys.full().b()) stop("No more space to insert key:", Key);                                  // No space left
     final Insert i = new Insert();                                                                                      // Record the insertion result
-//    new RemoteExecution(new Int(at), computables(Key, mainMemoryRef.base), i.key, i.slot, i.inserted)
-//     {void body()
+    new If (empty())                                                                                                // Slots are empty so insert immediately in the middle
+     {void Then()
+       {i.set(Key, insertEmpty(Key), true);                                                                        // New key as slots are empty
+       }
+      void Else()                                                                                                   // Insert into a free slot while maintaining the order of the slots
+       {final Find f = new Find(Key);                                                                               // Find nearest existing key in slots
+        new If (f.equal)
+         {void Then() {i.set(Key, f.slot.i(),    false);}                                                           // Existing key
+          void Else() {i.set(Key, f.insert(Key), true);}                                                            // New key in non empty slots per find results
+         };
+       }
+     };
+    return i;                                                                                                           // Slot into which the key was inserted
+   }
+
+  Insert insertRemote (Int Key)                                                                                       // Insert a key into slots known to be empty and return the slot chosen
+   {if (immediate() && usedKeys.full().b()) stop("No more space to insert key:", Key);                                  // No space left
+    final Insert i = new Insert();                                                                                      // Record the insertion result
+    new RemoteExecution(at, computables(Key, mainMemoryRef.base), i.key, i.slot, i.inserted)
+     {void remoteExecutionBody()
        {new If (empty())                                                                                                // Slots are empty so insert immediately in the middle
          {void Then()
-           {i.set(Key, insertEmpty(Key), true);                                                                         // New key as slots are empty
+           {i.set(Key, insertEmpty(Key), true);                                                                        // New key as slots are empty
            }
           void Else()                                                                                                   // Insert into a free slot while maintaining the order of the slots
            {final Find f = new Find(Key);                                                                               // Find nearest existing key in slots
@@ -1227,14 +1253,21 @@ class Slots extends Program                                                     
            }
          };
        }
-//     };
+     };
     return i;                                                                                                           // Slot into which the key was inserted
    }
 
   Int insertEmpty (Int Key)                                                                                             // Insert a key into slots known to be empty and return the slot chosen
    {if (immediate() && !usedKeys.empty().b()) stop("Slots must be empty");                                              // Slots must be empty
-    final Int P = new Int();                                                                                            // Slot into which the key was inserted
-    setSlotAndKey(P.set(numberOfKeys), Zero, Key);                                                                      // Insert immediately in the center
+    final Int P = new Int("Maximum number of keys in branch").set(numberOfKeys);                                        // Slot into which the key was inserted
+    setSlotAndKey(P, Zero, Key);                                                                                        // Insert immediately in the center
+    return P;                                                                                                           // Place key in first key slot
+   }
+
+  Int insertEmptyRemote (Int Key)                                                                                       // Insert a key into slots known to be empty and return the slot chosen
+   {if (immediate() && !usedKeys.empty().b()) stop("Slots must be empty");                                              // Slots must be empty
+    final Int P = new Int("Maximum number of keys in branch").set(numberOfKeys);                                        // Slot into which the key was inserted
+    setSlotAndKeyRemote(P, Zero, Key);                                                                                  // Insert immediately in the center
     return P;                                                                                                           // Place key in first key slot
    }
 
