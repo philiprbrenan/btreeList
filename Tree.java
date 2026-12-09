@@ -4654,7 +4654,3 @@ Leaf   at:  12 size:   2, count:   2
    }
  }
 // perl -M"MakeWithPerl" -e"MakeWithPerl::makeWithPerl" -I/home/phil/perl/cpan/MakeWithPerl/lib -- --run  "/home/phil/btreeList/Tree.java" --javaHome "/home/phil/btreeList"
-| Line | Current text | Correction |
-|---:|---|---|
-| 206 | `intialize` | `initialize` |
-| 342, 356, 389, 403 | `some memory` | `memory` |
