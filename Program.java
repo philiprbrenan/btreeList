@@ -1597,14 +1597,13 @@ public class Program extends Test                                               
 
 //D2 Memory references                                                                                                  // References to byte memory
 
-    final class Ref                                                                                                     // Reference into memory from a variable base
+    final class Ref extends Int                                                                                         // Reference into memory from a variable base
      {final Int    base;                                                                                                // Base for data structure in memory
       final int  offset;                                                                                                // Offset from base
-      final Int address = new Int("memory address");                                                                    // Resulting address
       final Memory    m = Memory.this;
 
-      Ref ()                    {base = new Int("base").set(0); offset = 0;}                                            // Create a new base
-      Ref (Ref Ref, int Offset) {base = Ref.base;  offset = Ref.offset + Offset;}                                       // Step up from an existing base
+      Ref ()                    {super("address"); base = new Int("base").set(0); offset = 0;}                          // Create a new base
+      Ref (Ref Ref, int Offset) {super("address"); base = Ref.base;  offset = Ref.offset + Offset;}                     // Step up from an existing base
 
       void     copy (Ref Source, int Width){m.copy(Source.m, Source.address(), address(), Width);}                      // Copy the specified memory possibly from this or another memory
       void    clear (int Width)            {m.clear(address(), Width);}                                                 // Clear memory by setting its bytes to zero
@@ -1615,7 +1614,7 @@ public class Program extends Test                                               
       void    putInt (Int I, Int J)        {m.putInt(       address().add(I), J);}                                      // Set the int at the indicated position relative to the start to the specified value
       void    putBit (Int I, Bit K)        {m.putBit(       address().mul(Integer.SIZE).add(I), K);}                    // Set the bit at the bit indexed position
       Ref       step (int Width)           {return new Ref(this, Width);}                                               // Step up from an existing ref to make a new one - only while not executing
-      Int    address ()                    {address.set(offset);  return base == null ? address : address.add(base);}   // Address from base and offset: offset is always present while base is optional.
+      Int    address ()                    {set(offset);  return base == null ? this : add(base);}                      // Address from base and offset: offset is always present while base is optional.
 
       int     getInt (int I) {                                        return units[I+base.i()+offset];}                 // Get an integer immediately when debugging
       boolean getBit (int I) {final int i = getInt(I / Integer.SIZE); return Test.getBit(i, I % Integer.SIZE);}         // Get a boolean  immediately when debugging
@@ -4702,3 +4701,4 @@ Locks, size: 2
 //https://github.com/philiprbrenan/btreeList/compare/oldSha...newSha                                                    // Compare github commits
 // ^(.{10,119}|.{121,})//                                                                                               // Misplaced comment markers
 // \b[A-Za-z_$][A-Za-z0-9_$]*(?:| {2,})\(.*?\)(?: *//[^\r\n]*)?(?:\r?\n *//[^\r\n]*)* *\{                               // Methods declared without intervening space
+// perl -M"MakeWithPerl" -e"MakeWithPerl::makeWithPerl" -I/home/phil/perl/cpan/MakeWithPerl/lib -- --run  "/home/phil/btreeList/Tree.java" --javaHome "/home/phil/btreeList"
