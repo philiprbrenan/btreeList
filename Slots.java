@@ -2026,7 +2026,7 @@ Zero:
         check(new Find(new Int( 5)).print(), "Find(slot=Bint: unnamed(481) = 0, lower=Bit: unnamed(115) = true, higher=Bit: unnamed(116) = false, equal=Bit: unnamed(117) = false, empty=Bit: unnamed(118) = false)");
         check(new Find(new Int(11)).print(), "Find(slot=Bint: unnamed(562) = 0, lower=Bit: unnamed(144) = true, higher=Bit: unnamed(145) = true, equal=Bit: unnamed(146) = true, empty=Bit: unnamed(147) = false)");
         check(new Find(new Int(15)).print(), "Find(slot=Bint: unnamed(642) = 2, lower=Bit: unnamed(169) = true, higher=Bit: unnamed(170) = false, equal=Bit: unnamed(171) = false, empty=Bit: unnamed(172) = false)");
-        check(new Find(new Int(22)).print(), "Find(slot=Bint: unnamed(850) = 2, lower=Bit: unnamed(234) = true, higher=Bit: unnamed(235) = true, equal=Bit: unnamed(236) = true, empty=Bit: unnamed(237) = false))");
+        check(new Find(new Int(22)).print(), "Find(slot=Bint: unnamed(850) = 2, lower=Bit: unnamed(234) = true, higher=Bit: unnamed(235) = true, equal=Bit: unnamed(236) = true, empty=Bit: unnamed(237) = false)");
         check(new Find(new Int(25)).print(), "Find(slot=Bint: unnamed(1004) = 4, lower=Bit: unnamed(282) = true, higher=Bit: unnamed(283) = false, equal=Bit: unnamed(284) = false, empty=Bit: unnamed(285) = false)");
         check(new Find(new Int(33)).print(), "Find(slot=Bint: unnamed(1191) = 4, lower=Bit: unnamed(339) = true, higher=Bit: unnamed(340) = true, equal=Bit: unnamed(341) = true, empty=Bit: unnamed(342) = false)");
         check(new Find(new Int(35)).print(), "Find(slot=Bint: unnamed(1312) = 15, lower=Bit: unnamed(377) = true, higher=Bit: unnamed(378) = false, equal=Bit: unnamed(379) = false, empty=Bit: unnamed(380) = false)");
@@ -2777,7 +2777,9 @@ keys     :    0   0   0   0
    }
 
   static void newTests()                                                                                                // Tests being worked on
-   {oldTests();
+   {//oldTests();
+    test_find();
+    test_findRight();
    }
 
 // perl -M"MakeWithPerl" -e"MakeWithPerl::makeWithPerl" -I/home/phil/perl/cpan/MakeWithPerl/lib -- --run  "/home/phil/btreeList/Slots.java" --javaHome "/home/phil/btreeList"
