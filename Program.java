@@ -7,8 +7,6 @@
 // Remove initializeJavaMemory(), initializeJavaVars() if possible and move loadMemory call to Memory constructor except initialize vars is needed to debug remoteExecution
 // If remote within remote works replace original versions with *Remote versions
 // Reduce memory used by InstructionMatches
-// Memory.Ref must also allow for the case when the base is zero as this can be optimized further
-// ComputableInt so we can remove .base from, computables list in remote execution requests
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
