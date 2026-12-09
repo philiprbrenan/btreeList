@@ -2,7 +2,7 @@
 // Leaf of a B-tree implemented using distributed sparse slots.
 // Philip R Brenan at appaapps dot com, Appa Apps Ltd Inc., 2026
 //----------------------------------------------------------------------------------------------------------------------
-// Compact left and right could be done in parallel
+// Compact left and right should be done in parallel
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
@@ -144,7 +144,7 @@ class Leaf extends Program implements Program.Locatable                         
     return c;
    }
 
-  private Slots.FindGe findGe(Int Key)   {return slots.new FindGe(Key);}                                                // Find slot containing the first key greater then or equal to the search key
+  private Slots.FindGe findGe(Int Key)   {return slots.new FindGe(Key);}                                                // Find slot containing the first key greater than or equal to the search key
 
   class FirstEntry                                                                                                      // Details of first entry in this leaf
    {final Bint slot;                                                                                                    // Index of first slot
