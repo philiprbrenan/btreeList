@@ -117,7 +117,7 @@ class Branch extends Program implements Program.Locatable                       
 
   Int dataRemote (Int Index)                                                                                            // Get the index of the indexed child of the specified branch
    {final Int d = new Int("data");
-    new RemoteExecution(at, computables(Index, mainMemoryRef.base), d)
+    new RemoteExecution(at, computables(Index, mainMemoryRef), d)
      {void remoteExecutionBody()
        {d.set(data(Index));
        }
@@ -136,7 +136,7 @@ class Branch extends Program implements Program.Locatable                       
    }
 
   void topRemote (Int Top)                                                                                              // Get value of top for a remote branch
-   {new RemoteExecution(at, computables(Top, mainMemoryRef.base))
+   {new RemoteExecution(at, computables(Top, mainMemoryRef))
      {void remoteExecutionBody()
        {refTop.putInt(Top);
        }
@@ -176,7 +176,7 @@ class Branch extends Program implements Program.Locatable                       
    }
 
   void levelRemote (Int Level)                                                                                          // Set the level of a remote branch
-   {new RemoteExecution(at, computables(Level, mainMemoryRef.base))
+   {new RemoteExecution(at, computables(Level, mainMemoryRef))
      {void remoteExecutionBody()
        {level(Level);
        }
@@ -185,7 +185,7 @@ class Branch extends Program implements Program.Locatable                       
 
   Int levelRemote ()                                                                                                    // Get the level of a remote branch
    {final Int l = new Int("level of branch");
-    new RemoteExecution(at, computables(mainMemoryRef.base), l)
+    new RemoteExecution(at, computables(mainMemoryRef), l)
      {void remoteExecutionBody()
        {l.set(level());
        }
@@ -194,7 +194,7 @@ class Branch extends Program implements Program.Locatable                       
    }
 
   void levelDecRemote ()                                                                                                // Decrement the level of a remote branch
-   {new RemoteExecution(at, computables(mainMemoryRef.base))
+   {new RemoteExecution(at, computables(mainMemoryRef))
      {void remoteExecutionBody()
        {if (immediate && level().i() < 1) stop("Level is zero");
         level(level().Dec());
@@ -203,7 +203,7 @@ class Branch extends Program implements Program.Locatable                       
    }
 
   void moveLastChildInBodyOfParentToTop()                                                                               // Move last child in body of parent to top
-   {new RemoteExecution(new Int(at), computables(mainMemoryRef.base))
+   {new RemoteExecution(new Int(at), computables(mainMemoryRef))
     {void remoteExecutionBody()
       {final Bint s = lastSlot();                                                                                       // Last slot in body of parent
         new If (s)
@@ -218,7 +218,7 @@ class Branch extends Program implements Program.Locatable                       
    }
 
   void clearRemote ()                                                                                                   // Clear a branch remotely
-   {new RemoteExecution(at, computables(mainMemoryRef.base))
+   {new RemoteExecution(at, computables(mainMemoryRef))
      {void remoteExecutionBody()
        {mainMemoryRef.clear(bytesNeeded());
        }
@@ -237,7 +237,7 @@ class Branch extends Program implements Program.Locatable                       
   private Int         getKey (Int Index) {return slots.getKeyValue(Index);}                                             // The value of the indexed key without stepping through the slots first
 
   void deleteSlotRemote (Int Slot)                                                                                      // Delete a slot from a branch
-   {new RemoteExecution(at, computables(Slot, mainMemoryRef.base))
+   {new RemoteExecution(at, computables(Slot, mainMemoryRef))
      {void remoteExecutionBody()
        {deleteSlot (Slot);
        }
@@ -246,7 +246,7 @@ class Branch extends Program implements Program.Locatable                       
 
   Int getKeyRemote (Int Index)                                                                                          // Get the value of the indexed key
    {final Int k = new Int("branch key");                                                                                // Indexed key from branch
-    new RemoteExecution(at, computables(Index, mainMemoryRef.base), k)
+    new RemoteExecution(at, computables(Index, mainMemoryRef), k)
      {void remoteExecutionBody()
        {k.set(getKey(Index));
        }
@@ -292,7 +292,7 @@ class Branch extends Program implements Program.Locatable                       
 
     StepDown (Int Key)                                                                                                  // Return a reference to the next branch down whose sub tree might contain the specified key
      {key.set(Key);                                                                                                     // Record the search key
-      new RemoteExecution(at, computables(Key, mainMemoryRef.base), node, slot, eqKey)
+      new RemoteExecution(at, computables(Key, mainMemoryRef), node, slot, eqKey)
        {void remoteExecutionBody() {stepDown(Key);}                                                                     // Lock the branch
        };
      }
@@ -330,7 +330,7 @@ class Branch extends Program implements Program.Locatable                       
 
   void stepDownAndDeleteRemote(Int Key)                                                                                 // Delete the slot containing the specified key assuming it is present
    {final StepDown d = new StepDown(Key);
-    new RemoteExecution(at, computables(Key, d.slot, mainMemoryRef.base))
+    new RemoteExecution(at, computables(Key, d.slot, mainMemoryRef))
      {void remoteExecutionBody()
        {d.delete();
        }
@@ -339,7 +339,7 @@ class Branch extends Program implements Program.Locatable                       
 
   void insert (Int Key, Int Data)                                                                                       // Insert a key, data pair into a branch assuming the key is not already present. Return the slot insertion details
    {if (immediate() && slots.new Find(Key).equal.b()) stop("Key already exists in branch:", Key, print());              // The key must not already be present
-    new RemoteExecution(at, computables(Key, Data, mainMemoryRef.base))
+    new RemoteExecution(at, computables(Key, Data, mainMemoryRef))
      {void remoteExecutionBody()
        {final Slots.Insert i = slots.insert(Key);
         final Int          k = keyIndex(i.slot.i());
