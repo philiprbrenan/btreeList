@@ -160,7 +160,7 @@ class Slots extends Program                                                     
 
   Int countRemote ()
    {final Int c = new Int("count set bits");
-    new RemoteExecution(at, computables(mainMemoryRef.base), c)
+    new RemoteExecution(at, computables(mainMemoryRef), c)
      {void remoteExecutionBody()
        {c.set(count());
        }
@@ -170,7 +170,7 @@ class Slots extends Program                                                     
 
   Bit emptyRemote ()
    {final Bit e = new Bit("empty slots");
-    new RemoteExecution(at, computables(mainMemoryRef.base), e)
+    new RemoteExecution(at, computables(mainMemoryRef), e)
      {void remoteExecutionBody()
        {e.set(empty());
        }
@@ -180,7 +180,7 @@ class Slots extends Program                                                     
 
   Bint lastSlotRemote ()
    {final Bint l = new Bint("last");
-    new RemoteExecution(at, computables(mainMemoryRef.base), l)
+    new RemoteExecution(at, computables(mainMemoryRef), l)
      {void remoteExecutionBody()
        {l.copy(lastSlot());
        }
@@ -190,7 +190,7 @@ class Slots extends Program                                                     
 
   Int getSlotToKeyIndexRemote (Int Index)
    {final Int k = new Int("Key Index");
-    new RemoteExecution(at, computables(Index, mainMemoryRef.base), k)
+    new RemoteExecution(at, computables(Index, mainMemoryRef), k)
      {void remoteExecutionBody()
        {k.set(getSlotToKeyIndex(Index));
        }
@@ -200,7 +200,7 @@ class Slots extends Program                                                     
 
   Int getSlotToKeyValueRemote (Int Index)
    {final Int k = new Int("Key");
-    new RemoteExecution(at, computables(Index, mainMemoryRef.base), k)
+    new RemoteExecution(at, computables(Index, mainMemoryRef), k)
      {void remoteExecutionBody()
        {k.set(getSlotToKeyValue(Index));
        }
@@ -210,7 +210,7 @@ class Slots extends Program                                                     
 
   Int getKeyValueRemote (Int Index)
    {final Int k = new Int("Key");
-    new RemoteExecution(at, computables(Index, mainMemoryRef.base), k)
+    new RemoteExecution(at, computables(Index, mainMemoryRef), k)
      {void remoteExecutionBody()
        {k.set(getKeyValue(Index));
        }
@@ -219,7 +219,7 @@ class Slots extends Program                                                     
    }
 
   void putKeyValueRemote (Int Index, Int Value)
-   {new RemoteExecution(at, computables(Index, Value, mainMemoryRef.base))
+   {new RemoteExecution(at, computables(Index, Value, mainMemoryRef))
      {void remoteExecutionBody()
        {putKeyValue(Index, Value);
        }
@@ -307,7 +307,7 @@ class Slots extends Program                                                     
   void setSlotAndKey (Int P, Int Q, Int K)  {putSlotToKeys(P, Q); putKey (Q, K);}                                       // Set a key and a slot to point to the key
 
   void setSlotAndKeyRemote (Int P, Int Q, Int K)                                                                        // Set a key and a slot to point to the key
-   {new RemoteExecution(at, computables(P, Q, K, mainMemoryRef.base))
+   {new RemoteExecution(at, computables(P, Q, K, mainMemoryRef))
      {void remoteExecutionBody() {setSlotAndKey(P, Q, K);}
      };
    }
@@ -376,7 +376,7 @@ class Slots extends Program                                                     
 
   void compactSlotsLeftRemote ()                                                                                        // Compact the slots to the left hand side
    {subStart("Slots.compactSlotsLeft");
-    new RemoteExecution(at, computables(mainMemoryRef.base))
+    new RemoteExecution(at, computables(mainMemoryRef))
      {void remoteExecutionBody()
        {compactSlotsLeft();
        }
@@ -402,7 +402,7 @@ class Slots extends Program                                                     
 
   void compactSlotsRightRemote ()                                                                                       // Compact the slots to the right hand side
    {subStart("Slots.compactSlotsRight");
-    new RemoteExecution(at, computables(mainMemoryRef.base))
+    new RemoteExecution(at, computables(mainMemoryRef))
      {void remoteExecutionBody()
        {compactSlotsRight();
        }
@@ -448,7 +448,7 @@ class Slots extends Program                                                     
    }
   void compactKeysLeftRemote (CompactData CompactData)                                                                  // Compact the keys to the left using as few moves as possible while allowing the caller to observe the moves made
    {subStart("Slots.compactKeysLeft");
-    new RemoteExecution(at, computables(mainMemoryRef.base))
+    new RemoteExecution(at, computables(mainMemoryRef))
      {void remoteExecutionBody()
        {compactKeysLeft(CompactData);
        }
@@ -487,7 +487,7 @@ class Slots extends Program                                                     
    }
   void compactKeysRightRemote (CompactData CompactData)                                                                 // Compact the keys to the right using as few moves as possible while allowing the caller to observe the moves made
    {subStart("Slots.compactKeysRight");
-    new RemoteExecution(at, computables(mainMemoryRef.base))
+    new RemoteExecution(at, computables(mainMemoryRef))
      {void remoteExecutionBody()
        {compactKeysRight(CompactData);                                                                                  // Keys cannot be compacted if the slots are full or empty
        }
@@ -523,7 +523,7 @@ class Slots extends Program                                                     
 
   void redistributeRemote ()                                                                                            // Improve insert performance by making the slots sparse while leaving the keys in their current positions
    {subStart("Slots.redistribute");
-    new RemoteExecution(at, computables(mainMemoryRef.base))
+    new RemoteExecution(at, computables(mainMemoryRef))
      {void remoteExecutionBody()
        {redistribute();
        }
@@ -546,13 +546,13 @@ class Slots extends Program                                                     
     Right.copy(left);                                                                                                   // Duplicate left into right
 
     final Int sk = new Int(new Int.Constant(), "splitting  key", left.getSlotToKeyValueRemote(M.Dec()));                // The splitting key is always equal to the largest element in its sub tree
-    new RemoteExecution(Right.at, computables(M, Right.mainMemoryRef.base))
+    new RemoteExecution(Right.at, computables(M, Right.mainMemoryRef))
      {void remoteExecutionBody()
        {new ForCount(M)    {void body(Int Index) {Right.delete(Index);}};                                               // Clear lower half of target right slots
        }
      };
 
-    new RemoteExecution(left.at, computables(M, N, left.mainMemoryRef.base))
+    new RemoteExecution(left.at, computables(M, N, left.mainMemoryRef))
      {void remoteExecutionBody()
        {new ForCount(M, N) {void body(Int Index) {left .delete(Index);}};                                               // Clear upper half of left slots
        }
@@ -576,13 +576,13 @@ class Slots extends Program                                                     
 
     final Int sk = new Int(new Int.Constant(), "splitting key", right.getSlotToKeyValueRemote(M.Dec()));                // The splitting key is always equal to the largest element in its sub tree
 
-    new RemoteExecution(right.at, computables(M, right.mainMemoryRef.base))
+    new RemoteExecution(right.at, computables(M, right.mainMemoryRef))
      {void remoteExecutionBody()
        {new ForCount(M)    {void body(Int Index) {right.delete(Index);}};                                               // Clear lower half of target right slots
        }
      };
 
-    new RemoteExecution(Left.at, computables(M, N, Left.mainMemoryRef.base))
+    new RemoteExecution(Left.at, computables(M, N, Left.mainMemoryRef))
      {void remoteExecutionBody()
        {new ForCount(M, N) {void body(Int Index) {Left .delete(Index);}};                                               // Clear upper half of left slots
        }
@@ -613,13 +613,13 @@ class Slots extends Program                                                     
 //    new ForCount(R)    {void body(Int Index) {Right.delete(Index);}};                                                 // Clear lower half of target right slots
 //    new ForCount(M, N) {void body(Int Index) {left .delete(Index);}};                                                 // Clear upper half of left slots
 
-    new RemoteExecution(Right.at, computables(R, Right.mainMemoryRef.base))
+    new RemoteExecution(Right.at, computables(R, Right.mainMemoryRef))
      {void remoteExecutionBody()
        {new ForCount(R)    {void body(Int Index) {Right.delete(Index);}};                                               // Clear lower half of target right slots
        }
      };
 
-    new RemoteExecution(left.at, computables(M, N, left.mainMemoryRef.base))
+    new RemoteExecution(left.at, computables(M, N, left.mainMemoryRef))
      {void remoteExecutionBody()
        {new ForCount(M, N) {void body(Int Index) {left .delete(Index);}};                                               // Clear upper half of left slots
        }
@@ -651,7 +651,7 @@ class Slots extends Program                                                     
     right.putKeyValueRemote(sk, sK);                                                                                    // Leave splitting key in position so that the returned splitting key index can still refer to it, but the slot has been marked as free so it is only valid until it is overwritten
 //    new ForCount(M, N)  {void body(Int Index) {Left .delete(Index);}};                                                // Clear upper half of left slots
 
-    new RemoteExecution(right.at, computables(R, right.mainMemoryRef.base))
+    new RemoteExecution(right.at, computables(R, right.mainMemoryRef))
      {void remoteExecutionBody()
        {new ForCount(R)    {void body(Int Index) {right.delete(Index);}};                                               // Clear lower half of target right slots
        }
@@ -659,7 +659,7 @@ class Slots extends Program                                                     
 
     right.putKeyValueRemote(sk, sK);                                                                                    // Leave splitting key in position so that the returned splitting key index can still refer to it, but the slot has been marked as free so it is only valid until it is overwritten
 
-    new RemoteExecution(Left.at, computables(M, N, Left.mainMemoryRef.base))
+    new RemoteExecution(Left.at, computables(M, N, Left.mainMemoryRef))
      {void remoteExecutionBody()
        {new ForCount(M, N) {void body(Int Index) {Left .delete(Index);}};                                               // Clear upper half of left slots
        }
@@ -902,7 +902,7 @@ class Slots extends Program                                                     
 
     Int insertRemote (Int Key)                                                                                          // Insert a key into the slots in light of the find result and return the slot chosen. The slots are assumed to be not empty.
      {final Int r = new Int("slot for key");
-      new RemoteExecution(at, computables(slot, Key, lower, higher, equal, empty, mainMemoryRef.base), r)
+      new RemoteExecution(at, computables(slot, Key, lower, higher, equal, empty, mainMemoryRef), r)
        {void remoteExecutionBody()
          {r.set(insert(Key));
          }
@@ -1238,7 +1238,7 @@ class Slots extends Program                                                     
   Insert insertRemote (Int Key)                                                                                         // Insert a key into slots known to be empty and return the slot chosen
    {if (immediate() && usedKeys.full().b()) stop("No more space to insert key:", Key);                                  // No space left
     final Insert i = new Insert();                                                                                      // Record the insertion result
-    new RemoteExecution(at, computables(Key, mainMemoryRef.base), i.key, i.slot, i.inserted)
+    new RemoteExecution(at, computables(Key, mainMemoryRef), i.key, i.slot, i.inserted)
      {void remoteExecutionBody()
        {new If (empty())                                                                                                // Slots are empty so insert immediately in the middle
          {void Then()
@@ -2777,9 +2777,9 @@ keys     :    0   0   0   0
    }
 
   static void newTests()                                                                                                // Tests being worked on
-   {//oldTests();
-    test_find();
-    test_findRight();
+   {oldTests();
+    //test_find();
+    //test_findRight();
    }
 
 // perl -M"MakeWithPerl" -e"MakeWithPerl::makeWithPerl" -I/home/phil/perl/cpan/MakeWithPerl/lib -- --run  "/home/phil/btreeList/Slots.java" --javaHome "/home/phil/btreeList"
