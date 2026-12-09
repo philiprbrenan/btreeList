@@ -95,10 +95,22 @@ class Leaf extends Program implements Program.Locatable                         
   private Bint   nextSlot (Int Pos)              {return slots.nextSlot(Pos);}                                          // Next occupied slot after the given slot
   private Bint   prevSlot (Int Pos)              {return slots.prevSlot(Pos);}                                          // Previous occupied slot before the given slot
   private Bint   lastSlot ()                     {return slots.lastSlot();}                                             // Last occupied slot
+
   Bint            lastKey ()                                                                                            // Last key in leaf if there is one
    {final Bint i = lastSlot();                                                                                          // Index of slot referencing last key
     new If (i) {void Then() {i.set(keyValue(i.i()));}};                                                                 // Last key in leaf if there is one
     return i;
+   }
+
+  Bint      lastKeyRemote ()                                                                                            // Last key in leaf if there is one
+   {final Bint l = new Bint("Last key");                                                                                // Index of slot referencing last key
+    new RemoteExecution(at, computables(mainMemoryRef.base), l)
+     {void remoteExecutionBody()
+       {final Bint i = lastSlot();                                                                                      // Index of slot referencing last key
+        new If (i) {void Then() {l.copy(lastKey());}};
+       }
+     };
+    return l;
    }
 
   Bit emptyRemote ()                                                                                                    // Is a remote leaf empty
