@@ -22,7 +22,8 @@ import java.nio.channels.*;
 public class Program extends Test                                                                                       // Develop and test a Java program to create a micro-coded cpu in Verilog
  {final static String                     currentProject = "Remote execution - insert";                                 // How memory is shared between main program and sub program
   final static boolean        suppressInstructionTracing = true;                                                        // Write a trace record for each instruction - the dump of program state at the end of the run will be the test of whether the program ran as expected
-  final static boolean        suppressLocateInstructions = true;                                                        // Add traceback comments to instructions to help locate the point in the Java code at which the Verilog was generated - requires a lot of memory. Required for coverage analysis
+  final static boolean        suppressLocateInstructions = true;                                                        // Do not add traceback comments to instructions to help locate the point in the Java code at which the Verilog was generated - requires a lot of memory. Required for coverage analysis
+  final static boolean                suppressLocateVars = github_action;                                               // Do not add traceback comments to variables to locate their point of definition
   final static boolean              compressInstructions = true;                                                        // Compress out identical instructions. Doing so makes Yosys run a lot faster.
   final static boolean                   generateVerilog =!true;                                                        // Generate Verilog version of each program
   final static boolean                        runVerilog = true;                                                        // Execute  Verilog version of each program
@@ -30,13 +31,13 @@ public class Program extends Test                                               
   final static boolean                          runYosys =!true;                                                        // Run synthesis via Yosys to provide a fast check as to whether the Verilog code is synthesizable
 //final static boolean                        runOpenRAM = true;                                                        // Run OpenRAM to create memories for programs
   final static boolean         compressInstructionLabels = true;                                                        // Reduce the instruction loop case statement by using an array to find the first instruction in the equivalence class associated with each instruction and recording that single instruction id as the sole label for each case statement possibilities
-  final static boolean    suppressIntegerUsageStatistics = !github_action;                                              // Print read/write usage of integers
+  final static boolean    suppressIntegerUsageStatistics = true;                                                        // Print read/write usage of integers
   final static boolean       suppressInstructionCoverage = true;                                                        // Track instruction execution by location in Java code where the instruction was generated
   final static boolean       suppressExecutionStatistics = true;                                                        // Print wasted read and write operations and other execution statistics
   final static boolean             suppressImmediateOnly = true;                                                        // Only run the immediate mode version to establish test results if false otherwise run immediate and delayed modes if true
   final static int                        verilogTimeOut = 4000;                                                        // Time out a Icarus Verilog run after this many seconds if running locally
   final int                deltaInstructionTraceLocation = 2000;                                                        // Definition of near for instructions
-  final int                     instructionTraceLocation = 333548;                                                      // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
+  final int                     instructionTraceLocation = 439; //227265;                                                      // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
 
   final static FileNames                   verilogFolder = new FileNames().verilog();                                   // Verilog folder contains temporary files which hold the generated Verilog and related files
   final static FileNames              verilogTestsFolder = verilogFolder.tests();                                       // Verilog tests
@@ -482,7 +483,7 @@ public class Program extends Test                                               
     final boolean constant;                                                                                             // A  constant if true and this should not be modified
     boolean           fast = false;                                                                                     // Make this bit into an individual Verilog register to shorten the access path at the cost of increasing the number of individual registers.
     String            name = null;                                                                                      // The name of the variable
-    String       traceBack = traceBack();                                                                               // The location in the code at which this bit was declared
+    String       traceBack = suppressLocateVars ? null : traceBack();                                                   // The location in the code at which this bit was declared
 
     enum Ops {and, del, eq, flip, ne, or, set};                                                                         // Boolean operation classification by argument types
 
@@ -731,7 +732,7 @@ public class Program extends Test                                               
           boolean       in = false;                                                                                     // An input wire: named at the top and set by the constructor to a constant
           boolean      out = false;                                                                                     // An output register named at the top and set by the constructor to the value of a variable
     final boolean constant;                                                                                             // A  constant if true and this should not be modified
-    final String traceBack = traceBack();                                                                               // The code location at which this integer was created
+    final String traceBack = suppressLocateVars ? null : traceBack();                                                   // The code location at which this integer was created
     int nr0, nr1, nr2, nw, dup, reads, writes, bint;                                                                    // Number of reads and writes via instruction processing, number of duplications, number of reads and writes outside instructions
     final boolean     fast;                                                                                             // Make this integer into an individual Verilog register to shorten the access path at the cost of increasing the number of individual registers.
     final int       fastId;                                                                                             // Unique id for fast integer
@@ -2103,13 +2104,6 @@ endmodule
     for(int i = 0; i < Message.length; ++i) s.append(", "+Message[i]);
     s.append("); $fflush(traceFile);");
     return suppressInstructionTracing ? ""+s : "`ifndef SYNTHESIS "+s+" `endif";
-   }
-
-  String currentInstructionLocation ()                                                                                  // Show the current instruction location
-   {if (immediate()) return traceBack();
-    final I i = executing();
-    if (i != null) return i.instructionLocation();
-    return "";
    }
 
 // D2 Execute                                                                                                           // Execute the code in the current program
