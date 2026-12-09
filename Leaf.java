@@ -103,7 +103,7 @@ class Leaf extends Program implements Program.Locatable                         
 
   Bint      lastKeyRemote ()                                                                                            // Last key in leaf if there is one
    {final Bint l = new Bint("Last key");                                                                                // Index of slot referencing last key
-    new RemoteExecution(at, computables(mainMemoryRef.base), l)
+    new RemoteExecution(at, computables(mainMemoryRef), l)
      {void remoteExecutionBody()
        {final Bint i = lastSlot();                                                                                      // Index of slot referencing last key
         new If (i) {void Then() {l.copy(lastKey());}};
@@ -257,7 +257,7 @@ class Leaf extends Program implements Program.Locatable                         
   void insert (Int Key, Int Data)                                                                                       // Insert a key, data pair into a leaf returning the index of the containing slot
    {if (immediate() && slots.new Find(Key).equal.b()) stop("Key already exists in leaf:", Key, print());                // The key must not already be present
     final Slots.Insert i = slots.insertRemote(Key);                                                                     // Insert key
-    new RemoteExecution(new Int(at), computables(Data, i.key, i.slot, i.inserted, mainMemoryRef.base))
+    new RemoteExecution(new Int(at), computables(Data, i.key, i.slot, i.inserted, mainMemoryRef))
      {void remoteExecutionBody()
        {final Int k = new Int(new Int.Constant(), "insert key", keyIndex(i.slot.i()));                                  // Key into which the insertion was performed
         data(k, Data);
@@ -312,12 +312,12 @@ class Leaf extends Program implements Program.Locatable                         
    {new ForCount (Start, End)
      {void body(Int Index)
        {final Int s = new Int("Source data");                                                                           // The keys have been compacted left and right so we can copy them from the source position into the same position in the target without collisions
-        new RemoteExecution(Source.at, computables(Index, Source.mainMemoryRef.base), s)
+        new RemoteExecution(Source.at, computables(Index, Source.mainMemoryRef), s)
          {void remoteExecutionBody()
            {s.set(Source.data(Index));                                                                                  // The keys have been compacted left and right so we can copy them from the source position into the same position in the target without collisions
            }
          };
-        new RemoteExecution(at, computables(s, Index, mainMemoryRef.base))
+        new RemoteExecution(at, computables(s, Index, mainMemoryRef))
          {void remoteExecutionBody()
            {data(Index, s);                                                                                             // The keys have been compacted left and right so we can copy them from the source position into the same position in the target without collisions
            }
