@@ -376,7 +376,7 @@ class Tree extends Program                                                      
   private Leaf leaf () {return makeLeaf(allocate());}                                                                   // Create and initialize a leaf description
 
   private Branch branch (Int Node) {return branch(Node, true);}                                                         // Describe an existing branch in memory            confirming that it really is a branch
-  private Branch branch (Int Node, boolean Check)                                                                       // Describe an existing branch in memory optionally confirming that it really is a branch
+  private Branch branch (Int Node, boolean Check)                                                                       // Describe an existing branch in memory optionally confirming that it really is a branch. This produces a small number of branches in delayed execution mode because branches are reused. In immediate execution mode it produces 15 times as may but as they are released promptly they have little effect on memory usage.  In either case the number of branches produced does not depend on the number of nodes in the tree or the width of a node.   Similar comments apply to leaves.
    {getLock(Node);                                                                                                      // Lock the branch
     if (immediate() && Check && !isBranchLocal(Node).b()) stop("Not a branch:", Node);                                  // Check the location actually holds a branch
     final Memory.Ref r = mainMemory.new Ref().setBase(nodeAddress(Node));                                               // Address branch
@@ -1848,6 +1848,7 @@ Height        :    1
             dumpProgramState("AAAA");
            }
          };
+
         height().ok(3);
 
         //stop(mainMemoryMd5Sum());
@@ -4712,7 +4713,7 @@ Leaf   at:  12 size:   2, count:   2
 
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
-    test_csInsertRandom();
+    test_insert();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
