@@ -118,7 +118,7 @@ if ($file =~ m(\.java\Z))                                                       
 
     my $class = $package ? "$package.$Name" : $Name;                                                                    # Class location
     my $p = join ' ', @ARGV;                                                                                            # Collect the remaining parameters and pass them to the java application
-    my $c = "javac $pr -g -d $d -cp $cp $files && timeout $timeOut java -XX:+UseZGC -ea -cp $cp $class $p";
+    my $c = "javac $pr -g -d $d -cp $cp $files && timeout $timeOut java -Xmx1g -XX:+UseZGC -ea -cp $cp $class $p";
     say STDERR $c if     $show;
     qx($c)        unless $show;;
    }
