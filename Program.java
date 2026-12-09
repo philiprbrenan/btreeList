@@ -21,7 +21,7 @@ import java.nio.channels.*;
 //D1 Construct                                                                                                          // Generate the Btree algorithm in Verilog from the equivalent Java code to produce the kernel of "Database on a Chip"
 
 public class Program extends Test                                                                                       // Develop and test a Java program to create a micro-coded cpu in Verilog
- {final static String                     currentProject = "minimal address";                                           // How memory is shared between main program and sub program
+ {final static String                     currentProject = "minimal ref";                                               // How memory is shared between main program and sub program
   final static boolean        suppressInstructionTracing = true;                                                        // Write a trace record for each instruction - the dump of program state at the end of the run will be the test of whether the program ran as expected
   final static boolean        suppressLocateInstructions = true;                                                        // Do not add traceback comments to instructions to help locate the point in the Java code at which the Verilog was generated - requires a lot of memory. Required for coverage analysis
   final static boolean                suppressLocateVars = github_action;                                               // Do not add traceback comments to variables to locate their point of definition
@@ -38,7 +38,7 @@ public class Program extends Test                                               
   final static boolean             suppressImmediateOnly = true;                                                        // Only run the immediate mode version to establish test results if false otherwise run immediate and delayed modes if true
   final static int                        verilogTimeOut = 4000;                                                        // Time out a Icarus Verilog run after this many seconds if running locally
   final int                deltaInstructionTraceLocation = 2000;                                                        // Definition of near for instructions
-  final int                     instructionTraceLocation = 540817;                                                      // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
+  final int                     instructionTraceLocation = 4092;                                                        // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
 
   final static FileNames                   verilogFolder = new FileNames().verilog();                                   // Verilog folder contains temporary files which hold the generated Verilog and related files
   final static FileNames              verilogTestsFolder = verilogFolder.tests();                                       // Verilog tests
@@ -1597,13 +1597,17 @@ public class Program extends Test                                               
 
 //D2 Memory references                                                                                                  // References to byte memory
 
-    final class Ref extends Int                                                                                         // Reference into memory from a variable base
-     {final Int    base;                                                                                                // Base for data structure in memory
-      final int  offset;                                                                                                // Offset from base
-      final Memory    m = Memory.this;
+    final class Ref implements Computable                                                                               // Reference into memory from a variable base
+     {final Int         base;                                                                                           // Base for data structure in memory
+      final int       offset;                                                                                           // Offset from base
+      final Int      address = new Int("memory address");                                                               // Resulting address
+      final boolean zeroBase;                                                                                           // Whether this memory reference is zero based or not
+      final Memory         m = Memory.this;
+      final String traceBack = traceBack();
 
-      Ref ()                    {super("address"); base = new Int("base").set(0); offset = 0;}                          // Create a new base
-      Ref (Ref Ref, int Offset) {super("address"); base = Ref.base;  offset = Ref.offset + Offset;}                     // Step up from an existing base
+      Ref ()                    {base = new Int("base", 0);     offset = 0;      zeroBase = true;}                      // Create a new constant zero base memory reference
+      Ref (boolean ZeroBase)    {base = new Int("base").set(0); offset = 0;      zeroBase = ZeroBase;}                  // Create a new variably based memory reference
+      Ref (Ref Ref, int Offset) {base = Ref.base;  offset = Ref.offset + Offset; zeroBase = Ref.zeroBase;}              // Create a new memory reference relative to an existing memory reference
 
       void     copy (Ref Source, int Width){m.copy(Source.m, Source.address(), address(), Width);}                      // Copy the specified memory possibly from this or another memory
       void    clear (int Width)            {m.clear(address(), Width);}                                                 // Clear memory by setting its bytes to zero
@@ -1614,12 +1618,16 @@ public class Program extends Test                                               
       void    putInt (Int I, Int J)        {m.putInt(       address().add(I), J);}                                      // Set the int at the indicated position relative to the start to the specified value
       void    putBit (Int I, Bit K)        {m.putBit(       address().mul(Integer.SIZE).add(I), K);}                    // Set the bit at the bit indexed position
       Ref       step (int Width)           {return new Ref(this, Width);}                                               // Step up from an existing ref to make a new one - only while not executing
-      Int    address ()                    {set(offset);  return base == null ? this : add(base);}                      // Address from base and offset: offset is always present while base is optional.
+      Int    address ()                    {address.set(offset);  return base == null ? address : address.add(base);}   // Address from base and offset: offset is always present while base is optional.
 
       int     getInt (int I) {                                        return units[I+base.i()+offset];}                 // Get an integer immediately when debugging
       boolean getBit (int I) {final int i = getInt(I / Integer.SIZE); return Test.getBit(i, I % Integer.SIZE);}         // Get a boolean  immediately when debugging
 
-      Ref setBase(Int Base) {base.set(Base); return this;}                                                              // Set the base of a chain of memory references
+      Ref setBase(Int Base)                                                                                             // Set the base of a chain of memory references
+       {if (zeroBase) stop("Cannot set a new base for a zero based memory reference");                                  // Zero based memory references cannot be relocated
+        base.set(Base);
+        return this;
+       }
 
       int getStart        () {in(); return base.i()+offset;}                                                            // Get the current location in memory indicated by this reference assuming we are inside an instruction
       Int getCurrentStart () {ai(); return address();}                                                                  // Get the current location in memory indicated by this reference assuming we are outside an instruction
@@ -3277,9 +3285,11 @@ endmodule
         //  default     ->  stop("Unknown computable type:"+c);
         // }
         switch (c)
-         {case Bit  B -> {X.putInt(B.b() ? 1 : 0);}
-          case Int  I -> {X.putInt(I.i());}
-          case Bint C -> {X.putInt(C.b.i ? 1 : 0); if (C.b.i) X.putInt(C.ii());}                                        // Send the associated integer only if it is valid
+         {case Bit        B -> {X.putInt(B.b() ? 1 : 0);}
+          case Int        I -> {X.putInt(I.i());}
+          case Bint       C -> {X.putInt(C.b.i ? 1 : 0); if (C.b.i) X.putInt(C.ii());}                                  // Send the associated integer only if it is valid
+          case Memory.Ref M -> {if (!M.zeroBase) X.putInt(M.base.i());                                                  // Send the memory base only for non zero base memory references
+                                else stopIn("Cannot pack zero reference memory base defined at:", M.traceBack, "\n=====\n");}
           default     ->  stop("Unknown computable type:"+c);
          }
        }
@@ -3315,6 +3325,7 @@ endmodule
                             final Bit b = bits.elementAt(C.b.id); b.i = valid != 0;     b.v = true;
                             final Int i = ints.elementAt(C.i.id); if   (valid != 0)    {i.v = true; i.i = X.getInt();}
                            }
+            case Memory.Ref M -> {final Int i = ints.elementAt(M.base.id); i.v = true; i.i = X.getInt();}
             default -> stop("Unknown computable type:"+c);
            }
          }
@@ -3944,10 +3955,10 @@ writeIntEnable =        0
     final Program P = new Program(new Build().immediate(Ex).memory(10))
      {protected void code()
        {final Memory     M = mainMemory;
-        final Memory.Ref a = M.new Ref();
+        final Memory.Ref a = M.new Ref(false);
         final Memory.Ref m = a.step(1);
         final Memory.Ref n = m.step(1);
-        a.base.set(1);
+        a.setBase(new Int(1));
         new ForCount(2)
          {void body(Int Index)
            {m.putInt(Zero, One);
@@ -4701,4 +4712,3 @@ Locks, size: 2
 //https://github.com/philiprbrenan/btreeList/compare/oldSha...newSha                                                    // Compare github commits
 // ^(.{10,119}|.{121,})//                                                                                               // Misplaced comment markers
 // \b[A-Za-z_$][A-Za-z0-9_$]*(?:| {2,})\(.*?\)(?: *//[^\r\n]*)?(?:\r?\n *//[^\r\n]*)* *\{                               // Methods declared without intervening space
-// perl -M"MakeWithPerl" -e"MakeWithPerl::makeWithPerl" -I/home/phil/perl/cpan/MakeWithPerl/lib -- --run  "/home/phil/btreeList/Tree.java" --javaHome "/home/phil/btreeList"
