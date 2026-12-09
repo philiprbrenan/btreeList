@@ -1,4 +1,4 @@
-# Test 2026-12-08 at 17:23:22
+# Test 2026-12-09 at 00:01:26
 
 name: btreeList
 run-name: Remote execution - insert, Verilog, SiliconCompiler
@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        task: [ArrayConstant_1, BitSet_1, BitSet_2, BitSet_3, BitSet_4, BitSet_5, BitSet_6, BitSet_7, BitSet_8, BitSet_9, BitSet_10, BitSet_11, BitSet_12, BitSet_13, BitSet_14, BitSet_15, Branch_1, Branch_2, Branch_3, Branch_4, Branch_5, Branch_6, Branch_7, Branch_8, Branch_9, Branch_10, Branch_11, Branch_12, Gds_1, Leaf_1, Leaf_2, Leaf_3, Leaf_4, Leaf_5, Leaf_6, Leaf_7, Leaf_8, Leaf_9, Leaf_10, Lef_1, Program_1, Program_2, Program_3, Program_4, Program_5, Program_6, Program_7, Program_8, Program_9, Program_10, Program_11, Program_12, Program_13, Program_14, Program_15, Program_16, Program_17, Program_18, Program_19, Program_20, Program_21, Program_22, Program_23, Program_24, Program_25, Program_26, Program_27, Program_28, Program_29, Program_30, Program_31, Program_32, Program_33, Program_34, Program_35, Program_36, Ram_1, Rom_1, Slots_1, Slots_2, Slots_3, Slots_4, Slots_5, Slots_6, Slots_7, Slots_8, Slots_9, Slots_10, Slots_11, Slots_12, Slots_13, Slots_14, Slots_15, Slots_16, Slots_17, Slots_18, Slots_19, Slots_20, Slots_21, Slots_22, Slots_23, Test_1, Tree_1, Tree_2, Tree_3, Tree_4, Tree_5, Tree_6, Tree_7, Tree_8, Tree_9, Tree_10, Tree_11, Tree_12, Tree_13, Tree_14, Tree_15, Tree_16, Tree_17, Tree_18, Tree_19, Tree_20]
+        task: [ArrayConstant_1, BitSet_1, BitSet_2, BitSet_3, BitSet_4, BitSet_5, BitSet_6, BitSet_7, BitSet_8, BitSet_9, BitSet_10, BitSet_11, BitSet_12, BitSet_13, BitSet_14, BitSet_15, Branch_1, Branch_2, Branch_3, Branch_4, Branch_5, Branch_6, Branch_7, Branch_8, Branch_9, Branch_10, Branch_11, Branch_12, Gds_1, Leaf_1, Leaf_2, Leaf_3, Leaf_4, Leaf_5, Leaf_6, Leaf_7, Leaf_8, Leaf_9, Leaf_10, Lef_1, Program_1, Program_2, Program_3, Program_4, Program_5, Program_6, Program_7, Program_8, Program_9, Program_10, Program_11, Program_12, Program_13, Program_14, Program_15, Program_16, Program_17, Program_18, Program_19, Program_20, Program_21, Program_22, Program_23, Program_24, Program_25, Program_26, Program_27, Program_28, Program_29, Program_30, Program_31, Program_32, Program_33, Program_34, Program_35, Program_36, Ram_1, Rom_1, Slots_1, Slots_2, Slots_3, Slots_4, Slots_5, Slots_6, Slots_7, Slots_8, Slots_9, Slots_10, Slots_11, Slots_12, Slots_13, Slots_14, Slots_15, Slots_16, Slots_17, Slots_18, Slots_19, Slots_20, Slots_21, Slots_22, Slots_23, Test_1, Tree_1, Tree_2, Tree_3, Tree_4, Tree_5, Tree_6, Tree_7, Tree_8, Tree_9, Tree_10, Tree_11, Tree_12, Tree_13, Tree_14, Tree_15, Tree_16, Tree_17, Tree_18, Tree_19, Tree_20, Tree_21, Tree_22, Tree_23, Tree_24, Tree_25, Tree_26, Tree_27, Tree_28, Tree_29, Tree_30, Tree_31, Tree_32]
 
     steps:
     - uses: actions/checkout@v6
@@ -1986,6 +1986,198 @@ jobs:
       uses: actions/upload-artifact@v7
       with:
         name: sc_Tree_20
+        path: |
+          verilog/**
+          !verilog/**/*.gzEND
+        if-no-files-found: ignore
+
+    - name: Tree_21
+      if: ${{             matrix.task == 'Tree_21' }}
+      run: |
+        java -XX:+UseZGC -Xmx1g -cp Classes com/AppaApps/Silicon/Tree runTest=21
+        tree --prune -I '*.class'
+
+    - name: Upload Tree_21
+      if: ${{ always() && matrix.task == 'Tree_21' }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: sc_Tree_21
+        path: |
+          verilog/**
+          !verilog/**/*.gzEND
+        if-no-files-found: ignore
+
+    - name: Tree_22
+      if: ${{             matrix.task == 'Tree_22' }}
+      run: |
+        java -XX:+UseZGC -Xmx1g -cp Classes com/AppaApps/Silicon/Tree runTest=22
+        tree --prune -I '*.class'
+
+    - name: Upload Tree_22
+      if: ${{ always() && matrix.task == 'Tree_22' }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: sc_Tree_22
+        path: |
+          verilog/**
+          !verilog/**/*.gzEND
+        if-no-files-found: ignore
+
+    - name: Tree_23
+      if: ${{             matrix.task == 'Tree_23' }}
+      run: |
+        java -XX:+UseZGC -Xmx1g -cp Classes com/AppaApps/Silicon/Tree runTest=23
+        tree --prune -I '*.class'
+
+    - name: Upload Tree_23
+      if: ${{ always() && matrix.task == 'Tree_23' }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: sc_Tree_23
+        path: |
+          verilog/**
+          !verilog/**/*.gzEND
+        if-no-files-found: ignore
+
+    - name: Tree_24
+      if: ${{             matrix.task == 'Tree_24' }}
+      run: |
+        java -XX:+UseZGC -Xmx1g -cp Classes com/AppaApps/Silicon/Tree runTest=24
+        tree --prune -I '*.class'
+
+    - name: Upload Tree_24
+      if: ${{ always() && matrix.task == 'Tree_24' }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: sc_Tree_24
+        path: |
+          verilog/**
+          !verilog/**/*.gzEND
+        if-no-files-found: ignore
+
+    - name: Tree_25
+      if: ${{             matrix.task == 'Tree_25' }}
+      run: |
+        java -XX:+UseZGC -Xmx1g -cp Classes com/AppaApps/Silicon/Tree runTest=25
+        tree --prune -I '*.class'
+
+    - name: Upload Tree_25
+      if: ${{ always() && matrix.task == 'Tree_25' }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: sc_Tree_25
+        path: |
+          verilog/**
+          !verilog/**/*.gzEND
+        if-no-files-found: ignore
+
+    - name: Tree_26
+      if: ${{             matrix.task == 'Tree_26' }}
+      run: |
+        java -XX:+UseZGC -Xmx1g -cp Classes com/AppaApps/Silicon/Tree runTest=26
+        tree --prune -I '*.class'
+
+    - name: Upload Tree_26
+      if: ${{ always() && matrix.task == 'Tree_26' }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: sc_Tree_26
+        path: |
+          verilog/**
+          !verilog/**/*.gzEND
+        if-no-files-found: ignore
+
+    - name: Tree_27
+      if: ${{             matrix.task == 'Tree_27' }}
+      run: |
+        java -XX:+UseZGC -Xmx1g -cp Classes com/AppaApps/Silicon/Tree runTest=27
+        tree --prune -I '*.class'
+
+    - name: Upload Tree_27
+      if: ${{ always() && matrix.task == 'Tree_27' }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: sc_Tree_27
+        path: |
+          verilog/**
+          !verilog/**/*.gzEND
+        if-no-files-found: ignore
+
+    - name: Tree_28
+      if: ${{             matrix.task == 'Tree_28' }}
+      run: |
+        java -XX:+UseZGC -Xmx1g -cp Classes com/AppaApps/Silicon/Tree runTest=28
+        tree --prune -I '*.class'
+
+    - name: Upload Tree_28
+      if: ${{ always() && matrix.task == 'Tree_28' }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: sc_Tree_28
+        path: |
+          verilog/**
+          !verilog/**/*.gzEND
+        if-no-files-found: ignore
+
+    - name: Tree_29
+      if: ${{             matrix.task == 'Tree_29' }}
+      run: |
+        java -XX:+UseZGC -Xmx1g -cp Classes com/AppaApps/Silicon/Tree runTest=29
+        tree --prune -I '*.class'
+
+    - name: Upload Tree_29
+      if: ${{ always() && matrix.task == 'Tree_29' }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: sc_Tree_29
+        path: |
+          verilog/**
+          !verilog/**/*.gzEND
+        if-no-files-found: ignore
+
+    - name: Tree_30
+      if: ${{             matrix.task == 'Tree_30' }}
+      run: |
+        java -XX:+UseZGC -Xmx1g -cp Classes com/AppaApps/Silicon/Tree runTest=30
+        tree --prune -I '*.class'
+
+    - name: Upload Tree_30
+      if: ${{ always() && matrix.task == 'Tree_30' }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: sc_Tree_30
+        path: |
+          verilog/**
+          !verilog/**/*.gzEND
+        if-no-files-found: ignore
+
+    - name: Tree_31
+      if: ${{             matrix.task == 'Tree_31' }}
+      run: |
+        java -XX:+UseZGC -Xmx1g -cp Classes com/AppaApps/Silicon/Tree runTest=31
+        tree --prune -I '*.class'
+
+    - name: Upload Tree_31
+      if: ${{ always() && matrix.task == 'Tree_31' }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: sc_Tree_31
+        path: |
+          verilog/**
+          !verilog/**/*.gzEND
+        if-no-files-found: ignore
+
+    - name: Tree_32
+      if: ${{             matrix.task == 'Tree_32' }}
+      run: |
+        java -XX:+UseZGC -Xmx1g -cp Classes com/AppaApps/Silicon/Tree runTest=32
+        tree --prune -I '*.class'
+
+    - name: Upload Tree_32
+      if: ${{ always() && matrix.task == 'Tree_32' }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: sc_Tree_32
         path: |
           verilog/**
           !verilog/**/*.gzEND
