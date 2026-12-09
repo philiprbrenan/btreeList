@@ -1095,7 +1095,7 @@ class Tree extends Program                                                      
    {final Branch R = branch(root());                                                                                    // Its a branch because this method gets called after splitting a leaf to make room for a new key,data pair to be inserted
 
     final Bint T = new Bint("Top");
-    new RemoteExecution(new Int(root()), computables(R.mainMemoryRef), T)
+    new RemoteExecution(root(), computables(R.mainMemoryRef), T)
      {void remoteExecutionBody()
        {new If (R.empty())                                                                                              // Body of root branch is empty
          {void Then()
