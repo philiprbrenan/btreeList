@@ -13,7 +13,7 @@ public class BitSet extends Program                                             
   final int             unitsSize;                                                                                      // Number of bytes in the bit set.
   final boolean        powerOfTwo;                                                                                      // Some operations can be optimized if the bitset has a number of elements that is a power of two
   final boolean        trackCount;                                                                                      // Track the count of number of bits set to one
-  final Int            bitSizeInt;                                                                                      // Bitsize as an Int to avoid overloading the program counter indexed constant array
+  final Int            bitSizeInt;                                                                                      // Bitset size as an Int to avoid overloading the program counter indexed constant array
   final Int            LogBitSize;                                                                                      // Log of bit size as an Int to control for loops searching up and down through the bit tree - Up and down, up and down; I will lead them up and down: I am fear'd in field and town. Goblin, lead them up and down.
   final Int           LogBitSize1;                                                                                      // Log of bit size minus ones as an Int to control for loops searching up and down through the bit tree
   final Build               build;                                                                                      // Build used to create bitset
@@ -340,8 +340,8 @@ public class BitSet extends Program                                             
   private Int      heightOne (Int P) {subStart("Bitset.heightOne");      final Int r = new Int("one  height" );      P.S(); new I() {void a() {jt(r, heightOne      [P.sourceInt()]);} String v() {return vt(r, hoArray );}}; r.TW(); subFinish(); return new Int(new Int.Constant(), "one  height",      r);} // Height of the specified position in the ones tree
   private Int     heightZero (Int P) {subStart("Bitset.heightZero");     final Int r = new Int("zero height");       P.S(); new I() {void a() {jt(r, heightZero     [P.sourceInt()]);} String v() {return vt(r, hzArray );}}; r.TW(); subFinish(); return new Int(new Int.Constant(), "zero height",      r);} // Height of the specified position in the zeros tree
 
-  private void   jt (Int R, int I)    {R.targetInt(I); R.setValid(); jTrace(f("%8d "+R.name, currentPc()));}            // Java trace of array look ups
-  private String vt (Int R, String V) {return V +                    vTrace(  "%8d "+R.name, "pc"        );}            // Verilog trace of array look up - cannot get the looked up value yet because of non blocking assign
+  private void   jt (Int R, int I)    {R.targetInt(I); R.setValid(); jTrace(f("%8d "+R.name, currentPc()));}            // Java trace of array lookups
+  private String vt (Int R, String V) {return V +                    vTrace(  "%8d "+R.name, "pc"        );}            // Verilog trace of array lookup - cannot get the looked up value yet because of non blocking assign
 
   private int       pos_zero (int Pos)                                                                                  // Position in the indicated row of the zeros tree
    {final int p = Pos < bitSize ? Pos : Pos < base_zero() ?  0 : pos_one(Pos - base_zero() + bitSize);
@@ -709,7 +709,7 @@ public class BitSet extends Program                                             
    {subStart("Bitset.prevZero");
     checkInActual(Start);
     if (immediate()) checkInActual(Start);
-    final Bint Prev = new Bint();                                                                                       // Location of previous zero or invalid of there is not one
+    final Bint Prev = new Bint();                                                                                       // Location of previous zero or invalid if there is not one
     final Int  p    = new Int(Start);                                                                                   // Start position in body of bitset
     new If (p.gt(0))                                                                                                    // Not at the start of bitset
      {void Then()
