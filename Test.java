@@ -41,7 +41,7 @@ public class Test                                                               
 //final static String        coverageAnalysisSubStart = "z"+"();";                                                      // Any labeled statement
   static final TreeMap<String, Integer>      coverage = new TreeMap<>();                                                // Count of how many times each line has been executed
 
-  static boolean              stopShouldThrowStopTest = false;                                                          // Stop should through an exception rather than actually stopping - useful during testing to confirm that errors are detected
+  static boolean              stopShouldThrowStopTest = false;                                                          // Stop should throw an exception rather than actually stopping - useful during testing to confirm that errors are detected
   static int                        currentTestNumber = 0;                                                              // Current test being run
   static long                         currentTestTime = System.nanoTime();                                              // Time current test started
   static int             testsPassed = 0, testsFailed = 0;                                                              // Number of tests passed and failed
@@ -62,7 +62,7 @@ public class Test                                                               
    {return String.format(format, args);
    }
 
-  static String binaryString (int n, int width)                                                                         // Convert a integer to a binary string of specified width
+  static String binaryString (int n, int width)                                                                         // Convert an integer to a binary string of specified width
    {final String b = "0".repeat(width)+Long.toBinaryString(n);
     return b.substring(b.length() - width);
    }
@@ -135,7 +135,7 @@ public class Test                                                               
     for (String k : properties.keySet())                                                                                // Each key
      {s.append(k.trim()+"="+properties.get(k).trim()+"\n");                                                             // One key=value per line
      }
-    writeFile(fileName, s);                                                                                             // Write propertie to file
+    writeFile(fileName, s);                                                                                             // Write properties to file
    }
 
   static TreeMap<String,String> readProperties (String filename)                                                        // Parse a properties file
@@ -244,14 +244,14 @@ public class Test                                                               
   static StringBuilder chompStringBuilder (StringBuilder S) {if (S.length() > 0) S.setLength(S.length()-1);return S;}   // Remove last character from a StringBuilder
 
   static String pad (String S, int Length)                                                                              // Pad a string to a specified length or to a multiple of half of said length
-   {final int l = S.length(), L = Length, T = L / 2;                                                                    // Current length, moinimum length, increments beyond minimum
+   {final int l = S.length(), L = Length, T = L / 2;                                                                    // Current length, minimum length, increments beyond minimum
     if      (l < L) return S+" ".repeat(L - l);                                                                         // Pad to specified length
     else if (l > L) return S+" ".repeat(T - ((l - L) % T));                                                             // Extend to a multiple of the specified increment
     return S;
    }
 
   static StringBuilder pad (StringBuilder S, int Length)                                                                // Pad a string builder to a specified length or to a multiple of half of said length
-   {final int l = S.length(), L = Length, T = L / 2;                                                                    // Current length, moinimum length, increments beyond minimum
+   {final int l = S.length(), L = Length, T = L / 2;                                                                    // Current length, minimum length, increments beyond minimum
     if      (l < L) S.append(" ".repeat(L - l));                                                                        // Pad to specified length
     else if (l > L) S.append(" ".repeat(T - ((l - L) % T)));                                                            // Extend to a multiple of the specified increment
     return S;
@@ -1153,6 +1153,18 @@ public class Test                                                               
     catch (Exception E) {stop("Unable to sleep for specified time in millisecond:", TimeOut);}                          // Describe any errors thata rose
    }
 
+//D1 Memory                                                                                                             // Print log messages
+
+  static void printMemory(String Title)
+   {final long         m = 2<<20;
+    final Runtime      r = Runtime.getRuntime();
+
+    final long used      = (r.totalMemory() - r.freeMemory()) / m;
+    final long allocated =  r.totalMemory()                   / m;
+    final long maximum   =  r.maxMemory()                     / m;
+    say(f("%s Used: %d MB, Allocated: %d MB, Maximum: %d MB%n\n", Title, used, allocated, maximum));
+   }
+
 //D1 Printing                                                                                                           // Print log messages
 
   static class StopTest extends RuntimeException                                                                        // Exception used to halt tests
@@ -1641,7 +1653,7 @@ public class Test                                                               
       return null;
      }
 
-    static void closeClientUnixDomainSockets ()                                                                         // Close all the opened sockets and their attached severs by sending them an empty message
+    static void closeClientUnixDomainSockets ()                                                                         // Close all the opened sockets and their attached servers by sending them an empty message
      {for (SocketAndPath s : clientSocketsOpened)
        {writeMessageToSocketAndReadResponse(s.socket, null);                                                            // Request closure
         try {s.socket.close();}                                                                                         // Close socket
@@ -1666,7 +1678,7 @@ public class Test                                                               
 
   static String testCallerName (int Level) {return Level > 0 ?  testCallerName(Level-1) : traceTest();}                 // Has to go before the start of tests
 
-  void testsStartHere ()                                                                                                // Line number in the current file where tests start - so many call made from this point onwards should be assumed to be part of the test harness rather then th code to be tested
+  void testsStartHere ()                                                                                                // Line number in the current file where tests start - so many calls made from this point onwards should be assumed to be part of the test harness rather than the code to be tested
    {final StackTraceElement[] t = Thread.currentThread().getStackTrace();
     for(int i = t.length-1; i >= 0; --i)
      {final StackTraceElement s = t[i];
@@ -1931,7 +1943,7 @@ Test.java:.*?:testCallerName
 
   static void test_startCopies()                                                                                        // Test separately from the command line: timeout 1m perl -M"MakeWithPerl" -e"MakeWithPerl::makeWithPerl" -I/home/phil/perl/cpan/MakeWithPerl/lib -- --run  "/home/phil/btreeList/Test.java" --javaHome "/home/phil/btreeList" startCopies
    {final String key = UnixDomainServer.serverKeyWord;
-    if (mainArg(key) == null && mainArg("startCopies") != null) startCopies(2, key);                                    // Only run if the enabling keyword is present and the supressing keyword is not
+    if (mainArg(key) == null && mainArg("startCopies") != null) startCopies(2, key);                                    // Only run if the enabling keyword is present and the suppressing keyword is not
    }
 
   static void test_unixDomainServer()
@@ -1939,7 +1951,7 @@ Test.java:.*?:testCallerName
      {ByteBuffer processMessage(ByteBuffer Message)                                                                     // Process a message received by the server
        {final int        N = Message.getInt();                                                                          // Get message content
         final ByteBuffer b = ByteBuffer.allocate(Integer.BYTES);                                                        // Allocate result buffer
-        b.putInt(N<<1);                                                                                                 // Out going message
+        b.putInt(N<<1);                                                                                                 // Outgoing message
         b.flip();                                                                                                       // Make the buffer ready for sending
         return b;                                                                                                       // Send result
        }
