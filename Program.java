@@ -1597,39 +1597,57 @@ public class Program extends Test                                               
 
 //D2 Memory references                                                                                                  // References to byte memory
 
-//  final class RefZero                                                                                                 // Reference into memory
-//   {final int offset;                                                                                                 // Offset from base
-//    final Memory   m = Memory.this;
-//
-//    RefZero ()                    {offset = 0;}                                                                       // Create a new base
-//    RefZero (RefZero RefZero, int Offset) {offset = RefZero.offset + Offset;}                                         // Step up from an existing base
-//
-//    Ref       copy (Ref Source, int Width){m.copy(Source.m, new Int(Source.offset), new Int(offset), Width);}         // Copy the specified memory possibly from this or another memory
-//    Ref      clear (int Width)            {m.clear(new Int(offset), Width);}                                          // Clear memory by setting its bytes to zero
-//    Int     getInt (Int I)                {return m.getInt(I.Add(offset));}                                           // Get the int at the indicated position
-//    Bit     getBit (Int I)                {return m.getBit(I.Add(offset * Integer.SIZE));}                            // Get the bit at the bit indexed location
-//    Int     getInt ()                     {return m.getInt(new Int(offset));}                                         // Get the referenced int
-//    Ref     putInt (Int J)                {m.putInt(new Int(offset), J);             return this;}                    // Put the referenced int at zero offset in this memory reference
-//    Ref     putInt (Int I, Int J)         {m.putInt(  I.Add(offset), J);             return this;}                    // Set the int at the indicated position relative to the start to the specified value
-//    Ref     putBit (Int I, Bit K)         {m.putBit(I.Add(offset *Integer.SIZE), K); return this;}                    // Set the bit at the bit indexed position
-//    Ref       step (int Width)            {return new Ref(this, Width);}                                              // Step up from an existing ref to make a new one - only while not executing
-//
-//    int     getInt (int I) {                                        return units[I+offset];}                          // Get an integer immediately when debugging
-//    boolean getBit (int I) {final int i = getInt(I / Integer.SIZE); return Test.getBit(i, I % Integer.SIZE);}         // Get a boolean  immediately when debugging
-//
-//    int getStart        () {in(); return offset;}                                                                     // Get the current location in memory indicated by this reference assuming we are inside an instruction
-//    Int getCurrentStart () {ai(); return new Int(offset);}                                                            // Get the current location in memory indicated by this reference assuming we are outside an instruction
-//
-//    public String toString () {return "Ref: "+offset;}                                                                // Print memory reference
-//   } // Ref
+    abstract class R                                                                                                    // Reference into memory
+     {//abstract void      copy (R Source, int Width);                                                                    // Copy the specified memory possibly from this or another memory
+      abstract void     clear (int Width);                                                                              // Clear memory by setting its bytes to zero
+      abstract Int     getInt (Int I);                                                                                  // Get the int at the indicated position
+      abstract Bit     getBit (Int I);                                                                                  // Get the bit at the bit indexed location
+      abstract Int     getInt ();                                                                                       // Get the referenced int
+      abstract void    putInt (Int J);                                                                                  // Put the referenced int at zero offset in this memory reference
+      abstract void    putInt (Int I, Int J);                                                                           // Set the int at the indicated position relative to the start to the specified value
+      abstract void    putBit (Int I, Bit K);                                                                           // Set the bit at the bit indexed position
 
-    final class Ref                                                                                                     // Reference into memory from a variable base
+      abstract int     getInt (int I);                                                                                  // Get an integer immediately when debugging
+      abstract boolean getBit (int I);                                                                                  // Get a boolean  immediately when debugging
+
+      abstract int        getStart ();                                                                                  // Get the current location in memory indicated by this reference assuming we are inside an instruction
+      abstract Int getCurrentStart ();                                                                                  // Get the current location in memory indicated by this reference assuming we are outside an instruction
+     } // R
+
+    final class RefZero extends R                                                                                       // Reference into memory with a constant zero base
+     {final int offset;                                                                                                 // Offset from base
+      final Memory   m = Memory.this;
+
+      RefZero ()                    {offset = 0;}                                                                       // Create a new base
+      RefZero (RefZero RefZero, int Offset) {offset = RefZero.offset + Offset;}                                         // Step up from an existing base
+
+      void      copy (RefZero Source, int Width){m.copy(Source.m, new Int(Source.offset), new Int(offset), Width);}     // Copy the specified memory possibly from this or another memory
+      void     clear (int Width)            {m.clear(new Int(offset), Width);}                                          // Clear memory by setting its bytes to zero
+      Int     getInt (Int I)                {return m.getInt(I.Add(offset));}                                           // Get the int at the indicated position
+      Bit     getBit (Int I)                {return m.getBit(I.Add(offset * Integer.SIZE));}                            // Get the bit at the bit indexed location
+      Int     getInt ()                     {return m.getInt(new Int(offset));}                                         // Get the referenced int
+      void    putInt (Int J)                {m.putInt(new Int(offset), J);}                                             // Put the referenced int at zero offset in this memory reference
+      void    putInt (Int I, Int J)         {m.putInt(  I.Add(offset), J);}                                             // Set the int at the indicated position relative to the start to the specified value
+      void    putBit (Int I, Bit K)         {m.putBit(I.Add(offset * Integer.SIZE), K);}                                // Set the bit at the bit indexed position
+      RefZero   step (int Width)            {return new RefZero(this, Width);}                                          // Step up from an existing ref to make a new one - only while not executing
+
+      int     getInt (int I) {                                        return units[I+offset];}                          // Get an integer immediately when debugging
+      boolean getBit (int I) {final int i = getInt(I / Integer.SIZE); return Test.getBit(i, I % Integer.SIZE);}         // Get a boolean  immediately when debugging
+
+      int        getStart () {in(); return offset;}                                                                     // Get the current location in memory indicated by this reference assuming we are inside an instruction
+      Int getCurrentStart () {ai(); return new Int(offset);}                                                            // Get the current location in memory indicated by this reference assuming we are outside an instruction
+
+      public String toString () {return "RefZero: "+offset;}                                                            // Print memory reference
+     } // RefZero
+
+    final class Ref extends R                                                                                           // Reference into memory from a variable base
      {final Int   base;                                                                                                 // Base for data structure in memory
       final int offset;                                                                                                 // Offset from base
       final Memory   m = Memory.this;
 
       Ref ()                    {base = new Int("base").set(0); offset = 0;}                                            // Create a new base
       Ref (Ref Ref, int Offset) {base = Ref.base;  offset = Ref.offset + Offset;}                                       // Step up from an existing base
+      Ref setBase(Int Base)     {base.set(Base); return this;}                                                          // Set the base of a chain of memory references
 
       void     copy (Ref Source, int Width){m.copy(Source.m, Source.base.Add(Source.offset), base.Add(offset), Width);} // Copy the specified memory possibly from this or another memory
       void    clear (int Width)            {m.clear(base.Add(offset), Width);}                                          // Clear memory by setting its bytes to zero
@@ -1644,9 +1662,7 @@ public class Program extends Test                                               
       int     getInt (int I) {                                        return units[I+base.i()+offset];}                 // Get an integer immediately when debugging
       boolean getBit (int I) {final int i = getInt(I / Integer.SIZE); return Test.getBit(i, I % Integer.SIZE);}         // Get a boolean  immediately when debugging
 
-      Ref setBase(Int Base) {base.set(Base); return this;}                                                              // Set the base of a chain of memory references
-
-      int getStart        () {in(); return base.i()+offset;}                                                            // Get the current location in memory indicated by this reference assuming we are inside an instruction
+      int        getStart () {in(); return base.i()+offset;}                                                            // Get the current location in memory indicated by this reference assuming we are inside an instruction
       Int getCurrentStart () {ai(); return base.Add(offset);}                                                           // Get the current location in memory indicated by this reference assuming we are outside an instruction
 
       public String toString () {return "Ref: "+base.i()+"+"+offset;}                                                   // Print memory reference
