@@ -256,7 +256,7 @@ class Tree extends Program                                                      
 
   private Int nodeAddress (Int Node)                                                                                    // Convert an index to a byte address of node in memory
    {if (immediate())
-     {if (Node.gt(new Int(numberOfNodes)).b()) stop("Node too big:", Node);                                             // Check in range
+     {if (Node.gt(numberOfNodes).b()) stop("Node too big:", Node);                                                      // Check in range
       lockUsedChain();
       if (usedChain.getBit(Node).b()) {} else stop("Attempting to access a branch or leaf that has been freed:", Node); // Complain if the node is not in use
       unlockUsedChain();
