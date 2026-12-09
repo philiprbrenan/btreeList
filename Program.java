@@ -1634,11 +1634,11 @@ public class Program extends Test                                               
       void     copy (Ref Source, int Width){m.copy(Source.m, Source.base.Add(Source.offset), base.Add(offset), Width);} // Copy the specified memory possibly from this or another memory
       void    clear (int Width)            {m.clear(base.Add(offset), Width);}                                          // Clear memory by setting its bytes to zero
       Int     getInt (Int I)               {return m.getInt(I.Add(base).add(offset));}                                  // Get the int at the indicated position
-      Bit     getBit (Int I)               {return m.getBit(base.Add(offset * Integer.SIZE).add(I));}                   // Get the bit at the bit indexed location
+      Bit     getBit (Int I)               {return m.getBit(base.Add(offset).mul(Integer.SIZE).add(I));}                // Get the bit at the bit indexed location
       Int     getInt ()                    {return m.getInt(base.Add(offset));}                                         // Get the referenced int
       void    putInt (Int J)               {m.putInt (base.Add(offset), J);}                                            // Put the referenced int at zero offset in this memory reference
       void    putInt (Int I, Int J)        {m.putInt(I.Add(base).add(offset), J);}                                      // Set the int at the indicated position relative to the start to the specified value
-      void    putBit (Int I, Bit K)        {m.putBit(base.Add(offset * Integer.SIZE).add(I), K);}                       // Set the bit at the bit indexed position
+      void    putBit (Int I, Bit K)        {m.putBit(base.Add(offset).mul(Integer.SIZE).add(I), K);}                    // Set the bit at the bit indexed position
       Ref       step (int Width)           {return new Ref(this, Width);}                                               // Step up from an existing ref to make a new one - only while not executing
 
       int     getInt (int I) {                                        return units[I+base.i()+offset];}                 // Get an integer immediately when debugging
