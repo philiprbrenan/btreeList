@@ -4,8 +4,6 @@
 //----------------------------------------------------------------------------------------------------------------------
 // Optimize merges by merging into the most full node from the least full node
 // Change freeChain to usedChain as it will be initialized by zeroes
-// Make sure immediate is false when cs is true
-// Replace .getLocation() with .at
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
@@ -86,6 +84,8 @@ class Tree extends Program                                                      
       unitsNeededForNodes   = numberOfNodes * nodeSize;
       unitsNeededForFree    = freeChain.units();
       memoryPositions       = new MemoryPositions();
+
+      if (clientServer && immediate) stop("Immediate must be false when client server mode has been selected by cs()"); // Clients server mode requires delayed mode execution which is not the default execution mode
 
       if (name != null) p.name(name);                                                                                   // Optional name of program containing tree code
       p.memory(size(), addressToArea = new AddressToArea());                                                            // Memory size and address to area lambda
@@ -994,13 +994,13 @@ class Tree extends Program                                                      
               final Int   sk = c.splitLeft(l);                                                                          // Splitting key
 
               new If (d.slot)                                                                                           // Stepped through top
-               {void Then() {r.insert(sk, l.getLocation(), d.slot);}                                                    // Insert split out branch just below the key in this slot
-                void Else() {r.insert(sk, l.getLocation(), new Bint());}                                                // Insert split out branch as last element of parent branch body
+               {void Then() {r.insert(sk, l.at, d.slot);}                                                               // Insert split out branch just below the key in this slot
+                void Else() {r.insert(sk, l.at, new Bint());}                                                           // Insert split out branch as last element of parent branch body
                };
 
               new If (key.le(sk))                                                                                       // Update the path if the key to be inserted is less then the splitting key as the path will now go through the split out left branch
-               {void Then() {putPath(Index, l.getLocation()); r.unlockBranch();}                                        // Update path with diversion through left branch
-                void Else() {                                 l.unlockBranch();}                                        // Diversion continues through right branch so we can unlock the left branch
+               {void Then() {putPath(Index, l.at); r.unlockBranch();}                                                   // Update path with diversion through left branch
+                void Else() {                      l.unlockBranch();}                                                   // Diversion continues through right branch so we can unlock the left branch
                };
              }
            };
@@ -1169,8 +1169,8 @@ class Tree extends Program                                                      
                 l.copy(R);                                                                                              // Duplicate the root
                 final Int    k = l.splitRight(r);                                                                       // Split the root leaf in two
                 final Branch b = makeBranch(root());                                                                    // Make the root into a branch
-                b.insert(k, l.getLocation());                                                                           // Insert the left leaf
-                b.topRemote(r.getLocation());                                                                           // The right leaf becomes top of the root branch
+                b.insert(k, l.at);                                                                                      // Insert the left leaf
+                b.topRemote(r.at);                                                                                      // The right leaf becomes top of the root branch
                 new If (Key.le(k))                                                                                      // Insert left or right leaf depending on key versus splitting key
                  {void Then() {l.insert(Key, Data);}
                   void Else() {r.insert(Key, Data);}
@@ -1226,7 +1226,7 @@ class Tree extends Program                                                      
     final Bint s = new Bint();                                                                                          // Record the slot through which we are stepping from the parent of the last full branch in the path
     new If (d.slot) {void Then() {s.copy(d.slot);}};                                                                    // If the leaf was reached by stepping through top then insert the new left leaf high
 
-    P.insert(sk, l.getLocation(), s);                                                                                   // Insert new left leaf below the key in the indicated slot
+    P.insert(sk, l.at, s);                                                                                              // Insert new left leaf below the key in the indicated slot
 
     new If (Key.le(sk))                                                                                                 // Insert the key in the left leaf if it less than the splitting key
      {void Then() {l.insert(Key, Data);}                                                                                // Insert key in the left leaf and unlock the right leaf as it is no longer part of the path to the key
@@ -1297,10 +1297,10 @@ class Tree extends Program                                                      
 
       final Int    k = splitKey = l.splitRight(r);                                                                      // Splitting key
       R.clearRemote();                                                                                                  // Clear the root
-      makeBranch(R.getLocation());                                                                                      // Mark the root as a branch
+      makeBranch(R.at);                                                                                                 // Mark the root as a branch
 
-      R.insertEmpty(k, l.getLocation());                                                                                // Insert the left branch below the splitting key
-      R.topRemote(r.getLocation());                                                                                     // Insert right as top of root
+      R.insertEmpty(k, l.at);                                                                                           // Insert the left branch below the splitting key
+      R.topRemote(r.at);                                                                                                // Insert right as top of root
 
       R.levelRemote(l.levelRemote().inc());                                                                             // Level of root is no one more than that of the branches below
       heightInc();                                                                                                      // Increase height of tree
