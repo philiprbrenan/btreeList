@@ -275,8 +275,7 @@ class Tree extends Program                                                      
   private Bit  isRootLeaf () {return checkType(root(), BranchOrLeaf.leaf);}                                             // Whether the root is a leaf
 
   private Bit   checkType (Int Node, BranchOrLeaf Type)                                                                 // Check the type of a node remotely
-   {//final Int a = nodeAddress(Node);                                                                                  // Area of memory containing node
-    final Int t = new Int("t");
+   {final Int t = new Int("t");
     new RemoteExecution(Node, computables(Node), t)                                                                     // Get type of memory area
      {void remoteExecutionBody()
        {getLock(Node);
@@ -290,9 +289,7 @@ class Tree extends Program                                                      
    }
 
   private Bit   checkTypeLocal (Int Node, BranchOrLeaf Type)                                                            // Check the type of a node locally
-   {final Int a = nodeAddress(Node);                                                                                    // Area of memory containing node
-
-    getLock(Node);
+   {getLock(Node);
     final Int t = mainMemory.getInt(nodeAddress(Node));                                                                 // The type of the memory (Leaf or Branch) is held in the first integer of the memory
     freeLock(Node);
 
@@ -4633,11 +4630,6 @@ Leaf   at:  12 size:   2, count:   2
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
     test_csInsertAscending();
-    //test_csInsertDescending();
-    //test_csInsertRandom();
-    //test_csDeleteAscending();
-    //test_csDeleteDescending();
-    //test_csDeleteRandom();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
@@ -4659,3 +4651,4 @@ Leaf   at:  12 size:   2, count:   2
      }
    }
  }
+// perl -M"MakeWithPerl" -e"MakeWithPerl::makeWithPerl" -I/home/phil/perl/cpan/MakeWithPerl/lib -- --run "/home/phil/btreeList/Tree.java" --javaHome "/home/phil/btreeList" (in directory: /home/phil/btreeList)
