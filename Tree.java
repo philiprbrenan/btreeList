@@ -3315,7 +3315,7 @@ Leaf   at:  12 size:   2, count:   2
          }
        };
      }
-    final Tree t = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(saveFile))
+    new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(saveFile))
      {protected void treeCode()
        {new ForCount(One, new Int(N+1))
          {void body(Int Index)
@@ -3327,7 +3327,7 @@ Leaf   at:  12 size:   2, count:   2
         execute();
        }
      };
-    final Tree p = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(!true).immediate(!false).memoryFile(resultsFile))
+    new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(!true).immediate(!false).memoryFile(resultsFile))
      {protected void treeCode()
        {if (N == 4) ok(printTree(), """
        0002         |
@@ -3381,7 +3381,8 @@ Leaf   at:  12 size:   2, count:   2
          }
        };
      }
-    final Tree t = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(saveFile))
+
+    new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(saveFile))
      {protected void treeCode()
        {new ForCount(One, new Int(N+1))
          {void body(Int Index)
@@ -3394,7 +3395,8 @@ Leaf   at:  12 size:   2, count:   2
         execute();
        }
      };
-    final Tree p = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(!true).immediate(!false).memoryFile(resultsFile))
+
+    new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(!true).immediate(!false).memoryFile(resultsFile))
      {protected void treeCode()
        {if (N == 4) ok(printTree(), """
        0002         |
@@ -3448,7 +3450,7 @@ Leaf   at:  12 size:   2, count:   2
          }
        };
      }
-    final Tree t = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(saveFile))
+    new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(saveFile))
      {protected void treeCode()
        {final VerilogArrays.Array a = verilogArrays().new Array("loadRandomKeys", random_32);                           // Create an array of the random keys to be deleted so that the array is accessible from Verilog
 
@@ -3473,7 +3475,8 @@ Leaf   at:  12 size:   2, count:   2
         execute();
        }
      };
-    final Tree p = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(!true).immediate(!false).memoryFile(resultsFile))
+
+    new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(!true).immediate(!false).memoryFile(resultsFile))
      {protected void treeCode()
        {ok(printTree(), """
                                                                                                                 0012                                                                                                                                                                                                            |
@@ -3528,7 +3531,7 @@ Leaf   at:  12 size:   2, count:   2
      }
 
 
-    final Tree T = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(F+0))
+    new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(F+0))
      {protected void treeCode()
        {dumpMainMemory(f, new Int("FileNo").set(0));
         new ForCount(One, new Int("FileNo").set(N+1))
@@ -3889,7 +3892,7 @@ Leaf   at:  12 size:   2, count:   2
     final String f = "/tmp/memory/test_csDeleteDescending_remote_"+N+"_";
 
     if (!fileExists(F+0))                                                                                               // Without this "if" the block gets executed in every server as well which is too much
-     {final Tree t = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(false).immediate(true))
+     {new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(false).immediate(true))
        {protected void treeCode()
          {new ForCount(One, new Int(N+1))
            {void body(Int Index)
@@ -3918,7 +3921,7 @@ Leaf   at:  12 size:   2, count:   2
      }
 
 
-    final Tree T = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(F+0))
+    new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(F+0))
      {protected void treeCode()
        {dumpMainMemory(f, new Int("FileNo").set(0));
         new ForCount(One, new Int("FileNo").set(N+1))
@@ -4279,7 +4282,7 @@ Leaf   at:  12 size:   2, count:   2
     final String f = "/tmp/memory/test_csDeleteDescending_remote_"+N+"_";
 
     if (!fileExists(F+0))                                                                                               // Without this "if" the block gets executed in every server as well which is too much
-     {final Tree t = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(false).immediate(true))
+     {new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(false).immediate(true))
        {protected void treeCode()
          {new ForCount(One, new Int(N+1))
            {void body(Int Index)
@@ -4308,7 +4311,7 @@ Leaf   at:  12 size:   2, count:   2
      }
 
 
-    final Tree T = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(F+0))
+    new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(F+0))
      {protected void treeCode()
        {dumpMainMemory(f, new Int("FileNo").set(0));
 
