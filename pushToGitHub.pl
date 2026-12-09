@@ -20,7 +20,7 @@ my $wf          = q(.github/workflows/main.yml);                                
 my $wfcpd       = q(.github/workflows/cpd.yml);                                                                         # Work flow on Ubuntu - copy paste detection
 my @ext         = qw(c java pl md png gds);                                                                             # Extensions of files to upload to github
 my $javaParms   = q(-XX:+UseZGC -Xmx1g);                                                                                # Java parameters
-   $javaParms   = q(-XX:+UseSerialGC -Xmx300m);     # Was 500 600 800                                                                    # Java parameters - aim for lower memory usage
+   $javaParms   = q(-XX:+UseSerialGC -Xmx400m);                                                                         # Java parameters - aim for lower memory usage - 300 too small for csInsert
 my @containers  = (                                                                                                     # Containers to use to run the java code once through each set of EDA tools as it is difficult to combine them in one image
 #[qw(or ghcr.io/philiprbrenan/or_github:latest)],                                                                       # Open ram container - but not in use as OpenRam can only produce small memories
  [qw(sc ghcr.io/philiprbrenan/sc_github:latest)]);                                                                      # Silicon compiler
