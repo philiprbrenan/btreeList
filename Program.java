@@ -77,7 +77,7 @@ public class Program extends Test                                               
   final Build                                      build;                                                               // Build parameter list used to construct the program
   final UnixDomainServer []            unixDomainServers;                                                               // Array of servers
   final int                              numberOfServers;                                                               // Number of servers
-  final int                    remoteExecutionBufferSize = 1 << 12;                                                     // Buffer size for transerring data to and from the servers
+  final int                    remoteExecutionBufferSize = 1 << 12;                                                     // Buffer size for transferring data to and from the servers
   int                             initializationCodeSize = 0;                                                           // The upper limit of the initialization code
   final String                                memoryFile;                                                               // Load memory from this file if specified
   I                                            executing = null;                                                        // Instruction currently being executed
@@ -100,7 +100,7 @@ public class Program extends Test                                               
   RemoteExecution                      inRemoteExecution = null;                                                        // Remote execution block currently being executed
   final RemoteExecution.Modes        remoteExecutionMode;                                                               // Normally run in local mode, but client and server modes are also possible
   final Integer                      remoteExecutionArea;                                                               // The area of memory controlled by this program if it is running in server mode
-  final boolean                               checkLocks;                                                               // Check that memory has been locked before accessing it.  IMplied by client server mode.
+  final boolean                               checkLocks;                                                               // Check that memory has been locked before accessing it.  Implied by client server mode.
   final boolean                         clientServerMode;                                                               // Running in client server mode if set else local mode
   ByteBuffer                   currentServerInputMessage;                                                               // Current input message being processed when operating in server mode
   ByteBuffer                   currentServerExputMessage;                                                               // Current output message being created when operating in server mode
@@ -1400,7 +1400,7 @@ public class Program extends Test                                               
 
     Memory copy (Memory SourceMemory, Int SourceOffset, Int TargetOffset, int Width)                                    // Copy from the specified memory into the current one. Example: copy one left into another during split
      {subStart("Program.Memory.copy");
-      if (readOnly) stop("Target memory is read only and so can not be copied into");
+      if (readOnly) stop("Target memory is read only and so cannot be copied into");
       final Memory S = SourceMemory;                                                                                    // Source memory
       final Int    v = new Int("value of memory");                                                                      // Value being transferred between memories
       new ForCount(Width)                                                                                               // Copy the specified number of bytes from the source memory to the target memory
@@ -1426,7 +1426,7 @@ public class Program extends Test                                               
 
     Memory clear ()                                                                                                     // Clear memory in Java. Example: clear the merge path in Tree
      {subStart("Program.Memory.clear(I)");
-      if (readOnly) stop("Target memory is read only and so can not be cleared");
+      if (readOnly) stop("Target memory is read only and so cannot be cleared");
       new ForCount (size()) {void  body(Int Index) {putInt(Index, Zero);}};
       subFinish();
       return this;
@@ -1434,7 +1434,7 @@ public class Program extends Test                                               
 
     Memory clear (Int Start, int Width)                                                                                 // Clear memory range in Java
      {subStart("Program.Memory.clear(II)");
-      if (readOnly) stop("Target memory is read only and so can not be cleared even in part");
+      if (readOnly) stop("Target memory is read only and so cannot be cleared even in part");
       new ForCount (Start, Start.Add(Width)) {void body(Int Index) {putInt(Index, Zero);}};
       subFinish();
       return this;
@@ -1442,7 +1442,7 @@ public class Program extends Test                                               
 
     Memory clearRemote ()                                                                                               // Clear memory in Java. Example: clear the merge path in Tree
      {subStart("Program.Memory.clear(I)");
-      if (readOnly) stop("Target memory is read only and so can not be cleared");
+      if (readOnly) stop("Target memory is read only and so cannot be cleared");
       new RemoteExecution(Zero, computables())
        {void remoteExecutionBody()
          {new ForCount (size()) {void  body(Int Index) {putInt(Index, Zero);}};
@@ -1454,7 +1454,7 @@ public class Program extends Test                                               
 
     Memory clearRemote (Int Start, int Width)                                                                           // Clear memory range in Java
      {subStart("Program.Memory.clear(II)");
-      if (readOnly) stop("Target memory is read only and so can not be cleared even in part");
+      if (readOnly) stop("Target memory is read only and so cannot be cleared even in part");
       new RemoteExecution(Zero, computables(Start))
        {void remoteExecutionBody()
          {new ForCount (Start, Start.Add(Width)) {void body(Int Index) {putInt(Index, Zero);}};
@@ -1534,7 +1534,7 @@ public class Program extends Test                                               
     Memory putInt (Int Index, Int Value)                                                                                // Write to the indexed memory location the value of the specified source integer
      {final Int I = Index, J = Value;                                                                                   // Load the index and the value
       final Memory ints = intMemory();
-      if (readOnly) stop("Target memory is read only and so can not have an integer written into it");
+      if (readOnly) stop("Target memory is read only and so cannot have an integer written into it");
       lockMemory(I);                                                                                                    // Lock the memory to be accessed and retain the lock until explicitly freed
 
       I.S(); J.S2();                                                                                                    // Load integer values from the integers memory.
@@ -1561,7 +1561,7 @@ public class Program extends Test                                               
      {final Int I = Index, J = Bit; final Bit K = Value;
       final Memory bits = bitMemory();
       final Memory ints = intMemory();
-      if (readOnly) stop("Target memory is read only and so can not have a bit written into it");
+      if (readOnly) stop("Target memory is read only and so cannot have a bit written into it");
       lockMemory(I);                                                                                                    // Lock the memory to be accessed and retain the lock until explicitly freed
 
       final Int i = getInt(I);                                                                                          // Get the underlying integer whose bit is going to be updated
@@ -2185,7 +2185,7 @@ endmodule
     if (!suppressInstructionCoverage) initializeInstructionCoverage();                                                  // Update instruction coverage by location in Java code where instruction was generated
     if (!generateVerilog) say(f("            Code size: %,12d", codeSize()));                                           // Code size check unless we are executing Verilog in which case the code size will be printed after the preparation of the Verilog equivalent so that the uncompressed code size can be compared with the compressed code size
 
-    for(int i = 0, N = numberOfServers(); i < N; ++i)                                                                   // Start all the requested servers. The code up to her is executed by the client and by each server,  The servers wait here to process requests from the client, the client continues to execute its code transferring work to each server every time it needs access to memory
+    for(int i = 0, N = numberOfServers(); i < N; ++i)                                                                   // Start all the requested servers. The code up to here is executed by the client and by each server,  The servers wait here to process requests from the client, the client continues to execute its code transferring work to each server every time it needs access to memory
      {final UnixDomainServer s = unixDomainServers[i] = new UnixDomainServer(i)                                         // Start server on known socket
        {final ByteBuffer processMessage(ByteBuffer Message)                                                             // Process a message sent to the server on the server and send the processing results from the server back to the client
          {program().currentServerInputMessage = Message;                                                                // The received message becomes the buffer to be unpacked by the server code
