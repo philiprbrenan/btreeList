@@ -5,10 +5,10 @@
 // Log changes to memory so that the changes can be undone
 // Add current transaction field to the end of memory after height so that each memory area can record the transaction currently being used to process it and thus make the memory area wait for a transaction to finish before another transaction can start processing the same block of memory
 // Remove initializeJavaMemory(), initializeJavaVars() if possible and move loadMemory call to Memory constructor except initialize vars is needed to debug remoteExecution
-// Memory.Ref must also allow for the case when the base is zero as this can be optimized further
-// ComputableInt so we can remove .base from, computables list in remote execution requests
 // If remote within remote works replace original versions with *Remote versions
 // Reduce memory used by InstructionMatches
+// Memory.Ref must also allow for the case when the base is zero as this can be optimized further
+// ComputableInt so we can remove .base from, computables list in remote execution requests
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
@@ -21,7 +21,7 @@ import java.nio.channels.*;
 //D1 Construct                                                                                                          // Generate the Btree algorithm in Verilog from the equivalent Java code to produce the kernel of "Database on a Chip"
 
 public class Program extends Test                                                                                       // Develop and test a Java program to create a micro-coded cpu in Verilog
- {final static String                     currentProject = "getLocation";                                               // How memory is shared between main program and sub program
+ {final static String                     currentProject = "minimal ref";                                               // How memory is shared between main program and sub program
   final static boolean        suppressInstructionTracing = true;                                                        // Write a trace record for each instruction - the dump of program state at the end of the run will be the test of whether the program ran as expected
   final static boolean        suppressLocateInstructions = true;                                                        // Do not add traceback comments to instructions to help locate the point in the Java code at which the Verilog was generated - requires a lot of memory. Required for coverage analysis
   final static boolean                suppressLocateVars = github_action;                                               // Do not add traceback comments to variables to locate their point of definition
@@ -1597,23 +1597,49 @@ public class Program extends Test                                               
 
 //D2 Memory references                                                                                                  // References to byte memory
 
-    final class Ref                                                                                                     // Reference into memory
+//  final class RefZero                                                                                                 // Reference into memory
+//   {final int offset;                                                                                                 // Offset from base
+//    final Memory   m = Memory.this;
+//
+//    RefZero ()                    {offset = 0;}                                                                       // Create a new base
+//    RefZero (RefZero RefZero, int Offset) {offset = RefZero.offset + Offset;}                                         // Step up from an existing base
+//
+//    Ref       copy (Ref Source, int Width){m.copy(Source.m, new Int(Source.offset), new Int(offset), Width);}         // Copy the specified memory possibly from this or another memory
+//    Ref      clear (int Width)            {m.clear(new Int(offset), Width);}                                          // Clear memory by setting its bytes to zero
+//    Int     getInt (Int I)                {return m.getInt(I.Add(offset));}                                           // Get the int at the indicated position
+//    Bit     getBit (Int I)                {return m.getBit(I.Add(offset * Integer.SIZE));}                            // Get the bit at the bit indexed location
+//    Int     getInt ()                     {return m.getInt(new Int(offset));}                                         // Get the referenced int
+//    Ref     putInt (Int J)                {m.putInt(new Int(offset), J);             return this;}                    // Put the referenced int at zero offset in this memory reference
+//    Ref     putInt (Int I, Int J)         {m.putInt(  I.Add(offset), J);             return this;}                    // Set the int at the indicated position relative to the start to the specified value
+//    Ref     putBit (Int I, Bit K)         {m.putBit(I.Add(offset *Integer.SIZE), K); return this;}                    // Set the bit at the bit indexed position
+//    Ref       step (int Width)            {return new Ref(this, Width);}                                              // Step up from an existing ref to make a new one - only while not executing
+//
+//    int     getInt (int I) {                                        return units[I+offset];}                          // Get an integer immediately when debugging
+//    boolean getBit (int I) {final int i = getInt(I / Integer.SIZE); return Test.getBit(i, I % Integer.SIZE);}         // Get a boolean  immediately when debugging
+//
+//    int getStart        () {in(); return offset;}                                                                     // Get the current location in memory indicated by this reference assuming we are inside an instruction
+//    Int getCurrentStart () {ai(); return new Int(offset);}                                                            // Get the current location in memory indicated by this reference assuming we are outside an instruction
+//
+//    public String toString () {return "Ref: "+offset;}                                                                // Print memory reference
+//   } // Ref
+
+    final class Ref                                                                                                     // Reference into memory from a variable base
      {final Int   base;                                                                                                 // Base for data structure in memory
       final int offset;                                                                                                 // Offset from base
       final Memory   m = Memory.this;
 
       Ref ()                    {base = new Int("base").set(0); offset = 0;}                                            // Create a new base
-      Ref (Ref Ref, int Offset) {base = Ref.base;        offset = Ref.offset + Offset;}                                 // Step up from an existing base
+      Ref (Ref Ref, int Offset) {base = Ref.base;  offset = Ref.offset + Offset;}                                       // Step up from an existing base
 
-      Ref       copy (Ref Source, int Width){m.copy(Source.m, Source.base.Add(Source.offset), base.Add(offset), Width); return this;}  // Copy the specified memory possibly from this or another memory
-      Ref      clear (int Width)            {m.clear(base.Add(offset), Width);                         return this;}    // Clear memory by setting its bytes to zero
-      Int     getInt (Int I)                {return m.getInt(I.Add(base).add(offset));}                                 // Get the int at the indicated position
-      Bit     getBit (Int I)                {return m.getBit(base.Add(offset).mul(Integer.SIZE).add(I));}               // Get the bit at the bit indexed location
-      Int     getInt ()                     {return m.getInt(base.Add(offset));}                                        // Get the referenced int
-      Ref     putInt (Int J)                {m.putInt (base.Add(offset), J);                           return this;}    // Put the referenced int at zero offset in this memory reference
-      Ref     putInt (Int I, Int J)         {m.putInt(I.Add(base).add(offset), J);                     return this;}    // Set the int at the indicated position relative to the start to the specified value
-      Ref     putBit (Int I, Bit K)         {m.putBit(base.Add(offset).mul(Integer.SIZE).add(I), K);   return this;}    // Set the bit at the bit indexed position
-      Ref       step (int Width)            {return new Ref(this, Width);}                                              // Step up from an existing ref to make a new one - only while not executing
+      void     copy (Ref Source, int Width){m.copy(Source.m, Source.base.Add(Source.offset), base.Add(offset), Width);} // Copy the specified memory possibly from this or another memory
+      void    clear (int Width)            {m.clear(base.Add(offset), Width);}                                          // Clear memory by setting its bytes to zero
+      Int     getInt (Int I)               {return m.getInt(I.Add(base).add(offset));}                                  // Get the int at the indicated position
+      Bit     getBit (Int I)               {return m.getBit(base.Add(offset * Integer.SIZE).add(I));}                   // Get the bit at the bit indexed location
+      Int     getInt ()                    {return m.getInt(base.Add(offset));}                                         // Get the referenced int
+      void    putInt (Int J)               {m.putInt (base.Add(offset), J);}                                            // Put the referenced int at zero offset in this memory reference
+      void    putInt (Int I, Int J)        {m.putInt(I.Add(base).add(offset), J);}                                      // Set the int at the indicated position relative to the start to the specified value
+      void    putBit (Int I, Bit K)        {m.putBit(base.Add(offset * Integer.SIZE).add(I), K);}                       // Set the bit at the bit indexed position
+      Ref       step (int Width)           {return new Ref(this, Width);}                                               // Step up from an existing ref to make a new one - only while not executing
 
       int     getInt (int I) {                                        return units[I+base.i()+offset];}                 // Get an integer immediately when debugging
       boolean getBit (int I) {final int i = getInt(I / Integer.SIZE); return Test.getBit(i, I % Integer.SIZE);}         // Get a boolean  immediately when debugging
