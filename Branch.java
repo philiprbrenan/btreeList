@@ -7,7 +7,7 @@ package com.AppaApps.Silicon;                                                   
 
 import java.util.*;
 
-class Branch extends Program implements Program.Locatable                                                               // A branch in a btree that translates keys into values to be implemented as an application specific integrated circuit
+class Branch extends Program implements Program.Locatable                                                               // A branch in a btree that translates keys into values to be implemented as an application-specific integrated circuit
  {final int         maxSize;                                                                                            // The maximum number of entries in a branch of the tree
   final Slots         slots;                                                                                            // Slots used to order keys in branch
   final Int              at = new Int("Branch at");                                                                     // Node containing leaf in memory
@@ -165,7 +165,7 @@ class Branch extends Program implements Program.Locatable                       
     return e;
    }
 
-  Int countRemote ()                                                                                                    // Count of key value pairs in a remote branch
+  Int countRemote ()                                                                                                    // Count of key, value pairs in a remote branch
    {final Int c = new Int("count key/value pairs in branch");
     new RemoteExecution(at, computables(refSlots.base), c)
      {void remoteExecutionBody()
@@ -209,7 +209,7 @@ class Branch extends Program implements Program.Locatable                       
         new If (s)
          {void Then()
            {final Int d = data(keyIndex(s.i()));                                                                        // Uppermost child in body of parent
-            top(d);                                                                                                     // Make upper most child top
+            top(d);                                                                                                     // Make uppermost child top
             deleteSlotAndKey(s.i());                                                                                    // Remove uppermost child in body of parent now it has  been made top
            }
          };
@@ -282,7 +282,7 @@ class Branch extends Program implements Program.Locatable                       
    {final Int   key = new Int ("key");                                                                                  // The key we are stepping down with
     final Int  node = new Int ("node");                                                                                 // The next node down
     final Bint slot = new Bint("slot");                                                                                 // The slot used to step down.  If not set then stepped through top
-    final Bit eqKey = new Bit ("eqKey");                                                                                // Indicates whether the search key was equal to the key being stepped through. If the search key is not not equal than it must have been less than
+    final Bit eqKey = new Bit ("eqKey");                                                                                // Indicates whether the search key was equal to the key being stepped through. If the search key is not equal then it must have been less than
 
     public String toString ()
      {final StringBuilder s = new StringBuilder();
@@ -337,7 +337,7 @@ class Branch extends Program implements Program.Locatable                       
      };
    }
 
-  void insert (Int Key, Int Data)                                                                                       // Insert a key data pair into a branch assuming the key is not already present. Return the slot insertion details
+  void insert (Int Key, Int Data)                                                                                       // Insert a key, data pair into a branch assuming the key is not already present. Return the slot insertion details
    {if (immediate() && slots.new Find(Key).equal.b()) stop("Key already exists in branch:", Key, print());              // The key must not already be present
     new RemoteExecution(at, computables(Key, Data, mainMemoryRef.base))
      {void remoteExecutionBody()
@@ -348,7 +348,7 @@ class Branch extends Program implements Program.Locatable                       
      };
    }
 
-  Int insert (Int Key, Int Data, Bint BelowSlot)                                                                        // Insert a key data pair into a branch when the slot below which to make the insertion is known, assuming the key is not already present, returning the index of the containing slot. If the specified slot is not valid, the key data pair are added at the end of the slots. This method generates less code than a normal insert does because it does not need to do a find to locate the slot in which to place the key
+  Int insert (Int Key, Int Data, Bint BelowSlot)                                                                        // Insert a key, data pair into a branch when the slot below which to make the insertion is known, assuming the key is not already present, returning the index of the containing slot. If the specified slot is not valid, the key, data pair are added at the end of the slots. This method generates less code than a normal insert does because it does not need to do a find to locate the slot in which to place the key
    {if (immediate() && slots.new Find(Key).equal.b()) stop("Key already exists in branch:", Key, print());              // The key must not already be present
     final Int r = new Int();                                                                                            // The slot containing the inserted key
     new If (BelowSlot)                                                                                                  // Insert below the specified slot if it is valid
@@ -380,7 +380,7 @@ class Branch extends Program implements Program.Locatable                       
     return r;                                                                                                           // Return the slot in the branch in which the key, data pair was actually inserted
    }
 
-  Int insertEmpty (Int Key, Int Data)                                                                                   // Insert a key data pair into a branch known to be empty
+  Int insertEmpty (Int Key, Int Data)                                                                                   // Insert a key, data pair into a branch known to be empty
    {subStart("Branch.insertEmpty");
     if (immediate() && !slots.empty().b()) stop("Branch must be empty, but it is not");                                 // Check that the branch is empty
     final Int r = new Int();                                                                                            // The slot containing the inserted key
