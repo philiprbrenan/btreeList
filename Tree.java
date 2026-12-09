@@ -3363,7 +3363,7 @@ Leaf   at:  12 size:   2, count:   2
 1,2           3,4           5,6             7,8          9,10           11,12         13,14            15,16|
 (3,9,0)       (4,9,2)       (7,9,4)         (8,9)        (10,5,0)       (6,5,2)       (12,5,4)         (2,5)|
 """);
-        else say("AAAA9999", printTree());
+        else stop(printTree());
        }
      };
    }
@@ -3430,7 +3430,64 @@ Leaf   at:  12 size:   2, count:   2
 1,2           3,4           5,6             7,8          9,10           11,12         13,14            15,16|
 (3,9,0)       (4,9,2)       (7,9,4)         (8,9)        (10,5,0)       (6,5,2)       (12,5,4)         (2,5)|
 """);
-        else say("AAAA9999", printTree());
+        else stop(printTree());
+       }
+     };
+   }
+
+  static void test_csInsertRandom()
+   {sayCurrentTestName();
+    final int N = 32;
+    final String saveFile    = "/tmp/memory/test_csInsertRandom"+N;
+    final String resultsFile = "/tmp/memory/test_csInsertRandom_results"+N;
+
+    if (!fileExists(saveFile))                                                                                          // Set up tree
+     {final Tree t = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(false).immediate(true))   // Create a server initialization file
+       {protected void treeCode()
+         {dumpMainMemory(saveFile);
+         }
+       };
+     }
+    final Tree t = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(saveFile))
+     {protected void treeCode()
+       {final VerilogArrays.Array a = verilogArrays().new Array("loadRandomKeys", random_32);                           // Create an array of the random keys to be deleted so that the array is accessible from Verilog
+
+        new ForCount(One, new Int(N+1))
+         {void body(Int Index)
+           {final Int k = new Int("Key", Index);
+
+            k.S();                                                                                                      // Load index of item we want
+            new I()
+             {void        a() {k.targetInt(random_32[Index.i()-1]); k.setValid();}
+              String      v() {return intMemory().writeInt() + " <= "+a.dataRegisterName()+";";}                        // Translate index into key
+              boolean trace() {return false;}
+             };
+            k.TW();                                                                                                     // Write key into variable
+
+            final Int d = k.Mul(11);
+            insert(k, d);
+           }
+         };
+        dumpMainMemory(resultsFile);
+        maxSteps(9_999_999);
+        execute();
+       }
+     };
+    final Tree p = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(!true).immediate(!false).memoryFile(resultsFile))
+     {protected void treeCode()
+       {ok(printTree(), """
+                                                                                                                0012                                                                                                                                                                                                            |
+                                                                                                                (0,3)   17                                                                                                                                                                                                      |
+                                                                                                                [16,3]3                                                                                                                                                                                                         |
+                         0003                                                  0008                                                                                                      0018                                                0023                              0027                                             |
+                         (16,0,0)                                              (16,0,2) 4                                                                                                (17,0,1)                                            (17,0,2)                          (17,0,4) 5                                       |
+                         [25,0]2                                               [20,2]2                                                                                                   [23,1]2                                             [27,2]2                           [18,4]2                                          |
+        0001                              0005              0006                                 0010                              0013             0015              0016                                0020              0021                              0025                               0029            0030           |
+        (25,16,2) 1                       (20,16,2)         (20,16,4) 12                         (4,16,0) 3                        (23,17,1)        (23,17,2)         (23,17,4) 14                        (27,17,2)         (27,17,4) 8                       (18,17,2) 9                        (5,17,0)        (5,17,2) 2     |
+        [6,2]1                            [15,2]1           [26,4]1                              [21,0]1                           [24,1]1          [7,2]1            [10,4]1                             [13,2]1           [28,4]1                           [11,2]1                            [22,0]1         [19,2]1        |
+1                  2,3           4,5               6                    7,8              9,10              11,12          13                14,15            16                   17,18          19,20             21                  22,23         24,25               26,27           28,29           30                31,32|
+(6,25,2)           (1,25)        (15,20,2)         (26,20,4)            (12,20)          (21,4,0)          (3,4)          (24,23,1)         (7,23,2)         (10,23,4)            (14,23)        (13,27,2)         (28,27,4)           (8,27)        (11,18,2)           (9,18)          (22,5,0)        (19,5,2)          (2,5)|
+""");
        }
      };
    }
@@ -4633,10 +4690,10 @@ Leaf   at:  12 size:   2, count:   2
     if (runTest(15)) test_csFind();
     if (runTest(16)) test_csInsertAscending();
     if (runTest(17)) test_csInsertDescending();
-    if (runTest(18)) test_csDeleteAscending();
-    if (runTest(19)) test_csDeleteDescending();
-    if (runTest(20)) test_csDeleteRandom();
-    if (runTest(21)) {}
+    if (runTest(18)) test_csInsertRandom();
+    if (runTest(19)) test_csDeleteAscending();
+    if (runTest(20)) test_csDeleteDescending();
+    if (runTest(21)) test_csDeleteRandom();
     if (runTest(22)) {}
     if (runTest(23)) {}
     if (runTest(24)) {}
@@ -4645,14 +4702,14 @@ Leaf   at:  12 size:   2, count:   2
     if (runTest(27)) {}
     if (runTest(28)) {}
     if (runTest(29)) {}
-    if (runTest(30)) {}
+    if (runTest(20)) {}
     if (runTest(31)) {}
     if (runTest(32)) {}
    }
 
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
-    test_csDeleteRandom();
+    test_csInsertRandom();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
