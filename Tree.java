@@ -193,7 +193,7 @@ class Tree extends Program                                                      
      {height(One);                                                                                                      // Current height of the tree is the one leaf root
       leaf().unlockLeaf();                                                                                              // Initialize the root as a leaf and unlock it
      }
-    initializationCodeSize = codeSize();                                                                                // Record the extent of the initialization code so that we can run this far on each server to intialize it.
+    initializationCodeSize = codeSize();                                                                                // Record the extent of the initialization code so that we can run this far on each server to initialize it.
 
     treeCode();
    }
@@ -329,7 +329,7 @@ class Tree extends Program                                                      
      {//Bit full()                                                                                                        // Whether the branch should be regarded as full or not
       // {final Bit F = super.full();                                                                                     // Normal result of full
       //  if (leafFanOut > 0)                                                                                             // Leaf fan out has been requested
-      //   {final Int h = tree.height();                                                                                  // Make leaves close to the root small to reduce queuing for the root branch when operating multiple parallel readers. This does waste siomemmeory, but not much over the entire tree whilst the reduced queuing at the root is expected to be a significant improvement
+      //   {final Int h = tree.height();                                                                                  // Make leaves close to the root small to reduce queuing for the root branch when operating multiple parallel readers. This does waste some memory, but not much over the entire tree whilst the reduced queuing at the root is expected to be a significant improvement
       //    final Bit f = new Bit("Full", false);                                                                         // Whether the leaf is full under the criterion of root fan out
       //    new If (h.le(rootFanLevels))                                                                                  // Close enough to the root
       //     {void Then() {f.set(count().ge(leafFanOut));}                                                                // The amount of fanout requested for leaves close to the root
@@ -343,7 +343,7 @@ class Tree extends Program                                                      
       //Int mergeLimit ()                                                                                                 // Maximum size of merge
       // {final Int m = new Int("maxSize").set(maxSize());                                                                // Full size
       //  if (leafFanOut > 0)                                                                                             // Leaf fan out has been requested
-      //   {final Int h = tree.height();                                                                                  // Make leaves close to the root small to reduce queuing for the root branch when operating multiple parallel readers. This does waste siomemmeory, but not much over the entire tree whilst the reduced queuing at the root is expected to be a significant improvement
+      //   {final Int h = tree.height();                                                                                  // Make leaves close to the root small to reduce queuing for the root branch when operating multiple parallel readers. This does waste some memory, but not much over the entire tree whilst the reduced queuing at the root is expected to be a significant improvement
       //    new If (h.le(rootFanLevels)) {void Then() {m.min(leafFanOut);}};                                              // Close enough to the root to  leaf request fan out
       //   }
       //  return m;                                                                                                       // Revert to normal definition of full - i.e. when the branch is actually full
@@ -377,7 +377,7 @@ class Tree extends Program                                                      
      {//Bit full()                                                                                                        // Whether the branch should be regarded as full or not
       // {final Bit F = super.full();                                                                                     // Normal result of full
       //  if (rootFanLevels > 0)                                                                                          // Root fan out has been requested
-      //   {final Int d = tree.height().Dec().sub(level());                                                               // Make branches close to the root small to reduce queuing for the root branch when operating multiple parallel readers. This does waste siomemmeory, but not much over the entire tree whilst the reduced queuing at the root is expected to be a significant improvement
+      //   {final Int d = tree.height().Dec().sub(level());                                                               // Make branches close to the root small to reduce queuing for the root branch when operating multiple parallel readers. This does waste some memory, but not much over the entire tree whilst the reduced queuing at the root is expected to be a significant improvement
       //    final Bit f = new Bit("Full", false);                                                                         // Whether the branch is full under the criterion of root fan out
       //    new If (d.le(rootFanLevels))                                                                                  // Close enough to the root
       //     {void Then() {f.set(count().gt(branchFanOut));}                                                              // The amount of fan out requested for branches close to the root
@@ -391,7 +391,7 @@ class Tree extends Program                                                      
       //Int mergeLimit ()                                                                                                 // Maximum size of merge
       // {final Int m = new Int("maxSize").set(maxSize());                                                                // Full size
       //  if (branchFanOut > 0)                                                                                           // Branch fan out has been requested
-      //   {final Int d = tree.height().Dec().sub(level());                                                               // Make branches close to the root small to reduce queuing for the root branch when operating multiple parallel readers. This does waste siomemmeory, but not much over the entire tree whilst the reduced queuing at the root is expected to be a significant improvement
+      //   {final Int d = tree.height().Dec().sub(level());                                                               // Make branches close to the root small to reduce queuing for the root branch when operating multiple parallel readers. This does waste some memory, but not much over the entire tree whilst the reduced queuing at the root is expected to be a significant improvement
       //    new If (d.le(rootFanLevels)) {void Then() {m.min(branchFanOut);}};                                            // Close enough to the root to branch request fan out
       //   }
       //  return m;                                                                                                       // Revert to normal definition of full - i.e. when the branch is actually full
@@ -4654,3 +4654,7 @@ Leaf   at:  12 size:   2, count:   2
    }
  }
 // perl -M"MakeWithPerl" -e"MakeWithPerl::makeWithPerl" -I/home/phil/perl/cpan/MakeWithPerl/lib -- --run  "/home/phil/btreeList/Tree.java" --javaHome "/home/phil/btreeList"
+| Line | Current text | Correction |
+|---:|---|---|
+| 206 | `intialize` | `initialize` |
+| 342, 356, 389, 403 | `some memory` | `memory` |
