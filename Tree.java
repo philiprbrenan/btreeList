@@ -3,7 +3,6 @@
 // Philip R Brenan at appaapps dot com, Appa Apps Ltd Inc., 2026
 //----------------------------------------------------------------------------------------------------------------------
 // Optimize merges by merging into the most full node from the least full node
-// Change freeChain to usedChain as it will be initialized by zeroes
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
@@ -17,21 +16,21 @@ class Tree extends Program                                                      
   final int          rootFanLevels;                                                                                     // Number of levels from the root to fan out to make the launching of multiple parallel readers faster.
   final int             leafFanOut;                                                                                     // The amount of fan out in a leaf
   final int           branchFanOut;                                                                                     // The amount of fan out in a branch
-  final BitSet           freeChain;                                                                                     // Nodes currently free
+  final BitSet           usedChain;                                                                                     // Nodes currently in use, Using a bitset makes it easy to check whether a given node is allocated or free in log time
   final int          numberOfNodes;                                                                                     // Maximum number of leaves plus branches in this tree
   final int  maximumNumberOfLevels;                                                                                     // Maximum number of levels in tree to prevent runaways while debugging
   final int               nodeSize;                                                                                     // The size of each node in the tree: a node must be able to hold a branch or a leaf
   final int       logTwoSizeOfNode;                                                                                     // Log two of the size of a node
   final Memory.Ref   mainMemoryRef;                                                                                     // Memory used by tree leaves and branches
   final Memory.Ref        refNodes;                                                                                     // The nodes associated with this tree
-  final Memory.Ref    refFreeChain;                                                                                     // The free chain for this tree
+  final Memory.Ref    refUsedChain;                                                                                     // The used chain for this tree represented as a bit set
   final Memory.Ref        refCount;                                                                                     // The number of keys in this tree over all leaves
   final Memory.Ref       refHeight;                                                                                     // The height of the tree
   final Build                build;                                                                                     // Memory containing the tree base followed by the leaves and branches of the tree
   final int    linesToPrintABranch = 4;                                                                                 // The number of lines required to print a branch
   final Memory           mergePath;                                                                                     // Memory for the steps taken along the merge path - each integer corresponds to the location of a branch in the path from the root to the leaf that should contain the key
   final String          memoryFile;                                                                                     // An optional file containing the contents of memory for this tree
-  final static int freeChainOffset = 0, countOffset = 1, heightOffset = 2;                                              // Offset of control areas beyond the nodes comprising the tree
+  final static int usedChainOffset = 0, countOffset = 1, heightOffset = 2;                                              // Offset of control areas beyond the nodes comprising the tree
   final Build.AddressToArea addressToArea;                                                                              // Translate memory addresses into server memory areas
 
 //D1 Construction                                                                                                       // Construct and layout a tree
@@ -53,7 +52,7 @@ class Tree extends Program                                                      
 
     String                     name;
     String               memoryFile;
-    BitSet.Build          freeChain;
+    BitSet.Build          usedChain;
     Branch.Build             branch;
     Leaf  .Build               leaf;
     int         unitsNeededForNodes;                                                                                    // Bytes needed for all the nodes
@@ -74,7 +73,7 @@ class Tree extends Program                                                      
 
     Program.Build build()                                                                                               // Describe the program used to execute the tree algorithm
      {final Program.Build p = new Program.Build();                                                                      // Description of containing program
-      freeChain             = new BitSet .Build().bitSize(numberOfNodes); freeChain.build();                            // Size of free chain
+      usedChain             = new BitSet .Build().bitSize(numberOfNodes); usedChain.build();                            // Size of free chain
       branch                = new Branch .Build().maxSize(maxBranchSize); branch   .build();                            // Size of a branch
       leaf                  = new Leaf   .Build().maxSize(maxLeafSize)  ; leaf     .build();                            // Size of a leaf
       leafSize              = leaf.size();
@@ -82,7 +81,7 @@ class Tree extends Program                                                      
       nodeSize              = nextPowerOfTwo(max(branchSize, leafSize));                                                // Next power of two to make it easy to find the node we are in for a given address and hence set locking
       logTwoSizeOfNode      = logTwo(nodeSize);                                                                         // Log two size of a node in the tree
       unitsNeededForNodes   = numberOfNodes * nodeSize;
-      unitsNeededForFree    = freeChain.units();
+      unitsNeededForFree    = usedChain.units();
       memoryPositions       = new MemoryPositions();
 
       if (clientServer && immediate) stop("Immediate must be false when client server mode has been selected by cs()"); // Clients server mode requires delayed mode execution which is not the default execution mode
@@ -99,8 +98,8 @@ class Tree extends Program                                                      
 
     class MemoryPositions                                                                                               // Layout of memory
      {final int posNodes     = 0;                                                                                       // A tree consists of nodes: leaves and branches. This field tells us which one we have
-      final int posFreeChain = posNodes     + unitsNeededForNodes;                                                      // Free chain
-      final int posCount     = posFreeChain + unitsNeededForFree;                                                       // Number of key/value pairs
+      final int posUsedChain = posNodes     + unitsNeededForNodes;                                                      // Free chain
+      final int posCount     = posUsedChain + unitsNeededForFree;                                                       // Number of key/value pairs
       final int posHeight    = posCount     + 1;                                                                        // Height of tree
       final int size         = posHeight    + 1;                                                                        // Size of memory holding tree
      }
@@ -110,22 +109,22 @@ class Tree extends Program                                                      
     class AddressToArea extends Program.AddressToArea                                                                   // Translate addresses into areas in memory to be locked
      {Program program;
       final int logTwo;                                                                                                 // Lock number is normally the index of the node
-      final int freeChain;                                                                                              // Lock number for free chain
+      final int usedChain;                                                                                              // Lock number for free chain
       final int count;                                                                                                  // Lock number for count field
       final int height;                                                                                                 // Lock number for height field
       final int nodes;                                                                                                  // Lock number for height field
 
       AddressToArea()                                                                                                   // Overridable convert an address in memory to a lock index
        {logTwo    = logTwoSizeOfNode;                                                                                   // Lock number is normally the index of the node
-        freeChain = memoryPositions.posFreeChain;                                                                       // Lock number for free chain
+        usedChain = memoryPositions.posUsedChain;                                                                       // Lock number for free chain
         count     = memoryPositions.posCount;                                                                           // Lock number for count field
         height    = memoryPositions.posHeight;                                                                          // Lock number for height field
         nodes     = numberOfNodes;                                                                                      // Lock number for height field
        }
 
       int addressToArea(int Address)                                                                                    // Overridable convert an address in memory to a lock index
-       {if (Address < freeChain) return Address >>> logTwoSizeOfNode;                                                   // Lock number is normally the index of the node
-        if (Address < count)     return numberOfNodes + freeChainOffset;                                                // Lock number for free chain
+       {if (Address < usedChain) return Address >>> logTwoSizeOfNode;                                                   // Lock number is normally the index of the node
+        if (Address < count)     return numberOfNodes + usedChainOffset;                                                // Lock number for free chain
         if (Address < height)    return numberOfNodes + countOffset;                                                    // Lock number for count field
                                  return numberOfNodes + heightOffset;                                                   // Lock number for height field
        }
@@ -134,11 +133,11 @@ class Tree extends Program                                                      
        {final Program P = program;
         final Int a = Address.dup();
 
-        P.new If (Address.lt(freeChain))
+        P.new If (Address.lt(usedChain))
          {void Then() {a.down(logTwoSizeOfNode);}                                                                       // Nodes
           void Else()
            {P.new If (Address.lt(count))
-             {void Then() {a.set(numberOfNodes + freeChainOffset);}                                                     // Free chain
+             {void Then() {a.set(numberOfNodes + usedChainOffset);}                                                     // Free chain
               void Else()
                {P.new If (Address.lt(height))
                  {void Then() {a.set(numberOfNodes + countOffset);}                                                     // Count
@@ -181,26 +180,17 @@ class Tree extends Program                                                      
     logTwoSizeOfNode = logTwo(nodeSize);                                                                                // Size of a node in the tree
     mainMemoryRef    = mainMemory.new Ref();                                                                            // Memory used by tree
     refNodes         = mainMemoryRef.step(build.memoryPositions.posNodes);                                              // Memory for nodes
-    refFreeChain     = mainMemoryRef.step(build.memoryPositions.posFreeChain);                                          // Memory for free chain
+    refUsedChain     = mainMemoryRef.step(build.memoryPositions.posUsedChain);                                          // Memory for free chain
     refCount         = mainMemoryRef.step(build.memoryPositions.posCount);                                              // Memory for key count
     refHeight        = mainMemoryRef.step(build.memoryPositions.posHeight);                                             // Memory for height of tree
     mergePath        = new Memory(mnl2(), "mergePath", new Memory.ReadWrite(), null, null);                             // Memory for the steps taken along the merge path - each integer corresponds to the location of a branch in the path from the root to the leaf that should contain the key
     addressToArea    = build.addressToArea;                                                                             // Record address to area translate function for this tree
     addressToArea.program = (Program)this;                                                                              // Update address to area translation with the program associated with this tree as the class "AddressToArea" had to be declared as static to make it possible to construct a parameter list describing the tree to be created
 
-    freeChain  = new BitSet(build.freeChain.memory(refFreeChain).parent(this));                                         // Memory for free chain
+    usedChain  = new BitSet(build.usedChain.memory(refUsedChain).parent(this));                                         // Memory for used chain
 
     if (memoryFile == null)                                                                                             // Initialize the tree unless memory has been reloaded from a prior snap shot
-     {lockFreeChain();                                                                                                  // Lock free chain
-      new ForCount(new Int(numberOfNodes))                                                                              // Initial free chain with root as an allocated leaf. Each active leaf or branch resides in a node of the tree allocated from the free chain. Using a single node size greatly simplifies memory management which is crucial in long running processes like database systems.
-       {void body(Int Index)
-         {freeChain.set(Index);
-         }
-       };
-      unlockFreeChain();                                                                                                // Unlock free chain
-
-//    countInc();                                                                                                       // Current height of the tree is the one leaf root
-      height(One);                                                                                                      // Current height of the tree is the one leaf root
+     {height(One);                                                                                                      // Current height of the tree is the one leaf root
       leaf().unlockLeaf();                                                                                              // Initialize the root as a leaf and unlock it
      }
     initializationCodeSize = codeSize();                                                                                // Record the extent of the initialization code so that we can run this far on each server to intialize it.
@@ -210,7 +200,7 @@ class Tree extends Program                                                      
 
   protected void treeCode () {}                                                                                         // Override to apply code to the tree
 
-  int freeChainArea () {return numberOfNodes + freeChainOffset;}                                                        // Lock number / area for free chain
+  int usedChainArea () {return numberOfNodes + usedChainOffset;}                                                        // Lock number / area for free chain
   int     countArea () {return numberOfNodes + countOffset;}                                                            // Lock number / area for count field
   int    heightArea () {return numberOfNodes + heightOffset;}                                                           // Lock number / area for height field
 
@@ -225,24 +215,24 @@ class Tree extends Program                                                      
   Bit      rootIsLocked () {return isLocked(Zero);}                                                                     // Test whether the root is locked
   Bit    rootIsUnLocked () {return isLocked(Zero).flip();}                                                              // Test whether the root is unlocked
 
-  private void   lockFreeChain () { getLock(freeChainArea());}                                                          // Lock free chain
+  private void   lockUsedChain () { getLock(usedChainArea());}                                                          // Lock free chain
   private void       lockCount () { getLock(    countArea());}                                                          // Lock free count of number of entries in tree
   private void      lockHeight () { getLock(   heightArea());}                                                          // Lock free height of tree
-  private void unlockFreeChain () {freeLock(freeChainArea());}                                                          // Unlock free chain
+  private void unlockUsedChain () {freeLock(usedChainArea());}                                                          // Unlock free chain
   private void     unlockCount () {freeLock(    countArea());}                                                          // Unlock count of entries in tree
   private void    unlockHeight () {freeLock(   heightArea());}                                                          // Unlock height of tree
 
   private Int      allocate ()                                                                                          // Allocate a leaf or a branch using the first free node on the free chain
    {final Int a = new Int("allocated node");
 
-    new RemoteExecution(new Int(freeChainArea()), computables(mainMemoryRef.base), a)                                   // Return index of allocated area
+    new RemoteExecution(new Int(usedChainArea()), computables(mainMemoryRef.base), a)                                   // Return index of allocated area
      {void remoteExecutionBody()
-       {lockFreeChain();
-        final Bint A = freeChain.firstOne();                                                                            // First element on free chain
+       {lockUsedChain();
+        final Bint A = usedChain.firstZero();                                                                           // First unused element
         A.elseStop("No more memory available for allocation of leaves or branches ");                                   // Out of memory check
-        a.set(A);                                                                                                       // First element on free chain
-        freeChain.clear(a);                                                                                             // Remove indexed node from free chain
-        unlockFreeChain();                                                                                              // Unlock the free chain
+        a.set(A);                                                                                                       // Allocated node
+        usedChain.set(a);                                                                                               // Add indexed node to used chain
+        unlockUsedChain();                                                                                              // Unlock the used chain
        }
      };
 
@@ -251,25 +241,25 @@ class Tree extends Program                                                      
 
   private void free (Locatable Free)                                                                                    // Free a leaf or a branch and invalidate its contents
    {final Int a = Free.getLocation();
-    new RemoteExecution(new Int(freeChainArea()), computables(mainMemoryRef.base, a))
+    new RemoteExecution(new Int(usedChainArea()), computables(mainMemoryRef.base, a))
      {void remoteExecutionBody()
-       {lockFreeChain();
-        freeChain.set(a);
-        unlockFreeChain();
+       {lockUsedChain();
+        usedChain.clear(a);                                                                                             // Node no longer in use
+        unlockUsedChain();
        }
      };
    }
 
   private Bit isAllocated (Int Node)                                                                                    // Check whether a node is allocated
-   {lockFreeChain(); final Bit f = freeChain.getBit(Node).Flip(); unlockFreeChain(); return f;
+   {lockUsedChain(); final Bit f = usedChain.getBit(Node); unlockUsedChain(); return f;
    }
 
   private Int nodeAddress (Int Node)                                                                                    // Convert an index to a byte address of node in memory
    {if (immediate())
      {if (Node.gt(new Int(numberOfNodes)).b()) stop("Node too big:",                                     Node);         // Check in range
-      lockFreeChain();
-      if (freeChain.getBit(Node).b()) stop("Attempting to access a branch or leaf that has been freed:", Node);         // Complain if the node has been freed and not reallocated
-      unlockFreeChain();
+      lockUsedChain();
+      if (usedChain.getBit(Node).b()) {} else stop("Attempting to access a branch or leaf that has been freed:", Node); // Complain if the node is not in use
+      unlockUsedChain();
      }
     return Node.Mul(nodeSize);                                                                                          // Actual byte position of this node in memory
    }
@@ -376,6 +366,7 @@ class Tree extends Program                                                      
   private Leaf leaf () {return makeLeaf(allocate());}                                                                   // Create and initialize a leaf description
 
   private Branch branch (Int Node) {return branch(Node, true);}                                                         // Describe an existing branch in memory            confirming that it really is a branch
+
   private Branch branch (Int Node, boolean Check)                                                                       // Describe an existing branch in memory optionally confirming that it really is a branch. This produces a small number of branches in delayed execution mode because branches are reused. In immediate execution mode it produces 15 times as may but as they are released promptly they have little effect on memory usage.  In either case the number of branches produced does not depend on the number of nodes in the tree or the width of a node.   Similar comments apply to leaves.
    {getLock(Node);                                                                                                      // Lock the branch
     if (immediate() && Check && !isBranchLocal(Node).b()) stop("Not a branch:", Node);                                  // Check the location actually holds a branch
@@ -491,9 +482,9 @@ class Tree extends Program                                                      
    {subStart("Tree.dumpTree");
     final StringBuilder s = new StringBuilder();
 
-    lockFreeChain();
-    final Int           f = new Int(numberOfNodes()).Sub(freeChain.count());
-    unlockFreeChain();
+    lockUsedChain();
+    final Int           f = usedChain.count();
+    unlockUsedChain();
 
     new I()                                                                                                             // Dump the tree statistics
      {void a()
@@ -595,12 +586,12 @@ class Tree extends Program                                                      
          };
        }
 
-      new RemoteExecution(new Int(freeChainArea()), computables(fileNo, refFreeChain.base))
+      new RemoteExecution(new Int(usedChainArea()), computables(fileNo, refUsedChain.base))
        {void remoteExecutionBody()
          {new I()
            {void a()
              {try (DataOutputStream out = new Out().out)
-               {final int s = refFreeChain.getStart();
+               {final int s = refUsedChain.getStart();
                 for(int i = 0; i < build.unitsNeededForFree; ++i) out.writeInt(m[s+i]);
                }
               catch(Exception E) {stop("Unable to write free chain to file:", File,  E, traceBack(E));}
@@ -1709,10 +1700,10 @@ class Tree extends Program                                                      
   static void test_tree(boolean Ex)
    {sayCurrentTestName();
     final Tree t = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(4).immediate(Ex));
-                                           t.freeChain.countAllZeros().ok(1);
-    final Leaf   a = t.leaf(t.root());     t.freeChain.countAllZeros().ok(1);
-    final Leaf   b = t.leaf();             t.freeChain.countAllZeros().ok(2);
-    final Branch c = t.branch();           t.freeChain.countAllZeros().ok(3);
+                                           t.usedChain.countAllOnes().ok(1);
+    final Leaf   a = t.leaf(t.root());     t.usedChain.countAllOnes().ok(1);
+    final Leaf   b = t.leaf();             t.usedChain.countAllOnes().ok(2);
+    final Branch c = t.branch();           t.usedChain.countAllOnes().ok(3);
     a.insert(t.new Int(2), t.new Int(22)); t.countInc();
     b.insert(t.new Int(4), t.new Int(44)); t.countInc();
     c.insert(t.new Int(5), t.new Int(55));
@@ -1727,7 +1718,7 @@ class Tree extends Program                                                      
     t.dumpProgramState("AAAA");
 
     //stop(t.mainMemoryMd5Sum());
-    t.ok(()->t.mainMemoryMd5Sum(), "d2ab8f0a05e9505a88142d9db1d4f133");
+    t.ok(()->t.mainMemoryMd5Sum(), "024df5b83fbb8f1e3c6f7b21693d8d80");
 
     //stop(t.dumpTree());
     if (Ex) ok  (t.dumpTree(), """
@@ -1760,7 +1751,7 @@ Branch at:   2 size:   3, count:   2, top:   0, level:   0
     t.dumpProgramState("BBBB");
 
     //stop(t.mainMemoryMd5Sum());
-    t.ok(()->t.mainMemoryMd5Sum(), "b7a97eeba1e44933748174112d97e21a");
+    t.ok(()->t.mainMemoryMd5Sum(), "5528179edb5ead7ade138f6cb0a42917");
     //stop(t.dumpTree());
     if (Ex) ok  (t.dumpTree(), """
 Tree memory dump
@@ -1787,7 +1778,7 @@ Branch at:   2 size:   3, count:   2, top:   0, level:   0
     t.dumpProgramState("CCCC");
 
     //stop(t.mainMemoryMd5Sum());
-    t.ok(()->t.mainMemoryMd5Sum(), "0a70370c6a365b75300fc403b3449468");
+    t.ok(()->t.mainMemoryMd5Sum(), "6bf733503b6eb9930ee4a56fb46f8bb1");
     //stop(t.dumpTree);
     if (Ex) ok(t.dumpTree(), """
 Tree memory dump
@@ -1811,7 +1802,7 @@ Branch at:   2 size:   3, count:   2, top:   0, level:   0
     t.dumpProgramState("DDDD");
 
     //stop(t.mainMemoryMd5Sum());
-    t.ok(()->t.mainMemoryMd5Sum(), "499146b77085da8aac384998dfb7196c");
+    t.ok(()->t.mainMemoryMd5Sum(), "d66af7776efa2c3916f5195b8c516fa5");
     //stop(t.dumpTree());
     if (Ex) ok(t.dumpTree(), """
 Tree memory dump
@@ -1852,7 +1843,7 @@ Height        :    1
         height().ok(3);
 
         //stop(mainMemoryMd5Sum());
-        ok(()->mainMemoryMd5Sum(), "bc384643844129f8149324e242a989ed");
+        ok(()->mainMemoryMd5Sum(), "be7b1b845b497d3e3b0018e2b5931bda");
 
         //stop(printTree());
         if (Ex) ok(printTree(), """
@@ -1904,7 +1895,7 @@ Height        :    1
 (3,9,0)       (4,9,2)       (7,9,4)         (8,9)      (10,14,0)        (6,14,2)        (12,14,4)           (13,14)       (15,21,0)        (11,21,2)        (17,21,4)           (18,21)         (22,5,0)       (16,5,2)       (24,5,4)         (2,5)|
 """);
 
-        ok(()->mainMemoryMd5Sum(), "0e71c12fa8fae5a4beba0e335636a2a5");                                                 // Confirm that main memory in immediate and delayed modes arrives at the same state
+        ok(()->mainMemoryMd5Sum(), "5cbc72a510096e5300ec74abed095130");                                                 // Confirm that main memory in immediate and delayed modes arrives at the same state
 
         delete(new Int(15));
 
@@ -1920,7 +1911,7 @@ Height        :    1
 (3,9,0)       (4,9,2)       (7,9,4)         (8,9)      (10,14,0)        (6,14,2)           (12,14)       (15,21,0)        (11,21,2)        (17,21,4)           (18,21)         (22,5,0)       (16,5,2)       (24,5,4)         (2,5)|
 """);
 
-        ok(()->mainMemoryMd5Sum(), "0781400ee30ae789dfa9eda01884ab0d");                                                 // Confirm that main memory in immediate and delayed modes arrives at the same state
+        ok(()->mainMemoryMd5Sum(), "a854911fb11d5cd36e12ba114b1e4562");                                                 // Confirm that main memory in immediate and delayed modes arrives at the same state
 
         freeAllLocks();
         maxSteps(9_999_999);
@@ -1947,7 +1938,7 @@ Height        :    1
          };
 
         //stop(mainMemoryMd5Sum(), printTree(), showTree());
-        ok(()->mainMemoryMd5Sum(), "e474db8316f4babf75a85304220eafba");
+        ok(()->mainMemoryMd5Sum(), "55e2c5b149502f26acdf6d14631b3899");
 
         //stop(printTree());
         if (Ex) ok(printTree(), """
@@ -1993,7 +1984,7 @@ Height        :    1
 
         //stop(mainMemoryMd5Sum(), printTree(), showTree());
         //ok(()->mainMemoryMd5Sum(), "eaeb17b251901bfbe4540a4e4e372a32");
-        ok(()->mainMemoryMd5Sum(), "803497907d77b4fe9daccb4852963044");
+        ok(()->mainMemoryMd5Sum(), "7283dcdfa072021ab2437894d44dd8e5");
 
         //stop(printTree());
         if (Ex) ok(printTree(), """
@@ -2050,7 +2041,7 @@ Height        :    1
          };
 
         //stop(mainMemoryMd5Sum(), printTree(), showTree());
-        ok(()->mainMemoryMd5Sum(), "1728b43d40e91b20bc2d093d662621a0");
+        ok(()->mainMemoryMd5Sum(), "31997b4c910dd11b0368476670823408");
 
         //stop(printTree());
         if (Ex) ok(printTree(), """
@@ -2135,38 +2126,38 @@ Height        :    1
 
         //stop(m);
         ok(()->m, """
-5aa61a70a53234097012cacfab5d2f34
-35cbfbe938db2740e8096a2dab5cebdb
-3029f2b4c0644a50a8fc7c0add94f203
-851d3ab51987df887b34a55ee284737b
-071f12a61dbdeb5640473c176147b5cd
-a5742faf97e259fa4160fbda8ae70c6d
-8987431a428829c228b5b92b6b89bb1d
-885cd265504c432229f5a9023df7ec1b
-7ef3584780de910c2b75ced88d31e913
-96142c799a5dc9e386139a020f7c650c
-813d0888e2a651df79a05d12b4fd3f73
-f77b99f95f67493a75186e73a5e2bc88
-e94204eb596d5e00c6aa07f62458249e
-0a8ad68c52841e6266f9e938c44c346b
-150c47d2c9f157eb764bc185a527a180
-2f3f0c69e66d05ff1bfb50e1d29ac516
-c6e6e58b6ee9ba84c4f3db62f1575314
-eee627a337d43102e9bdb0dbed01f327
-25509a87baab3facce50ff452d53687d
-bc1ca0fa7b6c88044e93555febfdf34a
-cc04a8594a4934ef2fcfafc13c868b72
-816b84755ab5763eaaf501762a75b442
-d550537e0774e3c8326b04b1e7e253d2
-62592d70fbf09135128f94d31d1815c5
-0bccf533a39c2fe0edddf619a15396e2
-41c6f79117b3473434979815bd51fe58
-a3eff6a38b577676eb07fbb72b30f8e5
-ecf8e1fe2c47fdd6a829c8528ec746a6
-52321d1769650944637bfb3dc6d92106
-8cd1407860b938489b8586acf8f19a0b
-2df25a7d8c09abd6525d8f5300c5843a
-8d11623904602dc86a7d3aaa1c9c86d6
+f6d0897b165ed74e5b03ba0dfffd209c
+05958e8f78cdefd82734b3ced75b5a2b
+069392c765f0ba945dd6488fa2de039d
+782586abb5962c60348da51c74612ced
+3b3bc12d620e486ff74b433b2718a42a
+30fb84b15ce485069cafe8020a9a6542
+624782211f2181c85fc1b9a4c2163c9e
+2506564e728ad19578f3db9b9533b8da
+7a50654e7057ad99d3ca81f86c9a45d0
+f2bd1dfef3e965220a0f63cb69db2469
+bf17de2bde03bb7dcc0685ae1bcd12bd
+2302e87e5e7216ae30fedfd1f8cf7d7d
+d32a0c06121f3b5167af3c3bd096003a
+fcc74dd165c783776cec4d86b0f07724
+b6df2acc5af09611afe4c1107368c554
+4d21f362743ef0c4e9bb3e974b12739b
+7af6d987330a99b7ed1b83764087c7bb
+afe65fdd1b404a79d0ba23edaa9129c6
+88c4b34478d1dbd8fbc163d72405b5c0
+7733c5e488022acc27352964567c30bc
+28551ffa5c3a66a0a9187d5f6e8c68fd
+ad6cfabbdf7a4743ac5b1272cdbd4df1
+d4ed856b06a1a6c16f70de44803056f9
+17214e0a048a0dc8254e5e9289f3c083
+61b1fdae053a6a5fc38f04f498dfe3f0
+f1e5e71dc4af4ff19fd9a58a13397e48
+66dbe98b48d02e1d14ce22eb70e1c20b
+d50dea0ad0ec629de383107bae42d42d
+a6355a453a2386cc3f6ced8fb52f8e40
+1b4b826c9b9f8ecdc597e417f8e61932
+5be0844ac173c7fd78caca1b853254a3
+6899dfe7a1c042eff9f0b3a4526f35cd
 """);
 
         //stop(s);
@@ -2412,38 +2403,38 @@ ecf8e1fe2c47fdd6a829c8528ec746a6
 
         //stop(m);
         ok(()->m, """
-056f01a8991906d37869f1b1eab3fe17
-671bdf213c9d78a5ae92de9a68b2291b
-d7ace5214693bee34f1fbcfb24029b7b
-d884790db40c3c8f9374c7204f5a04f9
-2dd512ce0579c82b047a0e81a0b3b725
-01b3310487b6e67d7fbf2389cccb9f37
-3020219ccdb85f0fa731c58eb6f0238e
-b2ee1a93457ae6111faa78f5cdbfb85a
-76d8df719d7784d1c9139bc57b27fe95
-34d07c08d347d17877a4687730949adf
-c8c4926febd9594913528455adb02b2d
-8321fd8f9b7378cb048eb2cf789883e5
-bf497c1468d96580acec00e053248061
-69c3376081386aa331d03bd82e296746
-a1cdcf9c2a31cc601ba5e2971286a6b0
-d12d589d94c630b86fe21f44d720a214
-cbbf3880affe0bdfbb02aa2534d32ea6
-cc6e2d87ec3a1bb3a1014b620b9d76af
-c55abd9aa6a7e15e42f518b940f8c622
-92f1b162b13bc69653273e8a8999160d
-fbfb118bd2012fd8c48019c487d4c63e
-c94e8c83bafbe46bb5c2f04cd66489c1
-fd5dd230c0e53310110dbf804f86b219
-27d8ccaf7d3b0c03d70cf227205b5f05
-486019232a0286f9d7229efa2c8eac36
-a3c78f3797b8e7aba3a5d47ca73d6e1a
-ecbf16e57bf22bfe0498cacf072b8cfc
-50e15c6601b510f80cc84f183f146863
-2a4094107e0a425e8f6cc35933e46462
-fbda5e7bd781172a68f5c98acdc9d28d
-d81ad99751b570f08c2543632319f99e
-aa5e343f6b3b1296e12384b4c49e105f
+db3cfb33ad3b3fda9f26584154cf7bb7
+690ee9c871f626b3fe9fed83ed43729c
+7ccce3767b0197ab29f6228cba60869f
+2f0fb75cbc47aa32a69ff7cdd37abfa0
+7deb67a5795b9f2f330593faeba8b144
+263ae999c28d792fab76a8ea558a9305
+e061b8c599b711370d40c4a6cbb07fbd
+c24d8ff66caea3b280e041a47793b82a
+9996fc2e99cce6e62dab78d036b41f3b
+37cde145893b366db1905512a5593827
+d88570c7e4b0bc9a91bfd858166b7464
+148dae71042505ec0ff8b3d0560cd02f
+04d73dd2083d08e3c551a447bc3a020f
+9236e04de2826810b305ea1488fea78a
+19f68103d4d8e7b128c5d443056276a8
+b6d0390545d509cea056fa096a26fbed
+f702efbdb600950b21b62d3dfee2553d
+0670490cf6cb46ff7f24772d9a28b1e1
+3fe88b7c2d4da2001a1b0d060b0e8a37
+f30900ecf8a7401c506f90542851e736
+81c71473da284b6ba305905d7b99b1d9
+e5cd584f546d9f894c109ee7941b7251
+e5e8323142538ac1f804e9ed38498b0d
+c677745358a551c5c9bfa49cff6b042d
+4de1cd0afc2931a98ea15e44cccd7b67
+3d6eeda78742ad4f4893275f0fdab390
+55222245e8f134d342e3d46d4e16187a
+e7f6db1d8797d2e234a8c934f9bb3cf8
+4e659d6ad880a9f575f21f1bf00f60b5
+80da179e035f136c7c697c466e631b8f
+a8f502690b0ff85cc33f82ac09c1174a
+bf035c4e58efd775d91c482b91ee26e9
 """);
 
         //stop(s);
@@ -2699,38 +2690,38 @@ aa5e343f6b3b1296e12384b4c49e105f
 
         //stop(m);
         ok(()->m, """
-f309667df3e9a927ec09dcd37fc7180d
-b8c8c5d3fa2ef1d6cd6c20aa3580750a
-12158bbdd82e6ed9a2d13804be750214
-01e54f7ef68c6848edab27f6b8262494
-9514dbc51f9d325a66bca9ed945169f2
-3f7ae8c29cd74499533c692edb2e9dc0
-7a789cb7832cf4720d7d61f408ba3f14
-082770ab75a51c968f8b4333d5539a52
-e415f1865af14d8a55b591cbda5f9b02
-cff192a7b610230eef567cd71686d701
-083f565fe2e499ab35d17c74f296a69b
-c1cfb44cedd5682485cec9f76cdacd44
-e2e4a119668b9dbbecd13cceb6376302
-7cc737f30737fda2532913e68ca0309c
-1bd8f1aa11748c8253adfe3dfaee1226
-03ad656373de4431ee3d98e7afff8308
-343ae3bc595a85378066e061bba627dc
-96d79021c909b6dd853bb90d949295fc
-0ea9452e5f04042c573152eff758446b
-5579c5faad8a08b34f00f9647f294e5b
-3e37ad0ae232fe336b7dc724dfcdeef1
-78cc85ac0e4010407082984afee3e981
-f1cfb3ee433234d7db18288f21d8a1e1
-495e39cc3320fcf5aec7785056035e6a
-dc65fbc9ef5ee017bfee6ef3a08fc2cc
-ffedd3c26b6dbf87eb5a6b13bc9089fa
-9d07c3c0b23c03f06419bc0de281bf03
-17abbcc9c1158e9783fbe96b13425880
-43118ac4441c452a3e814735294cc997
-dccbfa70b58e9d65597159a702c6e62d
-787947323df6e5a1b1ade879bb050280
-1cadfad6c47722b79979e3bb8d575ef4
+04d075dd945473fdd85c8b82d77e8f2c
+574d2df5053c5d0add646bfa64609cb6
+e20ec32b9b275da8d453e8a62889751a
+6bce0e64a53e093855d430e766500c90
+283199babfcd04e2ca8026d9448e32a7
+8a69b38e8ed29026b51bf6dee2d5c9fb
+35a09c4593c4923dcb4c8a3c4aab065e
+9ef329ff58d411fa474c25bb20170ad2
+9122a82dbf0a14cc7af7db51155b73b0
+0022310df2fc65646b9908f311fdfb98
+a5c1c2ac98517f8a8b8a518a7a1e4f50
+d3780b8824f42457857b821cf05ff509
+d085279a746f1c3004f2a699f126913a
+c990aa519ecf05cc74f86fd0a4f0f673
+11ac1e0e8eb63a233b6a098458cdaaba
+d0f116e4ee7bef2e356c64498d25d6fc
+8772560ae35f45701ec507ad8afa8ab6
+fd7ff4be5e47acde2bc553591cb691a3
+16ae0db05c6f1451d8aab23fd2e730d8
+3c321fbdfe36568e18a6bdb87265f255
+45e0f5917848d29481288eaf32049f3e
+90394b94147dfe6eef9593454f424a78
+f569c161a79d85a70695eecec5192837
+f0d542cf45e26964167d13d10e463a9f
+e4576afc6b803af358f807450bc8abf5
+d0065f5dd9700ba2122e9991f5930117
+b1b5c07b87d47a802b60d73a72a48137
+5adc29d16fd6ad9d0d3b7216a055decc
+69ec59dc672c335dc8629ca4cd97882c
+f563986932f0ec6042750bb0b7ff6f1e
+f2cc667c574f390ff0fced65e89b9d35
+f2aea8b30fce1bd2afc7f98eea7932f9
 """);
 
         //stop(s);
@@ -2955,7 +2946,7 @@ dccbfa70b58e9d65597159a702c6e62d
            }
          };
         //stop(mainMemoryMd5Sum());
-        ok(()->mainMemoryMd5Sum(), "6f4745a2d16346e474fbedf82660ad54");
+        ok(()->mainMemoryMd5Sum(), "1c51099b84950ecc12a24b070d914102");
 
         //stop(dumpTree());
         if (Ex) ok(dumpTree(), """
@@ -3229,7 +3220,7 @@ Leaf   at:  12 size:   2, count:   2
          };
 
         //stop(mainMemoryMd5Sum());
-        ok(()->mainMemoryMd5Sum(), "6cd747a27951e254b915a348dd0c4052");
+        ok(()->mainMemoryMd5Sum(), "a7d2054cb3dcd206b0a248c53181d764");
 
         //stop(printTree());
         if (Ex) ok(printTree(), """
@@ -4640,8 +4631,7 @@ Leaf   at:  12 size:   2, count:   2
    }
 
   static void newTests()                                                                                                // Tests being worked on
-   {//oldTests();
-    test_insert();
+   {oldTests();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
