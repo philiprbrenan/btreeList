@@ -271,6 +271,11 @@ class Tree extends Program                                                      
     int value ()             {return value;}
    }
 
+  final Int Leaf   = new Int("Leaf",   BranchOrLeaf.leaf  .value());                                                    // Values of branch or leaf as constant integers
+  final Int Branch = new Int("Branch", BranchOrLeaf.branch.value());
+
+  Int branchOrLeafAsInt (BranchOrLeaf BOL) {return BOL == BranchOrLeaf.leaf ? Leaf : Branch;}                           // Values of branch or leaf enum elements as integers
+
   Int                root () {return Zero;}                                                                             // The root is always at node zero
   private Bit  isRootLeaf () {return checkType(root(), BranchOrLeaf.leaf);}                                             // Whether the root is a leaf
 
@@ -297,7 +302,7 @@ class Tree extends Program                                                      
    }
 
   private void setType (Int Node, BranchOrLeaf Type)                                                                    // Set the type of a node
-   {mainMemory.putInt(nodeAddress(Node), new Int(Type.value()));
+   {mainMemory.putInt(nodeAddress(Node), branchOrLeafAsInt(Type));
    }
 
   private void setTypeRemote (Int Node, BranchOrLeaf Type)                                                              // Set the type of a node
