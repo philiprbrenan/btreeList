@@ -7,7 +7,8 @@
 // Remove initializeJavaMemory(), initializeJavaVars() if possible and move loadMemory call to Memory constructor except initialize vars is needed to debug remoteExecution
 // Memory.Ref must also allow for the case when the base is zero as this can be optimized further
 // ComputableInt so we can remove .base from, computables list in remote execution requests
-// if remote within remote works replace original versions with *Remote versions
+// If remote within remote works replace original versions with *Remote versions
+// Reduce memory used by InstructionMatches
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
@@ -2210,7 +2211,7 @@ endmodule
     if (steps >= maxSteps && pc >= 0 && pc < codeSize()) stop("Out of steps after step:", steps);                       // Show ran out of steps
     if (!generateVerilog)
      {final int c = codeSize(), v = ints.size() + bits.size();
-      say(f("            Execution: %,12d, code: %4d, vars: %4d", steps, c, v));                                                // Show number of steps unless we are going to print this in during the Verilog process
+      say(f("            Execution: %,12d, code: %4d, vars: %4d", steps, c, v));                                        // Show number of steps unless we are going to print this in during the Verilog process
      }
     if (subs .size() > 0) stop("Subroutine starts contains:",  subs);                                                   // Confirm that all subroutine opens had matching closes
     if (checkLocks) checkAllLocksHaveBeenReleased();                                                                    // Optionally confirm that all locks have been released
@@ -2219,10 +2220,9 @@ endmodule
 
     printProgramExecutionStatistics();                                                                                  // Statistics on program and its execution
 
-    final GenerateVerilog g = new GenerateVerilog();                                                                    // Generate corresponding Verilog code
-
     if (generateVerilog && (inJob("sc") || !github_action))                                                             // Run Verilog if local or in the Silicon Compiler container. OpenRAM runs on an Ubuntu 20 which uses an incompatible version of iverilog
-     {final StringBuilder  message = new StringBuilder(g.message());                                                    // Message describing outcome of execution (all on one line)
+     {final GenerateVerilog      g = new GenerateVerilog();                                                             // Generate corresponding Verilog code
+      final StringBuilder  message = new StringBuilder(g.message());                                                    // Message describing outcome of execution (all on one line)
       final StringBuilder     json = new StringBuilder(g.json   ());                                                    // Json describing outcome of execution (all on one line)
       final String           scCmd = github_action                                                                      // Silicon compiler command to perform ASIC flow
         ? substitute("""
