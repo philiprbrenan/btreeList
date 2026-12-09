@@ -357,9 +357,9 @@ class Branch extends Program implements Program.Locatable                       
          {stop("Slot should be set but is empty:", BelowSlot, slots);
          }
         final Slots.Find f = slots.new Find().requestBelowNotAbove(BelowSlot.i(), true);                                // Construct the find to indicate how and where to perform the insertion as if we had just done a find
-        r.set(f.insert(Key));                                                                                           // Insert knowing the insertion slot in advance
-        final Int k = slots.getSlotToKeyIndex(r);
-        data(k, Data);                                                                                                  // Place data in the location that corresponds to the key slot used to complete the insertion
+        r.set(f.insertRemote(Key));                                                                                     // Insert knowing the insertion slot in advance
+        final Int k = slots.getSlotToKeyIndexRemote(r);
+        dataRemote(k, Data);                                                                                            // Place data in the location that corresponds to the key slot used to complete the insertion
        }
       void Else()                                                                                                       // No below slot supplied so insert in the middle if empty otherwise at the end
        {new If (slots.emptyRemote())                                                                                    // Easy insert as the slots are empty
