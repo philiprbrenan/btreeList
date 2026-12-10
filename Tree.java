@@ -243,7 +243,7 @@ class Tree extends Program                                                      
 
   private void free (Locatable Free)                                                                                    // Free a leaf or a branch and invalidate its contents
    {final Int a = Free.getLocation();
-    new RemoteExecution(new Int(usedChainArea()), computables(a))
+    new RemoteExecution(usedChainAreaInt, computables(a))
      {void remoteExecutionBody()
        {lockUsedChain();
         usedChain.clear(a);                                                                                             // Node no longer in use
