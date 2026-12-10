@@ -3493,6 +3493,8 @@ Leaf   at:  12 size:   2, count:   2
         dumpMainMemory(resultsFile);
         maxSteps(9_999_999);
         execute();
+        ok(ints.size(), 50_121);
+        ok(code.size(), 999_538);
        }
      };
 
@@ -4640,7 +4642,7 @@ Leaf   at:  12 size:   2, count:   2
 
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
-    test_csInsertAscending();
+    test_csInsertRandom();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
