@@ -308,7 +308,7 @@ class Leaf extends Program implements Program.Locatable                         
 
 //D2 Merge                                                                                                              // Merge two leaves
 
-  private Int mergeLimit () {return new Int(maxSize());}                                                                // Combined leaf size limit for a merge
+  private Int mergeLimit () {return MaxSize;}                                                                           // Combined leaf size limit for a merge
 
   private void copyMergeData (Leaf Source, Int Start, Int End)                                                          // Copy the data values directly in the specified key range from the specified source and place them in the exact same position in the target
    {new ForCount (Start, End)
@@ -343,7 +343,7 @@ class Leaf extends Program implements Program.Locatable                         
         left .slots.compactKeysLeft (ld);
         Right.slots.compactKeysRight(Rd);
 
-        left.copyMergeData(Right, new Int(maxSize).Sub(rc), new Int(maxSize()));                                        // Copy the right data values into the left data values
+        left.copyMergeData(Right, MaxSize.Sub(rc), MaxSize);                                                            // Copy the right data values into the left data values
         left.slots.mergeFromRightEven(Right.slots);                                                                     // Merge the slots
        }
      };
