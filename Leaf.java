@@ -347,7 +347,7 @@ class Leaf extends Program implements Program.Locatable                         
         left.slots.mergeFromRightEven(Right.slots);                                                                     // Merge the slots
        }
      };
-    return new Bit(new Bit.Constant(), "r", r);
+    return new Bit(new Bit.Constant(), "r", r);                                                                         // Make a constant bit out of a mutable one which adds safety at the cost of more bits.  Possibly remove constant bits when the code is stable as we will not wish to track whether a bit (or integer) is stable in Verilog when the Java process verifies that no modification attempts occur
    }
 
   Bit mergeLeft (Leaf Left)                                                                                             // Merge the leaf into the right of this leaf
