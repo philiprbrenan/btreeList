@@ -15,6 +15,7 @@ class Leaf extends Program implements Program.Locatable                         
   final Memory.Ref refSlots;                                                                                            // The slot associated with each key being used
   final Memory.Ref refData;                                                                                             // Bitset showing which slots are being mapped to keys
   final Build        build;                                                                                             // Build used to construct this leaf
+  final Int        MaxSize;                                                                                             // Constant maximum size of leaf
 
 //D1 Construction                                                                                                       // Construct and layout a leaf
 
@@ -67,6 +68,7 @@ class Leaf extends Program implements Program.Locatable                         
     refData       = mainMemoryRef.step(m.posData);                                                                      // Slots in use
     if (build.at != null) at.set(build.at);                                                                             // The location of the leaf, if supplied
     slots         = new Slots(new Slots.Build().numberOfKeys(maxSize).memory(refSlots).parent(program()).at(at));       // Slots for leaf
+    MaxSize       = new Int("maximum size of leaf:", maxSize());                                                        // Constant maximum size of leaf
     leafCode();                                                                                                         // Generate machine code if any assembler code has been supplied
    }
 
