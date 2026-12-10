@@ -531,7 +531,6 @@ public class BitSet extends Program                                             
    {subStart("Bitset.firstOne");
     final Int  p = Zero;                                                                                                // Offset of first bit
     final Bint r = new Bint();                                                                                          // Result
-    final Bit  b = getBit(p);
     new If (getBit(p))                                                                                                  // Try the first bit of the bitset
      {void Then() {r.set(p);          }                                                                                 // First bit of bitset is set
       void Else() {r.copy(nextOne(p));}                                                                                 // Find the next set bit if there is one. Use copy because the result might be invalid showing that there is no first one
