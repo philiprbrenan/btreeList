@@ -10,13 +10,14 @@ import java.util.*;
 class Branch extends Program implements Program.Locatable                                                               // A branch in a btree that translates keys into values to be implemented as an application-specific integrated circuit
  {final int         maxSize;                                                                                            // The maximum number of entries in a branch of the tree
   final Slots         slots;                                                                                            // Slots used to order keys in branch
-  final Int              at = new Int("Branch at");                                                                     // Node containing leaf in memory
+  final Int              at = new Int("Branch at");                                                                     // Node containing branch in memory
   Memory.Ref  mainMemoryRef = null;                                                                                     // Byte memory reference containing the tree
   final Memory.Ref refSlots;                                                                                            // The slot associated with each key being used
   final Memory.Ref  refData;                                                                                            // Bitset showing which slots are being mapped to keys
   final Memory.Ref   refTop;                                                                                            // Target for keys greater than all the keys in the branch bitset
   final Memory.Ref refLevel;                                                                                            // Level of this branch.  The first layer of branches above the leaves has level 1, the next layer of branches level 2 and so on
   final Build         build;                                                                                            // Build used to construct this branch
+  final Int         MaxSize;                                                                                            // Constant maximum size of branch
 
 //D1 Construction                                                                                                       // Construct and layout a branch
 
@@ -73,6 +74,7 @@ class Branch extends Program implements Program.Locatable                       
     refData       = mainMemoryRef.step(m.posData);                                                                      // Slots in use
     if (build.at != null) at.set(build.at);                                                                             // The location of the branch if supplied
     slots         = new Slots(new Slots.Build().numberOfKeys(maxSize).memory(refSlots).parent(program()).at(at));       // Slots for branch
+    MaxSize       = new Int("maximum size of branch:", maxSize());                                                      // Constant maximum size of branch
     branchCode();                                                                                                       // Generate machine code if any assembler code has been supplied
    }
 
@@ -448,7 +450,7 @@ class Branch extends Program implements Program.Locatable                       
 
 //D2 Merge                                                                                                              // Merge two branches
 
-  Int mergeLimit () {return new Int(maxSize());}                                                                        // Combined branch size limit for a merge
+  Int mergeLimit () {return MaxSize;}                                                                                   // Combined branch size limit for a merge
 
   private void copyMergeData (Branch Source, Int Start, Int End)                                                        // Copy the data values directly in the specified key range from the specified source and place them in the exact same position in the target
    {subStart("Branch.copyMergeData");
@@ -480,7 +482,7 @@ class Branch extends Program implements Program.Locatable                       
 
         final Int lt = left .topRemote();                                                                               // Left top
         final Int Rt = Right.topRemote();                                                                               // Right top
-        left.copyMergeData(Right, new Int(maxSize).Sub(rc), new Int(maxSize()));                                        // Copy the right data values into the left data values
+        left.copyMergeData(Right, MaxSize.Sub(rc), MaxSize);                                                            // Copy the right data values into the left data values
         left.topRemote(Rt);                                                                                             // Set right top
         left.dataRemote(lc, lt);                                                                                        // Place left top in left data values
         ls.mergeFromRightOdd(Rs, Sk);                                                                                   // Merge the slots
@@ -532,7 +534,7 @@ class Branch extends Program implements Program.Locatable                       
     final Bint f = slots.firstSlot().dup();                                                                             // First slot in branch
     new If (f)
      {void Then()
-       {new For(maxSize)
+       {new For(MaxSize)
          {void body(Int Index, Bit Continue)
            {final Int k = slots.getSlotToKeyValue(f.i()), d = data(slots.getSlotToKeyIndex(f.i()));
             new I() {void a() {Iterator.process(k, d);} boolean trace() {return false;}};
