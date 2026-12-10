@@ -32,7 +32,9 @@ class Tree extends Program                                                      
   final String          memoryFile;                                                                                     // An optional file containing the contents of memory for this tree
   final static int usedChainOffset = 0, countOffset = 1, heightOffset = 2;                                              // Offset of control areas beyond the nodes comprising the tree
   final Build.AddressToArea addressToArea;                                                                              // Translate memory addresses into server memory areas
-  final Int       usedChainAreaInt;                                                                                     // Constant location of used chain area
+  final Int       usedChainAreaInt;                                                                                     // Constant location of used chain area of memory
+  final Int           countAreaInt;                                                                                     // Constant location of count area of memory
+  final Int          heightAreaInt;                                                                                     // Constant location of height area of memory
 
 //D1 Construction                                                                                                       // Construct and layout a tree
 
@@ -187,7 +189,9 @@ class Tree extends Program                                                      
     mergePath        = new Memory(mnl2(), "mergePath", new Memory.ReadWrite(), null, null);                             // Memory for the steps taken along the merge path - each integer corresponds to the location of a branch in the path from the root to the leaf that should contain the key
     addressToArea    = build.addressToArea;                                                                             // Record address to area translate function for this tree
     addressToArea.program = (Program)this;                                                                              // Update address to area translation with the program associated with this tree as the class "AddressToArea" had to be declared as static to make it possible to construct a parameter list describing the tree to be created
-    usedChainAreaInt = new Int("used chain area", usedChainArea());                                                     // Constant location of used chain area
+    usedChainAreaInt = new Int("used chain area", usedChainArea());                                                     // Constant location of used chain area of memory
+    countAreaInt     = new Int("count area",      countArea());                                                         // Constant location of count area of memory
+    heightAreaInt    = new Int("height area",     heightArea());                                                        // Constant location of height area of memory
 
     usedChain  = new BitSet(build.usedChain.memory(refUsedChain).parent(this));                                         // Memory for used chain
 
@@ -422,7 +426,7 @@ class Tree extends Program                                                      
 
   Int    count ()                                                                                                       // Count of tree
    {final Int c = new Int("Count");
-    new RemoteExecution(new Int(countArea()), computables())
+    new RemoteExecution(countAreaInt, computables())
      {void remoteExecutionBody()
        {lockCount(); c.set(refCount.getInt());  unlockCount();
        }
@@ -432,7 +436,7 @@ class Tree extends Program                                                      
 
 
   void countInc ()                                                                                                      // Increment the count of the tree
-   {new RemoteExecution(new Int(countArea()), computables())
+   {new RemoteExecution(countAreaInt, computables())
      {void remoteExecutionBody()
        {lockCount(); refCount.putInt(refCount.getInt().inc()); unlockCount();
        }
@@ -440,7 +444,7 @@ class Tree extends Program                                                      
    }
 
   void countDec ()                                                                                                      // Decrement the count of the tree
-   {new RemoteExecution(new Int(countArea()), computables())
+   {new RemoteExecution(countAreaInt, computables())
      {void remoteExecutionBody()
        {lockCount(); refCount.putInt(refCount.getInt().dec()); unlockCount();
        }
@@ -449,7 +453,7 @@ class Tree extends Program                                                      
 
   Int    height ()                                                                                                      // Height of tree
    {final Int h = new Int("Height");
-    new RemoteExecution(new Int(heightArea()), computables())
+    new RemoteExecution(heightAreaInt, computables())
      {void remoteExecutionBody()
        {lockHeight(); h.set(refHeight.getInt());  unlockHeight();
        }
@@ -459,7 +463,7 @@ class Tree extends Program                                                      
 
 
   void heightInc ()                                                                                                     // Increment the height of the tree
-   {new RemoteExecution(new Int(heightArea()), computables())
+   {new RemoteExecution(heightAreaInt, computables())
      {void remoteExecutionBody()
        {lockHeight(); refHeight.putInt(refHeight.getInt().inc()); unlockHeight();
        }
@@ -467,7 +471,7 @@ class Tree extends Program                                                      
    }
 
   void heightDec ()                                                                                                     // Decrement the height of the tree
-   {new RemoteExecution(new Int(heightArea()), computables())
+   {new RemoteExecution(heightAreaInt, computables())
      {void remoteExecutionBody()
        {lockHeight(); refHeight.putInt(refHeight.getInt().dec()); unlockHeight();
        }
@@ -475,7 +479,7 @@ class Tree extends Program                                                      
    }
 
   void height (Int Height)                                                                                              // Set the height of the tree
-   {new RemoteExecution(new Int(heightArea()), computables(Height))
+   {new RemoteExecution(heightAreaInt, computables(Height))
      {void remoteExecutionBody()
        {lockHeight(); refHeight.putInt(Height); unlockHeight();
        }
