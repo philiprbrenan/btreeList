@@ -792,9 +792,7 @@ class Tree extends Program                                                      
       key.set(Key);                                                                                                     // Record the search key for posterity
       new For(mnl())                                                                                                    // Step down from branch to branch
        {void body(Int Index, Bit Continue)
-         {final Bit l = isLeaf(p);
-
-          new If (isLeaf(p))                                                                                            // On a leaf
+         {new If (isLeaf(p))                                                                                            // On a leaf
            {void Then()
              {leaf.set(p);                                                                                              // Show the key and matching leaf, free the read lock after the key and data have been read from the leaf
              }
