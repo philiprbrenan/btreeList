@@ -1603,7 +1603,7 @@ public class Program extends Test                                               
       final Memory         m = Memory.this;
       final String traceBack = traceBack();
 
-      Ref ()                    {base = new Int("base", 0);     offset = 0;      zeroBase = true;}                      // Create a new constant zero base memory reference
+      Ref ()                    {base = Zero;                   offset = 0;      zeroBase = true;}                      // Create a new constant zero base memory reference
       Ref (boolean ZeroBase)    {base = new Int("base").set(0); offset = 0;      zeroBase = ZeroBase;}                  // Create a new variably based memory reference
       Ref (Ref Ref, int Offset) {base = Ref.base;  offset = Ref.offset + Offset; zeroBase = Ref.zeroBase;}              // Create a new memory reference relative to an existing memory reference
 
