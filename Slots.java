@@ -510,7 +510,7 @@ class Slots extends Program                                                     
         new ForCount(c)                                                                                                 // Redistribute used slots
          {void body(Int Index)                                                                                          // Initialize background of slots
            {final Int s = c.Dec().sub(Index);                                                                           // Index of source element to be moved
-            final Int t = p.Add(s.Mul(space)).add(s);                                                                   // Index in slots of target element to be set
+            final Int t = s.dup().mul(space).add(p).add(s);                                                             // Index in slots of target element to be set
             final Int k = getSlotToKeyIndex(s);                                                                         // Index of key being moved
             delSlotToKeys(s);                                                                                           // Delete the slot to key reference while retaining the key
             putSlotToKeys(t, k);                                                                                        // New position for slot to key
