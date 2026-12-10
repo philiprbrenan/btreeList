@@ -300,7 +300,7 @@ public class BitSet extends Program                                             
 
   private int top_zero ()        {return 2 * bitSize - 2 + bitSize1;}                                                   // Top of the zeros tree if it exists - zero based
   private int  top_one ()        {return 2 * bitSize - 2;}                                                              // Top of the ones  tree if it exists - zero based
-  Int           topOne ()        {return new Int(top_one());}                                                           // Top of the ones  tree if it exists - zero based
+  Int           topOne ()        {return new Int("top one").set(top_one());}                                            // Top of the ones  tree if it exists - zero based
 
   private int   posOne (int P)   {return 1 * bitSize + P;}                                                              // Position in the ones  tree if it exists, argument is zero based as is the result
   private int  posZero (int P)   {return 2 * bitSize + P - 1;}                                                          // Position in the zeros tree if it exists, argument is zero based as is the result
@@ -319,9 +319,9 @@ public class BitSet extends Program                                             
    } // Translate from Zeros tree to Ones tree
   private Int      oneToZero (Int Pos) {final Int r = new Int(); new If (Pos.lt(bitSize)) {void Then() {r.set(Pos);} void Else() {r.set(Pos.Add(bitSize1));}}; return new Int(new Int.Constant(), "r", r);} // Translate from Ones tree to Zeros tree
 
-  Int   childHighOne (Int Pos)         {return new Int(new Int.Constant(), "childHighOne", childLowOne(Pos).Inc());}          // Step to the corresponding child high bit index from this parent bit index
-  Int    childLowOne (Int Pos)         {return new Int(new Int.Constant(), "childLowOne",  Pos.Dec().up().sub(topOne()));}    // Step to the corresponding child low  bit index from this parent bit index
-  private Int      parentOne (Int Pos) {return new Int(new Int.Constant(), "parentOne",    Pos.Add(topOne()).add(2).down());} // Step to the corresponding parent bit index for this child bit index
+  Int   childHighOne (Int Pos)         {return new Int(new Int.Constant(), "childHighOne", childLowOne(Pos).Inc());}           // Step to the corresponding child high bit index from this parent bit index
+  Int    childLowOne (Int Pos)         {return new Int(new Int.Constant(), "childLowOne",  Pos.Dec().up().sub(top_one()));}    // Step to the corresponding child low  bit index from this parent bit index
+  private Int      parentOne (Int Pos) {return new Int(new Int.Constant(), "parentOne",    Pos.Add(top_one()).add(2).down());} // Step to the corresponding parent bit index for this child bit index
 
   private Int   childLowZero (Int Pos) {return oneToZero(childLowOne (zeroToOne(Pos)));}                                // Step to low child in zeros tree
   private Int  childHighZero (Int Pos) {return oneToZero(childHighOne(zeroToOne(Pos)));}                                // Step to high child in zeros tree
@@ -752,7 +752,7 @@ public class BitSet extends Program                                             
   public Bit twoOrMoreOnes ()                                                                                           //N Whether there two or more ones in the bitset
    {subStart("Bitset.twoOrMoreOnes");
     final Bit r = new Bit().clear();                                                                                    // Assume contrary
-    final Int p = new Int(topOne());                                                                                    // Start at top of ones tree
+    final Int p = topOne();                                                                                    // Start at top of ones tree
 
     new If (getBitNC(p))                                                                                                // The root has a one so the bit set is not empty
      {void Then()
