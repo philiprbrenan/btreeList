@@ -504,13 +504,13 @@ class Slots extends Program                                                     
         compactSlotsLeft();                                                                                             // Compact slots to the left so it is in a known position
         final Int         c = usedSlotsToKeys.firstZero().i(); c.name = "c";                                            // Number of slots in use
         final Int     space = N.Sub(c).div(c);                                                                          // Space between used slots
-        final Int     cover = space.Inc().mul(c.Dec()).inc();                                                           // Covered space from first used slot to last used slot,
+        final Int     cover = space.Inc().mul(c).sub(space);                                                            // Covered space from first used slot to last used slot
         final Int remainder = N.Sub(cover);                                                                             // Uncovered remainder
         final Int         p = remainder.Down();                                                                         // Start position for first used slot giving any over to end to bias slightly in favor of presorted data
         new ForCount(c)                                                                                                 // Redistribute used slots
          {void body(Int Index)                                                                                          // Initialize background of slots
            {final Int s = c.Dec().sub(Index);                                                                           // Index of source element to be moved
-            final Int t = s.dup().mul(space).add(p).add(s);                                                             // Index in slots of target element to be set
+            final Int t = s.Mul(space).add(p).add(s);                                                                   // Index in slots of target element to be set
             final Int k = getSlotToKeyIndex(s);                                                                         // Index of key being moved
             delSlotToKeys(s);                                                                                           // Delete the slot to key reference while retaining the key
             putSlotToKeys(t, k);                                                                                        // New position for slot to key
@@ -914,7 +914,7 @@ class Slots extends Program                                                     
      {final Int  P = new Int();                                                                                         // The slot into which the key was inserted
       final Find f = this;                                                                                              // Find nearest existing key in slots
       final Bint K = usedKeys.firstZero().dup();                                                                        // Position for key in key slots
-      final Int  s = new Int(f.slot.i()).dup();                                                                         // Nearest existing key slot
+      final Int  s = new Int(f.slot.i());                                                                               // Nearest existing key slot
       final Int  p = locateNearestFreeSlotToKey(s, f.lower).dup();                                                      // Start at absolute position of nearest free slot
 
       if (immediate() && empty().b()) stop("Insert after find requires a non empty set of slots");                      // The slots must have at least one element
@@ -1146,7 +1146,7 @@ class Slots extends Program                                                     
 
       new If (empty().Flip())                                                                                           // Nothing to find if all the slots are empty
        {void Then()                                                                                                     // Not empty
-         {final Int p = u.topOne().dup();                                                                               // Position in ones tree - start at the top
+         {final Int p = u.topOne();                                                                                     // Position in ones tree - start at the top
           final Int l = u.lowOne (p);                                                                                   // Index of lower bound in slots - start at the slot referring to the lowest key
           final Int r = u.highOne(p);                                                                                   // Index of upper bound in slots - start at the slot referring to the highest key
           final Int L = getSlotToKeyValue(l);                                                                           // Value of Key at lower bound of search
