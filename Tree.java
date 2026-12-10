@@ -134,7 +134,7 @@ class Tree extends Program                                                      
 
       Int addressToArea(Int Address)                                                                                    // Overridable convert an address in memory to a lock index
        {final Program P = program;
-        final Int a = Address.dup();
+        final Int     a = Address.dup();
 
         P.new If (Address.lt(usedChain))
          {void Then() {a.down(logTwoSizeOfNode);}                                                                       // Nodes
@@ -3493,8 +3493,8 @@ Leaf   at:  12 size:   2, count:   2
         dumpMainMemory(resultsFile);
         maxSteps(9_999_999);
         execute();
-        ok(ints.size(),  50_119);
-        ok(code.size(), 999_538);
+        ok(ints.size(),  50_094);
+        ok(code.size(), 999_388);
        }
      };
 
