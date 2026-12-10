@@ -2023,15 +2023,15 @@ Zero:
 """);
         maxSteps(9_999_999);
         execute();
-        check(new Find(new Int( 5)).print(), "Find(slot=Bint: unnamed(481) = 0, lower=Bit: unnamed(115) = true, higher=Bit: unnamed(116) = false, equal=Bit: unnamed(117) = false, empty=Bit: unnamed(118) = false)");
-        check(new Find(new Int(11)).print(), "Find(slot=Bint: unnamed(562) = 0, lower=Bit: unnamed(144) = true, higher=Bit: unnamed(145) = true, equal=Bit: unnamed(146) = true, empty=Bit: unnamed(147) = false)");
-        check(new Find(new Int(15)).print(), "Find(slot=Bint: unnamed(642) = 2, lower=Bit: unnamed(169) = true, higher=Bit: unnamed(170) = false, equal=Bit: unnamed(171) = false, empty=Bit: unnamed(172) = false)");
-        check(new Find(new Int(22)).print(), "Find(slot=Bint: unnamed(850) = 2, lower=Bit: unnamed(234) = true, higher=Bit: unnamed(235) = true, equal=Bit: unnamed(236) = true, empty=Bit: unnamed(237) = false)");
-        check(new Find(new Int(25)).print(), "Find(slot=Bint: unnamed(1004) = 4, lower=Bit: unnamed(282) = true, higher=Bit: unnamed(283) = false, equal=Bit: unnamed(284) = false, empty=Bit: unnamed(285) = false)");
-        check(new Find(new Int(33)).print(), "Find(slot=Bint: unnamed(1191) = 4, lower=Bit: unnamed(339) = true, higher=Bit: unnamed(340) = true, equal=Bit: unnamed(341) = true, empty=Bit: unnamed(342) = false)");
-        check(new Find(new Int(35)).print(), "Find(slot=Bint: unnamed(1312) = 15, lower=Bit: unnamed(377) = true, higher=Bit: unnamed(378) = false, equal=Bit: unnamed(379) = false, empty=Bit: unnamed(380) = false)");
-        check(new Find(new Int(44)).print(), "Find(slot=Bint: unnamed(1471) = 15, lower=Bit: unnamed(425) = true, higher=Bit: unnamed(426) = true, equal=Bit: unnamed(427) = true, empty=Bit: unnamed(428) = false)");
-        check(new Find(new Int(45)).print(), "Find(slot=Bint: unnamed(1551) = 15, lower=Bit: unnamed(451) = false, higher=Bit: unnamed(452) = true, equal=Bit: unnamed(453) = false, empty=Bit: unnamed(454) = false)");
+        check(new Find(new Int( 5)).print(), "Find(slot=Bint: unnamed(441) = 0, lower=Bit: unnamed(115) = true, higher=Bit: unnamed(116) = false, equal=Bit: unnamed(117) = false, empty=Bit: unnamed(118) = false)");
+        check(new Find(new Int(11)).print(), "Find(slot=Bint: unnamed(513) = 0, lower=Bit: unnamed(144) = true, higher=Bit: unnamed(145) = true, equal=Bit: unnamed(146) = true, empty=Bit: unnamed(147) = false)");
+        check(new Find(new Int(15)).print(), "Find(slot=Bint: unnamed(584) = 2, lower=Bit: unnamed(169) = true, higher=Bit: unnamed(170) = false, equal=Bit: unnamed(171) = false, empty=Bit: unnamed(172) = false)");
+        check(new Find(new Int(22)).print(), "Find(slot=Bint: unnamed(768) = 2, lower=Bit: unnamed(234) = true, higher=Bit: unnamed(235) = true, equal=Bit: unnamed(236) = true, empty=Bit: unnamed(237) = false)");
+        check(new Find(new Int(25)).print(), "Find(slot=Bint: unnamed(904) = 4, lower=Bit: unnamed(282) = true, higher=Bit: unnamed(283) = false, equal=Bit: unnamed(284) = false, empty=Bit: unnamed(285) = false)");
+        check(new Find(new Int(33)).print(), "Find(slot=Bint: unnamed(1069) = 4, lower=Bit: unnamed(339) = true, higher=Bit: unnamed(340) = true, equal=Bit: unnamed(341) = true, empty=Bit: unnamed(342) = false)");
+        check(new Find(new Int(35)).print(), "Find(slot=Bint: unnamed(1176) = 15, lower=Bit: unnamed(377) = true, higher=Bit: unnamed(378) = false, equal=Bit: unnamed(379) = false, empty=Bit: unnamed(380) = false)");
+        check(new Find(new Int(44)).print(), "Find(slot=Bint: unnamed(1316) = 15, lower=Bit: unnamed(425) = true, higher=Bit: unnamed(426) = true, equal=Bit: unnamed(427) = true, empty=Bit: unnamed(428) = false)");
+        check(new Find(new Int(45)).print(), "Find(slot=Bint: unnamed(1387) = 15, lower=Bit: unnamed(451) = false, higher=Bit: unnamed(452) = true, equal=Bit: unnamed(453) = false, empty=Bit: unnamed(454) = false)");
        }
      };
    }
@@ -2155,15 +2155,15 @@ Zero:
 """);
         maxSteps(9_999_999);
         execute();
-        check(new Find(new Int( 5)).print(), "Find(slot=Bint: unnamed(455) = 9, lower=Bit: unnamed(108) = true, higher=Bit: unnamed(109) = false, equal=Bit: unnamed(110) = false, empty=Bit: unnamed(111) = false)");
-        check(new Find(new Int(11)).print(), "Find(slot=Bint: unnamed(536) = 9, lower=Bit: unnamed(137) = true, higher=Bit: unnamed(138) = true, equal=Bit: unnamed(139) = true, empty=Bit: unnamed(140) = false)");
-        check(new Find(new Int(15)).print(), "Find(slot=Bint: unnamed(616) = 11, lower=Bit: unnamed(162) = true, higher=Bit: unnamed(163) = false, equal=Bit: unnamed(164) = false, empty=Bit: unnamed(165) = false)");
-        check(new Find(new Int(22)).print(), "Find(slot=Bint: unnamed(805) = 11, lower=Bit: unnamed(224) = true, higher=Bit: unnamed(225) = true, equal=Bit: unnamed(226) = true, empty=Bit: unnamed(227) = false)");
-        check(new Find(new Int(25)).print(), "Find(slot=Bint: unnamed(940) = 13, lower=Bit: unnamed(269) = true, higher=Bit: unnamed(270) = false, equal=Bit: unnamed(271) = false, empty=Bit: unnamed(272) = false)");
-        check(new Find(new Int(33)).print(), "Find(slot=Bint: unnamed(1108) = 13, lower=Bit: unnamed(323) = true, higher=Bit: unnamed(324) = true, equal=Bit: unnamed(325) = true, empty=Bit: unnamed(326) = false)");
-        check(new Find(new Int(35)).print(), "Find(slot=Bint: unnamed(1276) = 15, lower=Bit: unnamed(376) = true, higher=Bit: unnamed(377) = false, equal=Bit: unnamed(378) = false, empty=Bit: unnamed(379) = false)");
-        check(new Find(new Int(44)).print(), "Find(slot=Bint: unnamed(1498) = 15, lower=Bit: unnamed(446) = true, higher=Bit: unnamed(447) = true, equal=Bit: unnamed(448) = true, empty=Bit: unnamed(449) = false)");
-        check(new Find(new Int(45)).print(), "Find(slot=Bint: unnamed(1578) = 15, lower=Bit: unnamed(472) = false, higher=Bit: unnamed(473) = true, equal=Bit: unnamed(474) = false, empty=Bit: unnamed(475) = false)");
+        check(new Find(new Int( 5)).print(), "Find(slot=Bint: unnamed(417) = 9, lower=Bit: unnamed(108) = true, higher=Bit: unnamed(109) = false, equal=Bit: unnamed(110) = false, empty=Bit: unnamed(111) = false)");
+        check(new Find(new Int(11)).print(), "Find(slot=Bint: unnamed(489) = 9, lower=Bit: unnamed(137) = true, higher=Bit: unnamed(138) = true, equal=Bit: unnamed(139) = true, empty=Bit: unnamed(140) = false)");
+        check(new Find(new Int(15)).print(), "Find(slot=Bint: unnamed(560) = 11, lower=Bit: unnamed(162) = true, higher=Bit: unnamed(163) = false, equal=Bit: unnamed(164) = false, empty=Bit: unnamed(165) = false)");
+        check(new Find(new Int(22)).print(), "Find(slot=Bint: unnamed(727) = 11, lower=Bit: unnamed(224) = true, higher=Bit: unnamed(225) = true, equal=Bit: unnamed(226) = true, empty=Bit: unnamed(227) = false)");
+        check(new Find(new Int(25)).print(), "Find(slot=Bint: unnamed(846) = 13, lower=Bit: unnamed(269) = true, higher=Bit: unnamed(270) = false, equal=Bit: unnamed(271) = false, empty=Bit: unnamed(272) = false)");
+        check(new Find(new Int(33)).print(), "Find(slot=Bint: unnamed(994) = 13, lower=Bit: unnamed(323) = true, higher=Bit: unnamed(324) = true, equal=Bit: unnamed(325) = true, empty=Bit: unnamed(326) = false)");
+        check(new Find(new Int(35)).print(), "Find(slot=Bint: unnamed(1142) = 15, lower=Bit: unnamed(376) = true, higher=Bit: unnamed(377) = false, equal=Bit: unnamed(378) = false, empty=Bit: unnamed(379) = false)");
+        check(new Find(new Int(44)).print(), "Find(slot=Bint: unnamed(1338) = 15, lower=Bit: unnamed(446) = true, higher=Bit: unnamed(447) = true, equal=Bit: unnamed(448) = true, empty=Bit: unnamed(449) = false)");
+        check(new Find(new Int(45)).print(), "Find(slot=Bint: unnamed(1409) = 15, lower=Bit: unnamed(472) = false, higher=Bit: unnamed(473) = true, equal=Bit: unnamed(474) = false, empty=Bit: unnamed(475) = false)");
        }
      };
    }
