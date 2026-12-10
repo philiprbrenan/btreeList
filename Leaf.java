@@ -204,8 +204,6 @@ class Leaf extends Program implements Program.Locatable                         
           new If (f.equal)                                                                                              // Found a matching key
            {void Then()                                                                                                 // Key exists in leaf
              {slot.set(f.slot.i());                                                                                     // Record indexing slot to show that the key was found
-              final Int ki = keyIndex(f.slot.i());
-              final Int di = data(ki);
               data.set(data(keyIndex(f.slot.i())));                                                                     // Data associated with key
              }
             void Else()                                                                                                 // Key does not exist in the leaf
