@@ -32,6 +32,7 @@ class Tree extends Program                                                      
   final String          memoryFile;                                                                                     // An optional file containing the contents of memory for this tree
   final static int usedChainOffset = 0, countOffset = 1, heightOffset = 2;                                              // Offset of control areas beyond the nodes comprising the tree
   final Build.AddressToArea addressToArea;                                                                              // Translate memory addresses into server memory areas
+  final Int       usedChainAreaInt;                                                                                     // Constant location of used chain area
 
 //D1 Construction                                                                                                       // Construct and layout a tree
 
@@ -186,6 +187,7 @@ class Tree extends Program                                                      
     mergePath        = new Memory(mnl2(), "mergePath", new Memory.ReadWrite(), null, null);                             // Memory for the steps taken along the merge path - each integer corresponds to the location of a branch in the path from the root to the leaf that should contain the key
     addressToArea    = build.addressToArea;                                                                             // Record address to area translate function for this tree
     addressToArea.program = (Program)this;                                                                              // Update address to area translation with the program associated with this tree as the class "AddressToArea" had to be declared as static to make it possible to construct a parameter list describing the tree to be created
+    usedChainAreaInt = new Int("used chain area", usedChainArea());                                                     // Constant location of used chain area
 
     usedChain  = new BitSet(build.usedChain.memory(refUsedChain).parent(this));                                         // Memory for used chain
 
@@ -225,7 +227,7 @@ class Tree extends Program                                                      
   private Int      allocate ()                                                                                          // Allocate a leaf or a branch using the first free node on the free chain
    {final Int a = new Int("allocated node");
 
-    new RemoteExecution(new Int(usedChainArea()), computables(), a)                                                     // Return index of allocated area
+    new RemoteExecution(usedChainAreaInt, computables(), a)                                                             // Return index of allocated area
      {void remoteExecutionBody()
        {lockUsedChain();
         final Bint A = usedChain.firstZero();                                                                           // First unused element
