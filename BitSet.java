@@ -529,7 +529,7 @@ public class BitSet extends Program                                             
 
   public Bint firstOne ()                                                                                               // Find the index of the first set bit
    {subStart("Bitset.firstOne");
-    final Int  p = new Int("p", 0);                                                                                     // Offset of first bit
+    final Int  p = Zero;                                                                                                // Offset of first bit
     final Bint r = new Bint();                                                                                          // Result
     final Bit  b = getBit(p);
     new If (getBit(p))                                                                                                  // Try the first bit of the bitset
