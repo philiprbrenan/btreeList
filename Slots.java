@@ -246,7 +246,6 @@ class Slots extends Program                                                     
      {void Then()
        {final Bint p = usedSlotsToKeys.prevZero(Position);                                                              // Prev free slot
         final Bint n = usedSlotsToKeys.nextZero(Position);                                                              // Next free slot
-        final Bit  d = new Bit().clear();                                                                               // Done when set
 
         new If (p.valid())                                                                                              // Previous is valid
          {void Then()
