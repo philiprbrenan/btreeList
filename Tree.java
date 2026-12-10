@@ -590,7 +590,7 @@ class Tree extends Program                                                      
          };
        }
 
-      new RemoteExecution(new Int(usedChainArea()), computables(fileNo, refUsedChain.base))
+      new RemoteExecution(usedChainAreaInt, computables(fileNo, refUsedChain.base))
        {void remoteExecutionBody()
          {new I()
            {void a()
