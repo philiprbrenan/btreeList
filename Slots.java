@@ -148,7 +148,7 @@ class Slots extends Program                                                     
   Bit                  empty ()             {return usedKeys.empty();}                                                  // All bits in the corresponding bitset are unused so the Slots must be empty
   Bit                   full ()             {return usedKeys.full ();}                                                  // The number of bits in the bitset slots is either equal to or greater than the number of slots so we cannot rely on them being simultaneously full
   Int                  count ()             {return usedKeys.count();}                                                  // The computed number of keys in the slots
-  Int           numberOfKeys ()             {return new Int(numberOfKeys);}                                             // The number of references in the slots definition
+  Int           numberOfKeys ()             {return NumberOfKeys;}                                                      // The number of references in the slots definition
   int    numberOfSlotsToKeys ()             {return numberOfKeys<<1;}                                                   // Number of slots from number of refs
   int    redistributionWidth ()             {return (int)java.lang.Math.sqrt(numberOfKeys);}                            // Redistribute if the next slot is further than this
 
@@ -362,7 +362,7 @@ class Slots extends Program                                                     
     final Slots slots = this;
     new If (empty().flip())                                                                                             // Compact slots
      {void Then() {}                                                                                                    // Nothing to compact as empty
-       {new For(numberOfKeys)                                                                                           // No need to make any more than this number of moves
+       {new For(NumberOfKeys)                                                                                           // No need to make any more than this number of moves
          {void body(Int Index, Bit Continue)
            {final Bint s = usedSlotsToKeys.firstZero();                                                                 // First empty slot which will be different each time
             final Bint S = usedSlotsToKeys.nextOne(s.i());                                                              // Next used slot beyond first empty slot
@@ -388,7 +388,7 @@ class Slots extends Program                                                     
    {subStart("Slots.compactSlotsRight");
     new If (empty().flip())                                                                                             // Compact slots
      {void Then() {}                                                                                                    // Nothing to compact as empty
-       {new For(numberOfKeys)                                                                                           // No need to make any more than this number of moves
+       {new For(NumberOfKeys)                                                                                           // No need to make any more than this number of moves
          {void body(Int Index, Bit Continue)
            {final Bint s = usedSlotsToKeys.lastZero();                                                                  // Last empty slot
             final Bint S = usedSlotsToKeys.prevOne(s.i());                                                              // Previously used slot beyond last empty one
@@ -425,7 +425,7 @@ class Slots extends Program                                                     
      {void Then()
        {new If (full().flip())                                                                                          // Keys cannot be compacted if the slots are full or empty
          {void Then()
-           {new For(numberOfKeys)                                                                                       // No need to make any more than this number of moves
+           {new For(NumberOfKeys)                                                                                       // No need to make any more than this number of moves
              {void body(Int Index, Bit Continue)
                {final Bint k = usedKeys .firstZero();                                                                   // First empty key
                 final Bint K = usedKeys .lastOne();                                                                     // Last used key so we get the longest possible move
@@ -464,7 +464,7 @@ class Slots extends Program                                                     
      {void Then()
        {new If (full().flip())                                                                                          // Keys cannot be compacted if the slots are full or empty
          {void Then()
-           {new For(numberOfKeys)                                                                                       // No need to make any more than this number of moves
+           {new For(NumberOfKeys)                                                                                       // No need to make any more than this number of moves
              {void body(Int Index, Bit Continue)
                {final Bint k = usedKeys .lastZero();                                                                    // Last empty key
                 final Bint K = usedKeys .firstOne();                                                                    // First used key so we get the longest possible move
@@ -500,7 +500,7 @@ class Slots extends Program                                                     
     new If (empty().flip())                                                                                             // Something to redistribute
      {void Then()                                                                                                       // Redistribute
        {final Int         N = NumberOfSlotsToKeys;                                                                      // Maximum number of slots
-        final Int         R = numberOfKeys();                                                                           // Maximum number of keys
+        final Int         R = NumberOfKeys;                                                                             // Maximum number of keys
         compactSlotsLeft();                                                                                             // Compact slots to the left so it is in a known position
         final Int         c = usedSlotsToKeys.firstZero().i(); c.name = "c";                                            // Number of slots in use
         final Int     space = N.Sub(c).div(c);                                                                          // Space between used slots
@@ -1259,14 +1259,14 @@ class Slots extends Program                                                     
 
   Int insertEmpty (Int Key)                                                                                             // Insert a key into slots known to be empty and return the slot chosen
    {if (immediate() && !usedKeys.empty().b()) stop("Slots must be empty");                                              // Slots must be empty
-    final Int P = new Int("Maximum number of keys in branch").set(numberOfKeys);                                        // Slot into which the key was inserted
+    final Int P = NumberOfKeys;                                                                                         // Slot into which the key was inserted
     setSlotAndKey(P, Zero, Key);                                                                                        // Insert immediately in the center
     return P;                                                                                                           // Place key in first key slot
    }
 
   Int insertEmptyRemote (Int Key)                                                                                       // Insert a key into slots known to be empty and return the slot chosen
    {if (immediate() && !usedKeys.empty().b()) stop("Slots must be empty");                                              // Slots must be empty
-    final Int P = new Int("Maximum number of keys in branch").set(numberOfKeys);                                        // Slot into which the key was inserted
+    final Int P = NumberOfKeys;                                                                                         // Slot into which the key was inserted
     setSlotAndKeyRemote(P, Zero, Key);                                                                                  // Insert immediately in the center
     return P;                                                                                                           // Place key in first key slot
    }
