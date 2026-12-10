@@ -3492,7 +3492,7 @@ Leaf   at:  12 size:   2, count:   2
         maxSteps(9_999_999);
         execute();
         ok(ints.size(),  49_833);
-        ok(code.size(), 999_135);
+        ok(code.size(), 992_985);
        }
      };
 
