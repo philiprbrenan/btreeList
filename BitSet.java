@@ -16,6 +16,7 @@ public class BitSet extends Program                                             
   final Int            bitSizeInt;                                                                                      // Bitset size as an Int to avoid overloading the program counter indexed constant array
   final Int            LogBitSize;                                                                                      // Log of bit size as an Int to control for loops searching up and down through the bit tree - Up and down, up and down; I will lead them up and down: I am fear'd in field and town. Goblin, lead them up and down.
   final Int           LogBitSize1;                                                                                      // Log of bit size minus ones as an Int to control for loops searching up and down through the bit tree
+  final Int                 size1;                                                                                      // Size minus one as a constant integer
   final Build               build;                                                                                      // Build used to create bitset
   final Memory.Ref      memoryRef;                                                                                      // Memory used by bitset bits
   final Memory.Ref    memoryCount;                                                                                      // Memory for count field if present
@@ -93,6 +94,7 @@ public class BitSet extends Program                                             
     memoryCount      = trackCount ? memoryRef.step(unitsNeeded() - 1) : null;                                           // Maintain a count field at the end to determine the number of bits set to one in O(1) time
     LogBitSize       = new Int("LogBitSize",  logBitSize)  ;                                                            // Log of bit size as an Int to control for loops searching up and down through the bit tree - Up and down, up and down; I will lead them up and down: I am fear'd in field and town. Goblin, lead them up and down.
     LogBitSize1      = new Int("LogBitSize1", logBitSize-1);                                                            // Log of bit size minus ones as an Int to control for loops searching up and down through the bit tree
+    size1            = new Int("size minus one", size()-1);                                                             // Size of the bit set minus one as a constant
 
     luoVerilog       = "x_bitSet_limitsUpperOne_" +bitSize;                                                             // Verilog procedures to make references to constant arrays rather than holding them in memory
     luzVerilog       = "x_bitSet_limitsUpperZero_"+bitSize;
@@ -540,7 +542,7 @@ public class BitSet extends Program                                             
 
   public Bint lastOne ()                                                                                                // Find the index of the last set bit
    {subStart("Bitset.lastOne");
-    final Int  p = new Int(size()-1);                                                                                   // Offset of last bit
+    final Int  p = size1;                                                                                               // Offset of last bit
     final Bint r = new Bint();                                                                                          // Result
     new If (getBit(p))
      {void Then() {r.set(p);}
@@ -636,7 +638,7 @@ public class BitSet extends Program                                             
 
   public Bint lastZero ()                                                                                               // Find the index of the last clear bit
    {subStart("Bitset.lastZero");
-    final Int  p = new Int(size()-1);
+    final Int  p = size1;
     final Bint r = new Bint();                                                                                          // Result
     new If (getBit(p))
      {void Then() {r.copy(prevZero(p));}                                                                                // Use copy because the result might be invalid showing that there is no last zero
