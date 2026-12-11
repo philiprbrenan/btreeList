@@ -3336,7 +3336,7 @@ endmodule
       X.getInt();                                                                                                       // Skip length
       if (Instructions) {start  = X.getInt(); finish = X.getInt();}                                                     // Optionally get instruction range
 
-      if (Instructions) initializeJavaVars();                                                                           // Reset non constants on the servers before unpacking so that values cannot persist from one remote execution to another
+      //if (Instructions) initializeJavaVars();                                                                           // Reset non constants on the servers before unpacking so that values cannot persist from one remote execution to another
 
       if (X.position() < X.limit())                                                                                     // Data exists in the buffer so unpack it
        {for (Computable c : Parameters)
