@@ -34,9 +34,10 @@ public class Program extends Test                                               
   final static boolean       suppressInstructionCoverage = true;                                                        // Track instruction execution by location in Java code where the instruction was generated
   final static boolean       suppressExecutionStatistics = true;                                                        // Print wasted read and write operations and other execution statistics
   final static boolean             suppressImmediateOnly = true;                                                        // Only run the immediate mode version to establish test results if false otherwise run immediate and delayed modes if true
+  final static boolean             suppressResetOnUnpack = false;                                                       // Suppress the reset of all the non constant variables on a server before an unpack to prevent server variables persisting across remote execution calls
   final static int                        verilogTimeOut = 4000;                                                        // Time out a Icarus Verilog run after this many seconds if running locally
   final int                deltaInstructionTraceLocation = 2000;                                                        // Definition of near for instructions
-  final int                     instructionTraceLocation = 4092;                                                        // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
+  final int                     instructionTraceLocation = 0;                                                           // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
 
   final static FileNames                   verilogFolder = new FileNames().verilog();                                   // Verilog folder contains temporary files which hold the generated Verilog and related files
   final static FileNames              verilogTestsFolder = verilogFolder.tests();                                       // Verilog tests
@@ -1838,6 +1839,15 @@ endmodule
          }
        }
 
+      void checkLock (int Area)                                                                                         // Check that the current transaction has locked the specified area
+       {if (!checkLocks) return;                                                                                        // Optionally ignore locking to facilitate testing
+        final Lock l = lockDetails(Area);                                                                               // Locate lock for area
+        if (l == null) stopIn("Area has not been locked, area:", Area);                                                 // Complain if the lock does not exist
+        if (l.transactionId != transactionId())                                                                         // Lock exists but is owned by a different process
+         {stopIn(l.lockFailTransaction("Unable to free memory lock obtained by a different transaction."));             // Terminate if an attempt is made to free a lock owned by another transaction
+         }
+       }
+
       void freeLock (int Area)                                                                                          // Free a read lock if it exists or complain if it does not
        {if (!checkLocks) return;                                                                                        // Optionally ignore locking to facilitate testing
         final Lock l = lockDetails(Area);                                                                               // Locate lock for area
@@ -1961,6 +1971,15 @@ endmodule
       return Area;
      }
 
+    void checkLockInstruction (Int Area)                                                                                // Create an instruction to check that an area has been locked by the current transaction
+     {if (!checkLocks) return;                                                                                          // Ignoring locking
+      new I()
+       {void        a () {locks.checkLock(Area.i());}
+        String      v () {return "/* checkLock */";}
+        boolean trace () {return false;}
+       };
+     }
+
     Bit isLocked (Int Area) {return new Bit("isLocked").set(isLocked(Area.i()));}                                       // Create an instruction to get a lock for a transaction
 
     String  dumpLocks () {return locks. dumpLocks();}                                                                   // Dump the locks
@@ -1978,7 +1997,7 @@ endmodule
 
     void checkAllLocksHaveBeenReleased ()                                                                               // Confirm that all locks have been released unless this is a sub program
      {if (!checkLocks) return;                                                                                          // Ignoring locking
-      if (mainMemory == null) return;                                                                                   // No memory to lock
+      //if (mainMemory == null) return;                                                                                   // No memory to lock
       final Memory.Locks L = locks();
       if (L != null && L.size() > 0) stop("Not all locks were released:", L.dumpLocks());
      }
@@ -2174,7 +2193,8 @@ endmodule
 
   void execute ()                                                                                                       // Execute the current code
    {if (immediate() || !suppressImmediateOnly)                                                                          // The code has already been executed interpretively and, optionally, that is all that is required
-     {if (checkLocks) checkAllLocksHaveBeenReleased();
+     {say("AAAA1111", dumpLocks());
+      if (checkLocks) checkAllLocksHaveBeenReleased();
       return;
      }
     if (codeSize() == 0) stop("No code to execute");                                                                    // Complain if there is no code to execute
@@ -3220,6 +3240,8 @@ endmodule
        "\nRemote execution started again at:\n");
        }
 
+      mainMemory.getLockInstruction(Area);                                                                              // Accumulate locks unless the caller explicitly frees them
+
       program().inRemoteExecution = this;                                                                               // Transfer parameters to server, execute the code there and return the results
       for(int c = 0; c < In.length;  ++c) if (In [c] == null) stopIn("Null input parameter provided for remote execution at position:", c);
       for(int c = 0; c < Out.length; ++c) if (Out[c] == null) stopIn("Null output parameter provided for remote execution at position:", c);
@@ -3312,7 +3334,7 @@ endmodule
       X.getInt();                                                                                                       // Skip length
       if (Instructions) {start  = X.getInt(); finish = X.getInt();}                                                     // Optionally get instruction range
 
-      if (Instructions) initializeJavaVars();                                                                           // Reset non constants on the servers so that unset variables are detected if they have not been as remote execution parameters
+      //if (Instructions && !suppressResetOnUnpack) initializeJavaVars();                                                 // Reset non constants on the servers before unpacking so that values cannot persist from one remote execution to another
 
       if (X.position() < X.limit())                                                                                     // Data exists in the buffer so unpack it
        {for (Computable c : Parameters)
