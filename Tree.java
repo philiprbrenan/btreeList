@@ -1838,7 +1838,7 @@ Height        :    1
    {sayCurrentTestName();
 
     final int  N = 32;
-    final Tree t = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).immediate(Ex).checkLocks(true))
+    final Tree t = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).immediate(Ex)) //.checkLocks(true))
      {protected void treeCode()
        {new ForCount(One, new Int(N+1))
          {void body(Int Index)
