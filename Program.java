@@ -2162,7 +2162,6 @@ endmodule
 
       for(steps = 0; steps < maxSteps && pc >= 0 && pc < finish; ++steps)                                               // Execute each instruction within a specified number of steps
        {final I i = code.elementAt(pc);
-appendFile("zzzTrace.txt", f("%8d  %8d\n", steps, i.instructionNumber));
         try
          {currentPc = pc++;                                                                                             // This is the anticipated next instruction, but the instruction can set it to effect a branch in execution flow
           executing = i;                                                                                                // Currently executing instruction
@@ -3337,7 +3336,7 @@ endmodule
       X.getInt();                                                                                                       // Skip length
       if (Instructions) {start  = X.getInt(); finish = X.getInt();}                                                     // Optionally get instruction range
 
-      //if (Instructions) initializeJavaVars();                                                                           // Reset non constants on the servers before unpacking so that values cannot persist from one remote execution to another
+      if (Instructions) initializeJavaVars();                                                                           // Reset non constants on the servers before unpacking so that values cannot persist from one remote execution to another
 
       if (X.position() < X.limit())                                                                                     // Data exists in the buffer so unpack it
        {for (Computable c : Parameters)
@@ -4732,6 +4731,7 @@ Locks, size: 2
      }
    }
  }
+//https://github.com/philiprbrenan/btreeList/compare/055adda332f2d6e80c045e92acb88684e8e965bb...d94a742416c412da192bceb4952d3090167af787                                                    // Compare github commits
 //https://github.com/philiprbrenan/btreeList/compare/oldSha...newSha                                                    // Compare github commits
 // ^(.{10,119}|.{121,})//                                                                                               // Misplaced comment markers
 // \b[A-Za-z_$][A-Za-z0-9_$]*(?:| {2,})\(.*?\)(?: *//[^\r\n]*)?(?:\r?\n *//[^\r\n]*)* *\{                               // Methods declared without intervening space
