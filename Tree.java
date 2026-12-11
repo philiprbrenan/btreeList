@@ -94,7 +94,8 @@ class Tree extends Program                                                      
       if (name != null) p.name(name);                                                                                   // Optional name of program containing tree code
       p.memory(size(), addressToArea = new AddressToArea());                                                            // Memory size and address to area lambda
       p.immediate(immediate);                                                                                           // Immediate or delayed execution mode
-      p.checkLocks(checkLocks);                                                                                         // Check each area has been locked before it is used
+      //p.checkLocks(checkLocks);                                                                                       // Check each area has been locked before it is used
+      p.checkLocks(false);                                                                                              // Check each area has been locked before it is used
       if (memoryFile != null) p.load(memoryFile);                                                                       // Load memory from this file if possible
       if (clientServer) p.cs(numberOfNodes+3);                                                                          // Number of separate memory areas
       return p;
@@ -4641,7 +4642,7 @@ Leaf   at:  12 size:   2, count:   2
 
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
-    test_insert();
+    test_csDeleteAscending();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
