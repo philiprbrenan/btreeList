@@ -2397,8 +2397,8 @@ cd {f}; yosys -q {y}                                                            
 //void initializeJavaMemory () {for(Memory m : memories()) for (int i = 0, N = m.size(); i < N;++i) m.units[i] = 0;}    // Clear all of memory to zero
   void dumpJavaMemories ()     {for(Memory m : memories()) appendJavaTrace(m.dumpJavaMemoryInDecimal());}               // Dump all the memories
 
-  void initializeJavaVars ()                                                                                            // Initialize Java variables so that they start with a known value despite being invalid because the valid bit is not tracked in the Verilog version
-   {for (Int i : ints()) if (!i.constant && i.id < 25_000) {i.i(-1);     i.v = false;}
+  void initializeJavaVars ()                       // 25K                                                                     // Initialize Java variables so that they start with a known value despite being invalid because the valid bit is not tracked in the Verilog version
+   {for (Int i : ints()) if (!i.constant && i.id < 10_000) {i.i(-1);     i.v = false;}
     //for (Bit b : bits()) if (!b.constant) {b.i = false; b.v = false;}
    }
 
