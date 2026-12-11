@@ -36,6 +36,7 @@ public class Program extends Test                                               
   final static boolean       suppressExecutionStatistics = true;                                                        // Print wasted read and write operations and other execution statistics
   final static boolean             suppressImmediateOnly = true;                                                        // Only run the immediate mode version to establish test results if false otherwise run immediate and delayed modes if true
   final static boolean             suppressResetOnUnpack = false;                                                       // Suppress the reset of all the non constant variables on a server before an unpack to prevent server variables persisting across remote execution calls
+  final static boolean                suppressTraceSteps = false;                                                       // Suppress the trace of the number of the instruction executed at each step. This trace is useful for locating the instruction at which two runs diverge
   final static int                        verilogTimeOut = 4000;                                                        // Time out a Icarus Verilog run after this many seconds if running locally
   final int                deltaInstructionTraceLocation = 2000;                                                        // Definition of near for instructions
   final int                     instructionTraceLocation = 0;                                                           // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
@@ -2161,6 +2162,7 @@ endmodule
 
       for(steps = 0; steps < maxSteps && pc >= 0 && pc < finish; ++steps)                                               // Execute each instruction within a specified number of steps
        {final I i = code.elementAt(pc);
+appendFile("zzzTrace.txt", f("%8d  %8d\n", steps, i.instructionNumber));
         try
          {currentPc = pc++;                                                                                             // This is the anticipated next instruction, but the instruction can set it to effect a branch in execution flow
           executing = i;                                                                                                // Currently executing instruction
@@ -3335,7 +3337,7 @@ endmodule
       X.getInt();                                                                                                       // Skip length
       if (Instructions) {start  = X.getInt(); finish = X.getInt();}                                                     // Optionally get instruction range
 
-      if (Instructions) initializeJavaVars();                                                                           // Reset non constants on the servers before unpacking so that values cannot persist from one remote execution to another
+      //if (Instructions) initializeJavaVars();                                                                           // Reset non constants on the servers before unpacking so that values cannot persist from one remote execution to another
 
       if (X.position() < X.limit())                                                                                     // Data exists in the buffer so unpack it
        {for (Computable c : Parameters)
