@@ -35,7 +35,7 @@ public class Program extends Test                                               
   final static boolean       suppressInstructionCoverage = true;                                                        // Track instruction execution by location in Java code where the instruction was generated
   final static boolean       suppressExecutionStatistics = true;                                                        // Print wasted read and write operations and other execution statistics
   final static boolean             suppressImmediateOnly = true;                                                        // Only run the immediate mode version to establish test results if false otherwise run immediate and delayed modes if true
-  final static boolean             suppressResetOnUnpack = false;                                                       // Suppress the reset of all the non constant variables on a server before an unpack to prevent server variables persisting across remote execution calls
+  final static boolean             suppressResetOnUnpack = true;                                                        // Suppress the reset of all the non constant variables on a server before an unpack to prevent server variables persisting across remote execution calls
   final static boolean                suppressTraceSteps = false;                                                       // Suppress the trace of the number of the instruction executed at each step. This trace is useful for locating the instruction at which two runs diverge
   final static int                        verilogTimeOut = 4000;                                                        // Time out a Icarus Verilog run after this many seconds if running locally
   final int                deltaInstructionTraceLocation = 2000;                                                        // Definition of near for instructions
@@ -739,9 +739,9 @@ public class Program extends Test                                               
     final boolean     fast;                                                                                             // Make this integer into an individual Verilog register to shorten the access path at the cost of increasing the number of individual registers.
     final int       fastId;                                                                                             // Unique id for fast integer
 
-    Int ()           {ai(); fast = false; fastId = -1; del(0);          ints().push(this); constant = false; if (id >= 10_625 && id <= 10_638) say("AAAA1111", this);}           // Constructors without name. Invalidate the integer. The invalidation is done in such a way as to make the instruction trace sequences for Java and Verilog match. Recall that the Verilog integers do not carry a valid flag with them as this would be a waste of resources given that the correctness of the algorithm has already been established by successfully executing the tests associated with the Java version . The integers used in the Java version do carry a valid flag which has been helpful in validating the correctness of this implementation of the btree algorithm before handing it off to Verilog.
-    Int (int I)      {ai(); fast = false; fastId = -1; i = I; v = true; ints().push(this); constant = true;  if (id >= 10_625 && id <= 10_638) say("AAAA2222", this);}            // Set the new integer to a known value at this point in the code
-    Int (Int I)      {ai(); fast = false; fastId = -1; ie(Ops.set, I);  ints().push(this); constant = false; if (id >= 10_625 && id <= 10_638) say("AAAA3333", this);}           // Set the new integer to a specified value at this point in the code
+    Int ()           {ai(); fast = false; fastId = -1; del(0);          ints().push(this); constant = false;}           // Constructors without name. Invalidate the integer. The invalidation is done in such a way as to make the instruction trace sequences for Java and Verilog match. Recall that the Verilog integers do not carry a valid flag with them as this would be a waste of resources given that the correctness of the algorithm has already been established by successfully executing the tests associated with the Java version . The integers used in the Java version do carry a valid flag which has been helpful in validating the correctness of this implementation of the btree algorithm before handing it off to Verilog.
+    Int (int I)      {ai(); fast = false; fastId = -1; i = I; v = true; ints().push(this); constant = true; }           // Set the new integer to a known value at this point in the code
+    Int (Int I)      {ai(); fast = false; fastId = -1; ie(Ops.set, I);  ints().push(this); constant = false;}           // Set the new integer to a specified value at this point in the code
 
     Int (String Name)        {this();  name = Name; out = top;}                                                         // Constructor with name supplied. Output register if it is at the top
     Int (String Name, int I) {this(I); name = Name; in  = top;}                                                         // Input wire if we know its value at the start and it is at the top
@@ -1272,8 +1272,8 @@ public class Program extends Test                                               
 //D2 Boolean Integer                                                                                                    // An integer that can be specifically valid or invalid thus requiring an extra validity bit only for specified integers rather than all integers in the Verilog representationOperations on integer values
 
   final class Bint implements Computable                                                                                // An integer that can be specified as valid or invalid
-   {final Bit b = new Bit("b").clear();                                                                                 // Whether the associated integer is valid or invalid
-    final Int i = new Int();                                                                                            // The integer component
+   {final Bit b = new Bit("Bint.b").clear();                                                                            // Whether the associated integer is valid or invalid
+    final Int i = new Int("Bint.i");                                                                                    // The integer component
     Bint set (Int I) {b.set(); i.set(I); return this;}                                                                  // Set to a known value
     Bit    b ()      {i.bint++;          return b;   }                                                                  // Return boolean component
     int   ii ()      {                   return i().i();}                                                               // Return integer value if available
@@ -1319,7 +1319,7 @@ public class Program extends Test                                               
     public String toString ()                                                                                           // Print the boolean integer
      {final String N = i.name == null ?  "unnamed" : i.name;
       final String V = b.v            ? ""+ii()    : "not set";
-      final String m = "Bint: "+N+"("+i.id+") = "+V;
+      final String m = "Bint: "+N+"("+i.id+") = "+V + "    int: "+i+"  bit: "+b;
       return !clientServerMode ? m : m+", mode: "+remoteExecutionMode()+", area: "+remoteExecutionArea();
      }
    } // Bint
@@ -2398,8 +2398,8 @@ cd {f}; yosys -q {y}                                                            
   void dumpJavaMemories ()     {for(Memory m : memories()) appendJavaTrace(m.dumpJavaMemoryInDecimal());}               // Dump all the memories
 
   void initializeJavaVars ()                                                                                            // Initialize Java variables so that they start with a known value despite being invalid because the valid bit is not tracked in the Verilog version
-   {for (Int i : ints()) if (!i.constant && i.id >= 10_636) {i.i(-1);     i.v = false;}
-    //for (Bit b : bits()) if (!b.constant) {b.i = false; b.v = false;}
+   {for (Int i : ints()) if (!i.constant) {i.i(-1);     i.v = false;}
+    for (Bit b : bits()) if (!b.constant) {b.i = false; b.v = false;}
    }
 
   StringBuilder dumpAllJavaVariables ()                                                                                 // Dump all memories and variables to the Java trace file
@@ -3250,6 +3250,13 @@ endmodule
       Collections.addAll(inParameters,  In);
       Collections.addAll(outParameters, Out);
 
+      for (Computable c : Out)                                                                                          // Bints that are output must also be input because the bit will have been set to show whether the "Bint" is valid or not
+       {switch (c)
+         {case Bint C -> {if (!inParameters.contains(C)) inParameters.push(C);}                                                             // Add the Bint to the input parameter list if it is not already there
+          default     -> {}
+         }
+       }
+
       new IfClient()                                                                                                    // Code marked for remote execution is not executed on the client but on the server. The instruction sequence must be identical on both client and server
        {void Then()                                                                                                     // Client mode,
          {new I()
@@ -3336,7 +3343,7 @@ endmodule
       X.getInt();                                                                                                       // Skip length
       if (Instructions) {start  = X.getInt(); finish = X.getInt();}                                                     // Optionally get instruction range
 
-      if (Instructions) initializeJavaVars();                                                                           // Reset non constants on the servers before unpacking so that values cannot persist from one remote execution to another
+      if (Instructions && !suppressResetOnUnpack) initializeJavaVars();                                                 // Reset non constants on the servers before unpacking so that values cannot persist from one remote execution to another. This safety check will not be performed in silicon or indeed frequently in Java, as it takes time to perform while usually only confirming that this action is not needed.
 
       if (X.position() < X.limit())                                                                                     // Data exists in the buffer so unpack it
        {for (Computable c : Parameters)
@@ -4646,9 +4653,11 @@ Locks, size: 2
    {sayCurrentTestName();
     new Program(new Build().cs(2).immediate(false))
      {protected void code()
-       {final Int a = new Int("a", 3);
-        final Int b = new Int("b");
-        new RemoteExecution(new Int(0), computables(), b)
+       {final Int  a = new Int("a", 3);
+        final Int  b = new Int("b");
+        final Bint c = new Bint("c");
+
+        new RemoteExecution(new Int(0), computables(), b, c)
          {void remoteExecutionBody()
            {b.set(a).up();
            }
@@ -4709,8 +4718,8 @@ Locks, size: 2
    }
 
   static void newTests()                                                                                                // Tests being worked on
-   {oldTests();
-    //test_memoryRef();
+   {//oldTests();
+    test_remoteExecutionVars();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
