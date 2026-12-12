@@ -20,7 +20,7 @@ import java.nio.channels.*;
 //D1 Construct                                                                                                          // Generate the Btree algorithm in Verilog from the equivalent Java code to produce the kernel of "Database on a Chip"
 
 public class Program extends Test                                                                                       // Develop and test a Java program to create a micro-coded cpu in Verilog
- {final static String                     currentProject = "Int clear if  > 10_638";                                    // How memory is shared between main program and sub program
+ {final static String                     currentProject = "Int clear if  > 10_632";                                    // How memory is shared between main program and sub program
   final static boolean        suppressInstructionTracing = true;                                                        // Write a trace record for each instruction - the dump of program state at the end of the run will be the test of whether the program ran as expected
   final static boolean        suppressLocateInstructions = true;                                                        // Do not add traceback comments to instructions to help locate the point in the Java code at which the Verilog was generated - requires a lot of memory. Required for coverage analysis
   final static boolean                suppressLocateVars = github_action;                                               // Do not add traceback comments to variables to locate their point of definition
@@ -739,9 +739,9 @@ public class Program extends Test                                               
     final boolean     fast;                                                                                             // Make this integer into an individual Verilog register to shorten the access path at the cost of increasing the number of individual registers.
     final int       fastId;                                                                                             // Unique id for fast integer
 
-    Int ()           {ai(); fast = false; fastId = -1; del(0);          ints().push(this); constant = false;}           // Constructors without name. Invalidate the integer. The invalidation is done in such a way as to make the instruction trace sequences for Java and Verilog match. Recall that the Verilog integers do not carry a valid flag with them as this would be a waste of resources given that the correctness of the algorithm has already been established by successfully executing the tests associated with the Java version . The integers used in the Java version do carry a valid flag which has been helpful in validating the correctness of this implementation of the btree algorithm before handing it off to Verilog.
-    Int (int I)      {ai(); fast = false; fastId = -1; i = I; v = true; ints().push(this); constant = true;}            // Set the new integer to a known value at this point in the code
-    Int (Int I)      {ai(); fast = false; fastId = -1; ie(Ops.set, I);  ints().push(this); constant = false;}           // Set the new integer to a specified value at this point in the code
+    Int ()           {ai(); fast = false; fastId = -1; del(0);          ints().push(this); constant = false; if (id >= 10_625 && id <= 10_638) say("AAAA1111", this);}           // Constructors without name. Invalidate the integer. The invalidation is done in such a way as to make the instruction trace sequences for Java and Verilog match. Recall that the Verilog integers do not carry a valid flag with them as this would be a waste of resources given that the correctness of the algorithm has already been established by successfully executing the tests associated with the Java version . The integers used in the Java version do carry a valid flag which has been helpful in validating the correctness of this implementation of the btree algorithm before handing it off to Verilog.
+    Int (int I)      {ai(); fast = false; fastId = -1; i = I; v = true; ints().push(this); constant = true;  if (id >= 10_625 && id <= 10_638) say("AAAA2222", this);}            // Set the new integer to a known value at this point in the code
+    Int (Int I)      {ai(); fast = false; fastId = -1; ie(Ops.set, I);  ints().push(this); constant = false; if (id >= 10_625 && id <= 10_638) say("AAAA3333", this);}           // Set the new integer to a specified value at this point in the code
 
     Int (String Name)        {this();  name = Name; out = top;}                                                         // Constructor with name supplied. Output register if it is at the top
     Int (String Name, int I) {this(I); name = Name; in  = top;}                                                         // Input wire if we know its value at the start and it is at the top
@@ -2398,7 +2398,7 @@ cd {f}; yosys -q {y}                                                            
   void dumpJavaMemories ()     {for(Memory m : memories()) appendJavaTrace(m.dumpJavaMemoryInDecimal());}               // Dump all the memories
 
   void initializeJavaVars ()                                                                                            // Initialize Java variables so that they start with a known value despite being invalid because the valid bit is not tracked in the Verilog version
-   {for (Int i : ints()) if (!i.constant && i.id > 10_638) {i.i(-1);     i.v = false;}
+   {for (Int i : ints()) if (!i.constant && i.id > 10_632) {i.i(-1);     i.v = false;}
     //for (Bit b : bits()) if (!b.constant) {b.i = false; b.v = false;}
    }
 
