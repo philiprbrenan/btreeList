@@ -20,7 +20,7 @@ import java.nio.channels.*;
 //D1 Construct                                                                                                          // Generate the Btree algorithm in Verilog from the equivalent Java code to produce the kernel of "Database on a Chip"
 
 public class Program extends Test                                                                                       // Develop and test a Java program to create a micro-coded cpu in Verilog
- {final static String                     currentProject = "Int clear if  > 10_632";                                    // How memory is shared between main program and sub program
+ {final static String                     currentProject = "Int clear if  >= 10_636";                                    // How memory is shared between main program and sub program
   final static boolean        suppressInstructionTracing = true;                                                        // Write a trace record for each instruction - the dump of program state at the end of the run will be the test of whether the program ran as expected
   final static boolean        suppressLocateInstructions = true;                                                        // Do not add traceback comments to instructions to help locate the point in the Java code at which the Verilog was generated - requires a lot of memory. Required for coverage analysis
   final static boolean                suppressLocateVars = github_action;                                               // Do not add traceback comments to variables to locate their point of definition
@@ -39,7 +39,7 @@ public class Program extends Test                                               
   final static boolean                suppressTraceSteps = false;                                                       // Suppress the trace of the number of the instruction executed at each step. This trace is useful for locating the instruction at which two runs diverge
   final static int                        verilogTimeOut = 4000;                                                        // Time out a Icarus Verilog run after this many seconds if running locally
   final int                deltaInstructionTraceLocation = 2000;                                                        // Definition of near for instructions
-  final int                     instructionTraceLocation = 0;                                                           // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
+  final int                     instructionTraceLocation = 212704;                                                      // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
 
   final static FileNames                   verilogFolder = new FileNames().verilog();                                   // Verilog folder contains temporary files which hold the generated Verilog and related files
   final static FileNames              verilogTestsFolder = verilogFolder.tests();                                       // Verilog tests
@@ -2398,7 +2398,7 @@ cd {f}; yosys -q {y}                                                            
   void dumpJavaMemories ()     {for(Memory m : memories()) appendJavaTrace(m.dumpJavaMemoryInDecimal());}               // Dump all the memories
 
   void initializeJavaVars ()                                                                                            // Initialize Java variables so that they start with a known value despite being invalid because the valid bit is not tracked in the Verilog version
-   {for (Int i : ints()) if (!i.constant && i.id > 10_632) {i.i(-1);     i.v = false;}
+   {for (Int i : ints()) if (!i.constant && i.id >= 10_636) {i.i(-1);     i.v = false;}
     //for (Bit b : bits()) if (!b.constant) {b.i = false; b.v = false;}
    }
 
