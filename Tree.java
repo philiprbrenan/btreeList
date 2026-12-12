@@ -95,7 +95,7 @@ class Tree extends Program                                                      
       p.memory(size(), addressToArea = new AddressToArea());                                                            // Memory size and address to area lambda
       p.immediate(immediate);                                                                                           // Immediate or delayed execution mode
       //p.checkLocks(checkLocks);                                                                                       // Check each area has been locked before it is used
-      p.checkLocks(false);                                                                                              // Check each area has been locked before it is used
+      p.checkLocks(!false);                                                                                              // Check each area has been locked before it is used
       if (memoryFile != null) p.load(memoryFile);                                                                       // Load memory from this file if possible
       if (clientServer) p.cs(numberOfNodes+3);                                                                          // Number of separate memory areas
       return p;
