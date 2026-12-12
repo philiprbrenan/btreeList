@@ -1,7 +1,7 @@
-# Test 2026-12-12 at 00:18:38
+# Test 2026-12-12 at 00:28:30
 
 name: btreeList
-run-name: Int clear if  > 20_000, Verilog, SiliconCompiler
+run-name: Int clear if  > 10_000, Verilog, SiliconCompiler
 
 on:
   push:
