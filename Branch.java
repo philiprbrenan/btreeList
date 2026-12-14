@@ -106,8 +106,8 @@ class Branch extends Program implements Program.Locatable                       
 
   protected void     branchCode ()                     {}                                                               // Override this method to provide code for testing the branch
 
-  void                lockBranch()                     {program(). getLock(at);}                                        // Lock a branch
-  void              unlockBranch()                     {program().freeLock(at);}                                        // Unlock a branch
+//void                lockBranch()                     {program(). getLock(at);}                                        // Lock a branch
+//void              unlockBranch()                     {program().freeLock(at);}                                        // Unlock a branch
 
   void dataRemote (Int Index, Int Value)                                                                                // Set the value of a data field which links this branch to the nodes below it
    {new RemoteExecution(at, computables(Index, Value, refSlots.base))
@@ -300,8 +300,7 @@ class Branch extends Program implements Program.Locatable                       
      }
 
     void stepDown (Int Key)                                                                                             // Return a reference to the next branch down whose sub tree might contain the specified key
-     {lockBranch();                                                                                                     // Lock the branch
-      final Slots.Find f = slots.new Find(Key);                                                                         // Find result
+     {final Slots.Find f = slots.new Find(Key);                                                                         // Find result
       slot.invalidate();
       eqKey.set(f.equal);                                                                                               // Did we find the key exactly
       new If (f.empty)                                                                                                  // Found the index of a key that is greater than or equal to the search key
@@ -324,7 +323,6 @@ class Branch extends Program implements Program.Locatable                       
            };
          }
        };
-      getLock(node);                                                                                                    // Lock the node we have stepped to unless we know that it is already locked
      }
 
     void delete() {slots.delete(slot.i());}                                                                             // Delete the slot associated with the key
