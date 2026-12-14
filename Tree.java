@@ -610,7 +610,6 @@ class Tree extends Program                                                      
     FirstEntry  ()                                                                                                      // Locate the first entry in the tree
      {subStart("Tree.FirstEntry");
       final Int p = root().dup();                                                                                       // Start at root
-      getLock(p);                                                                                                       // Lock the root so no-one can modify it while we are reading it
 
       new For(mnl())                                                                                                    // Step down from branch to branch
        {void body(Int Index, Bit Continue)
@@ -2004,6 +2003,7 @@ Height        :    1
 1,2,3    4,5    6,7,8    9,10,11,12    13,14,15,16    17,18,19,20    21,22,23    24,25    26,27    28,29,30    31,32|
 """);
 
+        freeAllLocks();
         maxSteps(9_999_999);
         execute();
        }
@@ -2297,6 +2297,7 @@ a6355a453a2386cc3f6ced8fb52f8e40
 32|
 """);
         scDieAreaX = 500; scDieAreaY = 550;
+        freeAllLocks();
         maxSteps(9_999_999);
         execute();
        }
