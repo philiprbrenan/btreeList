@@ -593,6 +593,7 @@ class Tree extends Program                                                      
        };
       new Put( countArea(), refCount .getCurrentStart(), "count");
       new Put(heightArea(), refHeight.getCurrentStart(), "height");
+      freeAllLocks();
      }
     else
      {new I() {void a() {mainMemory.dumpMemory(File+(FileNo != null ? FileNo.i() : ""));} boolean trace() {return false;}};
