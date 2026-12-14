@@ -3277,12 +3277,12 @@ endmodule
 
       new IfClient()                                                                                                    // Code marked for remote execution is not executed on the client but on the server. The instruction sequence must be identical on both client and server
        {void Then()                                                                                                     // Client mode,
-         {new I()
+         {getLock(Area);                                                                                                // Show that the memory area is in use by this transaction
+          new I()
            {void a()
              {final int a = Area.i(), l = numberOfServers();
               if (a <  0) stopIn("Referenced area of memory cannot be negative, area:", a);
               if (a >= l) stopIn("Referenced area of memory has not been mapped, area:", a, "limit:", l);
-              getLock(a);                                                                                               // Show that the memory area is in use by this transaction
               final UnixDomainServer u = unixDomainServers()[a];                                                        // The server to be used for this area of memory
               unpackResponse(u.writeMessageToSocketAndReadResponse(packRequest()));
              }
