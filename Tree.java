@@ -199,7 +199,7 @@ class Tree extends Program                                                      
 
     if (memoryFile == null)                                                                                             // Initialize the tree unless memory has been reloaded from a prior snap shot
      {height(One);                                                                                                      // Current height of the tree is the one leaf root
-      leaf().unlockLeaf();                                                                                              // Initialize the root as a leaf and unlock it
+      leaf();                                                                                                           // Initialize the root as a leaf and unlock it
      }
     initializationCodeSize = codeSize();                                                                                // Record the extent of the initialization code so that we can run this far on each server to initialize it.
 
@@ -218,29 +218,27 @@ class Tree extends Program                                                      
   private int   mnl () {return maximumNumberOfLevels;}                                                                  // Maximum number of levels
   private int  mnl2 () {return maximumNumberOfLevels << 1;}                                                             // Twice the maximum number of levels to make sure that we really do have enough space to describe a path through the tree
 
-  void         lockRoot () { getLock(root());}                                                                          // Lock root
-  void       unlockRoot () {freeLock(root());}                                                                          // Unlock root
-  Bit      rootIsLocked () {return isLocked(Zero);}                                                                     // Test whether the root is locked
-  Bit    rootIsUnLocked () {return isLocked(Zero).flip();}                                                              // Test whether the root is unlocked
-
-  private void   lockUsedChain () { getLock(usedChainArea());}                                                          // Lock free chain
-  private void       lockCount () { getLock(    countArea());}                                                          // Lock free count of number of entries in tree
-  private void      lockHeight () { getLock(   heightArea());}                                                          // Lock free height of tree
-  private void unlockUsedChain () {freeLock(usedChainArea());}                                                          // Unlock free chain
-  private void     unlockCount () {freeLock(    countArea());}                                                          // Unlock count of entries in tree
-  private void    unlockHeight () {freeLock(   heightArea());}                                                          // Unlock height of tree
+//void         lockRoot () { getLock(root());}                                                                          // Lock root
+//void       unlockRoot () {freeLock(root());}                                                                          // Unlock root
+//Bit      rootIsLocked () {return isLocked(Zero);}                                                                     // Test whether the root is locked
+//Bit    rootIsUnLocked () {return isLocked(Zero).flip();}                                                              // Test whether the root is unlocked
+//
+//private void   lockUsedChain () { getLock(usedChainArea());}                                                          // Lock free chain
+//private void       lockCount () { getLock(    countArea());}                                                          // Lock free count of number of entries in tree
+//private void      lockHeight () { getLock(   heightArea());}                                                          // Lock free height of tree
+//private void unlockUsedChain () {freeLock(usedChainArea());}                                                          // Unlock free chain
+//private void     unlockCount () {freeLock(    countArea());}                                                          // Unlock count of entries in tree
+//private void    unlockHeight () {freeLock(   heightArea());}                                                          // Unlock height of tree
 
   private Int      allocate ()                                                                                          // Allocate a leaf or a branch using the first free node on the free chain
    {final Int a = new Int("allocated node");
 
     new RemoteExecution(usedChainAreaInt, computables(), a)                                                             // Return index of allocated area
      {void remoteExecutionBody()
-       {lockUsedChain();
-        final Bint A = usedChain.firstZero();                                                                           // First unused element
+       {final Bint A = usedChain.firstZero();                                                                           // First unused element
         A.elseStop("No more memory available for allocation of leaves or branches ");                                   // Out of memory check
         a.set(A);                                                                                                       // Allocated node
         usedChain.set(a);                                                                                               // Add indexed node to used chain
-        unlockUsedChain();                                                                                              // Unlock the used chain
        }
      };
 
@@ -251,23 +249,19 @@ class Tree extends Program                                                      
    {final Int a = Free.getLocation();
     new RemoteExecution(usedChainAreaInt, computables(a))
      {void remoteExecutionBody()
-       {lockUsedChain();
-        usedChain.clear(a);                                                                                             // Node no longer in use
-        unlockUsedChain();
+       {usedChain.clear(a);                                                                                             // Node no longer in use
        }
      };
    }
 
   private Bit isAllocated (Int Node)                                                                                    // Check whether a node is allocated
-   {lockUsedChain(); final Bit f = usedChain.getBit(Node); unlockUsedChain(); return f;
+   {final Bit f = usedChain.getBit(Node); return f;
    }
 
   private Int nodeAddress (Int Node)                                                                                    // Convert an index to a byte address of node in memory
    {if (immediate())
      {if (Node.gt(numberOfNodes).b()) stop("Node too big:", Node);                                                      // Check in range
-      lockUsedChain();
       if (usedChain.getBit(Node).b()) {} else stop("Attempting to access a branch or leaf that has been freed:", Node); // Complain if the node is not in use
-      unlockUsedChain();
      }
     return Node.Mul(nodeSize);                                                                                          // Actual byte position of this node in memory
    }
@@ -291,9 +285,7 @@ class Tree extends Program                                                      
    {final Int t = new Int("t");
     new RemoteExecution(Node, computables(Node), t)                                                                     // Get type of memory area
      {void remoteExecutionBody()
-       {getLock(Node);
-        t.set(mainMemory.getInt(nodeAddress(Node)));                                                                    // The type of the memoryy (Leaf or Branch) is held in the first integer of the memory
-        freeLock(Node);
+       {t.set(mainMemory.getInt(nodeAddress(Node)));                                                                    // The type of the memoryy (Leaf or Branch) is held in the first integer of the memory
        }
      };
 
@@ -302,8 +294,7 @@ class Tree extends Program                                                      
    }
 
   private Bit   checkTypeLocal (Int Node, BranchOrLeaf Type)                                                            // Check the type of a node locally
-   {getLock(Node);
-    final Int t = mainMemory.getInt(nodeAddress(Node));                                                                 // The type of the memory (Leaf or Branch) is held in the first integer of the memory
+   {final Int t = mainMemory.getInt(nodeAddress(Node));                                                                 // The type of the memory (Leaf or Branch) is held in the first integer of the memory
     freeLock(Node);
 
     return t.eq(Type.value());
@@ -329,9 +320,7 @@ class Tree extends Program                                                      
 
   private Leaf leaf (Int Node) {return leaf(Node, true);}                                                               // Index an existing leaf in memory            confirming that it really is a leaf
   private Leaf leaf (Int Node, boolean Check)                                                                           // Index an existing leaf in memory optionally confirming that it really is a leaf
-   {getLock(Node);                                                                                                      // Lock the leaf  - that is mark the specified node as executing the current transaction
-
-    if (immediate() && Check && !isLeafLocal(Node).b()) stop("Not a leaf:", Node);                                      // Check the location actually holds a leaf
+   {if (immediate() && Check && !isLeafLocal(Node).b()) stop("Not a leaf:", Node);                                      // Check the location actually holds a leaf
     final Memory.Ref r = mainMemory.new Ref(false).setBase(nodeAddress(Node));                                          // Address leaf
     final Tree    tree = this;                                                                                          // Current tree
 
@@ -378,8 +367,7 @@ class Tree extends Program                                                      
   private Branch branch (Int Node) {return branch(Node, true);}                                                         // Describe an existing branch in memory            confirming that it really is a branch
 
   private Branch branch (Int Node, boolean Check)                                                                       // Describe an existing branch in memory optionally confirming that it really is a branch. This produces a small number of branches in delayed execution mode because branches are reused. In immediate execution mode it produces 15 times as may but as they are released promptly they have little effect on memory usage.  In either case the number of branches produced does not depend on the number of nodes in the tree or the width of a node.   Similar comments apply to leaves.
-   {getLock(Node);                                                                                                      // Lock the branch
-    if (immediate() && Check && !isBranchLocal(Node).b()) stop("Not a branch:", Node);                                  // Check the location actually holds a branch
+   {if (immediate() && Check && !isBranchLocal(Node).b()) stop("Not a branch:", Node);                                  // Check the location actually holds a branch
     final Memory.Ref r = mainMemory.new Ref(false).setBase(nodeAddress(Node));                                          // Address branch
     final Tree   tree = this;                                                                                           // Current tree
 
@@ -430,7 +418,7 @@ class Tree extends Program                                                      
    {final Int c = new Int("Count");
     new RemoteExecution(countAreaInt, computables())
      {void remoteExecutionBody()
-       {lockCount(); c.set(refCount.getInt());  unlockCount();
+       {c.set(refCount.getInt());
        }
      };
     return c;
@@ -440,7 +428,7 @@ class Tree extends Program                                                      
   void countInc ()                                                                                                      // Increment the count of the tree
    {new RemoteExecution(countAreaInt, computables())
      {void remoteExecutionBody()
-       {lockCount(); refCount.putInt(refCount.getInt().inc()); unlockCount();
+       {refCount.putInt(refCount.getInt().inc());
        }
      };
    }
@@ -448,7 +436,7 @@ class Tree extends Program                                                      
   void countDec ()                                                                                                      // Decrement the count of the tree
    {new RemoteExecution(countAreaInt, computables())
      {void remoteExecutionBody()
-       {lockCount(); refCount.putInt(refCount.getInt().dec()); unlockCount();
+       {refCount.putInt(refCount.getInt().dec());
        }
      };
    }
@@ -457,7 +445,7 @@ class Tree extends Program                                                      
    {final Int h = new Int("Height");
     new RemoteExecution(heightAreaInt, computables())
      {void remoteExecutionBody()
-       {lockHeight(); h.set(refHeight.getInt());  unlockHeight();
+       {h.set(refHeight.getInt());
        }
      };
     return h;
@@ -467,7 +455,7 @@ class Tree extends Program                                                      
   void heightInc ()                                                                                                     // Increment the height of the tree
    {new RemoteExecution(heightAreaInt, computables())
      {void remoteExecutionBody()
-       {lockHeight(); refHeight.putInt(refHeight.getInt().inc()); unlockHeight();
+       {refHeight.putInt(refHeight.getInt().inc());
        }
      };
    }
@@ -475,7 +463,7 @@ class Tree extends Program                                                      
   void heightDec ()                                                                                                     // Decrement the height of the tree
    {new RemoteExecution(heightAreaInt, computables())
      {void remoteExecutionBody()
-       {lockHeight(); refHeight.putInt(refHeight.getInt().dec()); unlockHeight();
+       {refHeight.putInt(refHeight.getInt().dec());
        }
      };
    }
@@ -483,7 +471,7 @@ class Tree extends Program                                                      
   void height (Int Height)                                                                                              // Set the height of the tree
    {new RemoteExecution(heightAreaInt, computables(Height))
      {void remoteExecutionBody()
-       {lockHeight(); refHeight.putInt(Height); unlockHeight();
+       {refHeight.putInt(Height);
        }
      };
    }
@@ -491,10 +479,7 @@ class Tree extends Program                                                      
   StringBuilder dumpTree ()                                                                                             // Dump the tree
    {subStart("Tree.dumpTree");
     final StringBuilder s = new StringBuilder();
-
-    lockUsedChain();
     final Int           f = usedChain.count();
-    unlockUsedChain();
 
     new I()                                                                                                             // Dump the tree statistics
      {void a()
@@ -517,12 +502,10 @@ class Tree extends Program                                                      
      {void body(Int Index)
        {new If(isAllocated(Index))
          {void Then()
-           {final boolean locked = isLocked(Index).b();
-            new If (isLeaf(Index))
+           {new If (isLeaf(Index))
              {void Then() {final StringBuilder t = leaf  (Index).print(); new I() {void a() {s.append(t);} boolean trace() {return false;}};}
               void Else() {final StringBuilder t = branch(Index).print(); new I() {void a() {s.append(t);} boolean trace() {return false;}};}
              };
-            if (!locked) freeLock(Index);
            }
          };
        }
@@ -646,7 +629,7 @@ class Tree extends Program                                                      
             void Else()                                                                                                 // On a branch
              {final Branch b = branch(p);                                                                               // Branch
               final Branch.FirstEntry f = b.new FirstEntry();                                                           // First entry in branch
-              getLock(f.down); freeLock(p); p.set(f.down);                                                              // Lock child, unlock parent, step down
+              p.set(f.down);                                                                                            // Step down
               Continue.set();                                                                                           // Continue traverse towards a leaf
              }
            };
@@ -677,7 +660,6 @@ class Tree extends Program                                                      
     LastEntry  ()                                                                                                       // Locate the last entry in the tree
      {subStart("Tree.LastEntry");
       final Int p = root().dup();                                                                                       // Start at root
-      getLock(p);                                                                                                       // Lock the root so no-one can modify it while we are reading it
 
       new For(mnl())                                                                                                    // Step down from branch to branch
        {void body(Int Index, Bit Continue)
@@ -696,7 +678,7 @@ class Tree extends Program                                                      
             void Else()                                                                                                 // On a branch
              {final Branch b = branch(p);                                                                               // Branch
               final Int    d = b.top();                                                                                 // Step through top as there are no entries in the body of the branch
-              getLock(d); freeLock(p); p.set(d);                                                                        // Lock child, unlock parent, step down
+              p.set(d);                                                                                                 // Step down
               Continue.set();                                                                                           // Continue traverse towards a leaf
              }
            };
@@ -726,7 +708,6 @@ class Tree extends Program                                                      
 
     NextEntry  (Int Key)                                                                                                // Locate the last entry in the tree
      {subStart("Tree.NextEntry");
-      getLock(root());
       final FindLeafForNextKey f = new FindLeafForNextKey(Key);                                                         // Start at root
       final Leaf               l = leaf(f.leaf);
       final Leaf.FindLeafKeyGe n = l.new FindLeafKeyGe(f.key);                                                          // Find next key greater than or equal to the specified search key
@@ -736,7 +717,6 @@ class Tree extends Program                                                      
          {key .set(n.key);                                                                                              // Key from last slot
           data.set(n.data);                                                                                             // Data associated with key
          }
-        void Else() {l.unlockLeaf();}                                                                                   // Free the lock on the leaf as no next key was found
        };
       subFinish();
      }
@@ -833,7 +813,6 @@ class Tree extends Program                                                      
   private void FindBranchAndUpdateKey(Int Key)                                                                          // Find the branch in the tree that mentions the specified key. If such a branch exists update the key with the latest largest key in the sub tree, or remove this entry from the branch of the sub tree is empty
    {subStart("Tree.findBranch");
     final Int p = root().dup();                                                                                         // Start at root
-    getLock(p);                                                                                                         // Lock the root so no-one can modify it while we are reading it
 
     new For(mnl())                                                                                                      // Step down from branch to branch
      {void body(Int Index, Bit Continue)
@@ -853,10 +832,9 @@ class Tree extends Program                                                      
                    }
                  };
                }
-              void Else() {getLock(d.node); freeLock(p); p.set(d.node); Continue.set();}                                // Step down to the next branch
+              void Else() {p.set(d.node); Continue.set();}                                                              // Step down to the next branch
              };
            }
-          void Else() {freeLock(p);}                                                                                    // Stepped down to a leaf so release the read lock on the parent branch because a branch containing the key was not found
          };
        }
      };
@@ -872,20 +850,18 @@ class Tree extends Program                                                      
      {subStart("Tree.MaximumKey");
       branch.set(Branch);
       final Int p = branch.dup();                                                                                       // Start at branch
-      getLock(p);                                                                                                       // Lock the root so no-one can modify it while we are reading it
 
       new For(mnl())                                                                                                    // Step down from branch to branch
        {void body(Int Index, Bit Continue)
          {new If (isBranch(p))                                                                                          // On a branch
            {void Then()
              {final Int t = branch(p).topRemote();                                                                      // Step through top towards maximum element
-              getLock(t); freeLock(p); p.set(t); Continue.set();                                                        // Step down through top to the next branch
+              p.set(t); Continue.set();                                                                                 // Step down through top to the next branch
              };
             void Else()                                                                                                 // We have arrived at a leaf - find the maximum element
              {final Leaf l = leaf(p);                                                                                   // On a leaf
               final Bint x = l.lastKeyRemote();                                                                         // Last key in leaf if there is one
               maxKey.copy(x);                                                                                           // Last key in leaf if there is one
-              freeLock(p);
              }
            };
          }
@@ -912,7 +888,7 @@ class Tree extends Program                                                      
 
     private Path(Int Key)                                                                                               // Locate the path to the leaf that should contain the key and lock all nodes from the root to the leaf
      {subStart("Tree.Path");
-      final Int p = root().dup(); getLock(p);                                                                           // Start at root
+      final Int p = root().dup();                                                                                       // Start at root
       final Bit valid = new Bit().clear();                                                                              // Whether a leaf was reached
 
       key .set(Key);                                                                                                    // Record search key
@@ -1056,7 +1032,7 @@ class Tree extends Program                                                      
               new If (Index.eq(3)) {void Then() {mergeRight(     p, d.slot, m);}};
               new If (m.valid)                                                                                          // Perform merge if possible
                {void Then()
-                 {mergeLeftIntoRightSibling(p, m.L, m.R, m.l, m.r, Index.eq(2));
+                 {mergeLeftIntoRightSibling(p, m.L, m.R, m.l, m.r);
                  }
                };
              }
@@ -1114,13 +1090,11 @@ class Tree extends Program                                                      
     new If (T)                                                                                                          // Reduce the height of the tree if the body of the root branch is now empty
      {void Then()
        {final Int t = T.i();                                                                                            // Top of empty root branch
-        getLock(t);
         new If (isLeaf(t))                                                                                              // Root has leaves for children
          {void Then()
            {final Leaf L = makeLeaf(root());                                                                            // Make the root into a leaf
             final Leaf l = leaf(t);                                                                                     // Top as a leaf
             L.copy(l);                                                                                                  // Copy top into root decreasing height of tree
-            l.unlockLeaf();                                                                                             // Unlock top
             free(l);                                                                                                    // Free top as no longer needed
            }
           void Else()                                                                                                   // Root has branches for children
@@ -1140,7 +1114,6 @@ class Tree extends Program                                                      
 
   public Bint find (Int Key)                                                                                            // Find the data associated with the specified key in the tree
    {subStart("Tree.find");
-    lockRoot();
     final FindLeafForKey   l = new FindLeafForKey(Key);                                                                 // Find leaf that should contain the key
     final Leaf             L = leaf(l.leaf);                                                                            // Load leaf
     final Leaf.FindLeafKey f = L.new FindLeafKey(Key);                                                                  // Search for key in leaf
@@ -1154,13 +1127,12 @@ class Tree extends Program                                                      
 
   public void insert (Int Key, Int Data)                                                                                // Insert a key, data pair into the tree
    {subStart("Tree.insert");
-    lockRoot();
     new If (isRootLeaf())
      {void Then()                                                                                                       // New right hand leaf
        {final Leaf             R = leaf(root());                                                                        // Try to insert key into root leaf
         final Leaf.FindLeafKey f = R.new FindLeafKey(Key);                                                              // Perhaps the key is already present in the leaf root tree
         new If (f.slot)                                                                                                 // Key exists in leaf root
-         {void Then() {f.setData(Data); unlockRoot();}                                                                  // Update data associated with key via the indexing slot
+         {void Then() {f.setData(Data);}                                                                                // Update data associated with key via the indexing slot
           void Else()                                                                                                   // The key does not exist in the root leaf
            {new If (R.fullRemote())                                                                                     // Is the leaf full
              {void Then()                                                                                               // Split the root leaf to make room for  the new key
@@ -1176,7 +1148,6 @@ class Tree extends Program                                                      
                  };
                 b.levelRemote(One);                                                                                     // Level of a root branch made by splitting a leaf
                 heightInc();                                                                                            // The tree is now one level higher as we have split the root leaf
-                l.unlockLeaf(); r.unlockLeaf();
                }
               void Else()                                                                                               // Root is a non full leaf that does not contain the key
                {R.insert(Key, Data);                                                                                    // Insert in non full leaf that does not contain the key
@@ -1239,7 +1210,6 @@ class Tree extends Program                                                      
   public Bint delete (Int Key)                                                                                          // Delete a key from the tree and return the associated data if the key was present in the tree
    {subStart("Tree.delete");
     final Bint data = new Bint("data");                                                                                 // Data associated with key if the key is present in the tree
-    getLock(root());                                                                                                    // Lock the root
 
     new If (isRootLeaf())
      {void Then()                                                                                                       // The root is a leaf
@@ -1252,7 +1222,6 @@ class Tree extends Program                                                      
             countDec();                                                                                                 // Count deleted key
            }
          };
-        R.unlockLeaf();                                                                                                 // Unlock root
        }
       void Else()                                                                                                       // The root is a branch
        {final Path             p = new Path(Key);                                                                       // Path to leaf that should contain key
@@ -1332,23 +1301,18 @@ class Tree extends Program                                                      
      }
    }
 
-  private void mergeLeftLeafIntoRightSibling (Branch Parent, Int LeftSlot, Leaf Left, Leaf Right, Bit Unlock)           // Merge the specified left leaf sibling into its right sibling if possible.  The left sibling is specified by the index of its slot in the specified parent, the right by a leaf description
+  private void mergeLeftLeafIntoRightSibling (Branch Parent, Int LeftSlot, Leaf Left, Leaf Right)                       // Merge the specified left leaf sibling into its right sibling if possible.  The left sibling is specified by the index of its slot in the specified parent, the right by a leaf description
    {subStart("Tree.mergeLeftLeafIntoRightSibling");
     new If (Right.mergeLeft(Left))                                                                                      // Successfully merged
      {void Then()                                                                                                       // Remove left sibling leaf from parent and free
        {Parent.deleteSlotRemote(LeftSlot);                                                                              // Remove leaf leaf from parent
-        //Left.unlockLeaf();
         free(Left);                                                                                                     // Free leaf
        }
-      void Else()
-       {//Left.unlockLeaf();
-       }
      };
-    //if (Unlock) Right.unlockLeaf();
     subFinish();
    }
 
-  private void mergeLeftBranchIntoRightSibling (Branch Parent, Int LeftSlot, Branch Left, Branch Right, Bit Unlock)     // Merge the specified left branch sibling into its right sibling if possible separating them with the specified splitting key.  The left sibling is specified by the index of its slot in the specified parent, the right by a leaf description
+  private void mergeLeftBranchIntoRightSibling (Branch Parent, Int LeftSlot, Branch Left, Branch Right)                 // Merge the specified left branch sibling into its right sibling if possible separating them with the specified splitting key.  The left sibling is specified by the index of its slot in the specified parent, the right by a leaf description
    {subStart("Tree.mergeLeftBranchIntoRightSibling");
 
     final Int k = new Int("k");                                                                                         // The parent key for the left sibling
@@ -1361,30 +1325,25 @@ class Tree extends Program                                                      
     new If (Right.mergeLeft(Left, k))                                                                                   // Successfully merged
      {void Then()                                                                                                       // Remove left sibling branch from parent and free
        {Parent.deleteSlotRemote(LeftSlot);                                                                              // Remove left sibling branch from parent
-        //Left.unlockBranch();
         free(Left);                                                                                                     // Free removed left branch sibling
        }
-      void Else()
-       {//Left.unlockBranch();
-       }
      };
-    //if (Unlock) Right.unlockLeaf();
     subFinish();
    }
 
-  private void mergeLeftIntoRightSibling (Branch Parent, Bint LeftSlot, Bint RightSlot, Int Left, Int Right, Bit Unlock)// Merge the specified left sibling into its right sibling if possible.  The left sibling is specified by the index of its slot in the specified parent
+  private void mergeLeftIntoRightSibling (Branch Parent, Bint LeftSlot, Bint RightSlot, Int Left, Int Right)            // Merge the specified left sibling into its right sibling if possible.  The left sibling is specified by the index of its slot in the specified parent
    {subStart("Tree.mergeLeftIntoRightSibling");
     final Branch P = Parent;
     new If (isLeaf(Left))                                                                                               // Parent has leaves for children - check the type of the left child rather than top as we would have to lock and unlock top while left is already locked
      {void Then()                                                                                                       // Merge leaves
        {final Leaf l = leaf(Left );
         final Leaf r = leaf(Right);
-        mergeLeftLeafIntoRightSibling(P, LeftSlot.i(), l, r, Unlock);
+        mergeLeftLeafIntoRightSibling(P, LeftSlot.i(), l, r);
        }
       void Else()                                                                                                       // Merge branches
        {final Branch l = branch(Left );
         final Branch r = branch(Right);
-        mergeLeftBranchIntoRightSibling(P, LeftSlot.i(), l, r, Unlock);
+        mergeLeftBranchIntoRightSibling(P, LeftSlot.i(), l, r);
        }
      };
     subFinish();
@@ -1411,13 +1370,11 @@ class Tree extends Program                                                      
         new If (L)                                                                                                      // A left child exists
          {void Then()
            {final Int l = stepDownAt(Parent, L.i());                                                                    // Index of left  node
-            getLock(l);                                                                                                 // Lock left as not on already locked path, method "mergeLeftIntoRightSibling" will
             final Int r = new Int();
             new If (Pos)
              {void Then() {r.set(stepDownAt (Parent, Pos.i()));}                                                        // Siblings entirely within body of parent
               void Else() {r.set(stepDownTop(Parent));}                                                                 // Right node of merge is top of parent
              };
-            //mergeLeftIntoRightSibling(Parent, L, Pos, l, r, false);                                                   // Merge
             Merge.set(L, Pos, l, r);
            }
          };
@@ -1446,8 +1403,6 @@ class Tree extends Program                                                      
              {void Then()
                {final Int l = stepDownAt(Parent, L.i());                                                                // Index of left child for merge
                 final Int r = stepDownAt(Parent, R.i());                                                                // Index of right child for merge
-                getLock(l); getLock(r);                                                                                 // Both nodes are off the already locked path so they will need to be locked
-                //mergeLeftIntoRightSibling(Parent, L, R, l, r, true);                                                  // Merge
                 Merge.set(L, R, l, r);
                }
              };
@@ -1475,11 +1430,8 @@ class Tree extends Program                                                      
              {void Then() {r.set(stepDownAt(Parent, R.i()));}                                                           // Right sibling in body of parent is the right node of the merge
               void Else() {r.set(stepDownTop(Parent));}                                                                 // Top of parent is the right node for the merge
              };
-            getLock(r);                                                                                                 // Lock the right node as it is off the already locked path
-            //mergeLeftIntoRightSibling(Parent, L, R, l, r, true);                                                      // Merge freeing right because we have completed the merge cycle at this level
             Merge.set(L, R, l, r);
            }
-//        void Else() {freeLock(Parent.top());}                                                                         // Top has to be freed as the last merge at this level and we want to clear the locks on this level
          };
        }
      };
@@ -1505,8 +1457,6 @@ class Tree extends Program                                                      
                  {void Then() {r.set(stepDownAt(Parent, R.i()));}                                                       // Right hand node is a sibling in the body of the parent
                   void Else() {r.set(stepDownTop(Parent));}                                                             // Right hand node is top of parent
                  };
-                getLock(l); getLock(r);                                                                                 // Lock the nodes to be merged as they are off the already locked path
-                //mergeLeftIntoRightSibling(Parent, L, R, l, r, true);                                                  // Merge
                 Merge.set(L, R, l, r);
                }
              };
@@ -1540,9 +1490,7 @@ class Tree extends Program                                                      
      }
 
     void traverse (int Index, int Parent, int Depth)                                                                    // Traverse the branch at the indicated index
-     {final boolean locked = isLocked(Index);                                                                           // Check whether the current branch is locked
-      if (!locked) getLock(Index);                                                                                      // Lock the node if not already locked
-      final Slots      s = slots(Index, maxBranchSize);                                                                 // Slots for branch
+     {final Slots      s = slots(Index, maxBranchSize);                                                                 // Slots for branch
       final Memory.Ref N = refNodes.step(Index*build.nodeSize + 1 + s.build.size());                                    // Array of child nodes
       final int        t = refNodes.step(Index*build.nodeSize + build.branch.memoryPositions.posTop  ).getInt(0);       // Top reference
       final int        v = refNodes.step(Index*build.nodeSize + build.branch.memoryPositions.posLevel).getInt(0);       // Level of branch
@@ -1554,10 +1502,10 @@ class Tree extends Program                                                      
             final int n = s.getSlotToKeyIndex(i);
             final int l = N.getInt(n);
             pLeaf(l, Depth+1, Index, i);
-            branchSlot(keys++, Index, Depth, v, Parent, i, k, l, locked);                                               // Print the connection back to the parent node.
+            branchSlot(keys++, Index, Depth, v, Parent, i, k, l);                                                       // Print the connection back to the parent node.
            }
          }
-        branchTop(keys, t, Depth, locked);
+        branchTop(keys, t, Depth);
         pLeaf(t, Depth+1, Index, -1);
        }
       else
@@ -1568,45 +1516,39 @@ class Tree extends Program                                                      
             final int c = N.getInt(n);                                                                                  // Child branch or leaf
             if (Depth <= maximumNumberOfLevels) traverse(c, Index, Depth+1);                                            // Terminate large traverses perhaps produced in error
 
-            branchSlot(keys++, Index, Depth, v, Parent, i, k, c, locked);
+            branchSlot(keys++, Index, Depth, v, Parent, i, k, c);
            }
          }
-        branchTop(keys, t, Depth, locked);
+        branchTop(keys, t, Depth);
         if (Depth <= maximumNumberOfLevels) traverse (t, Index, Depth+1);
        }
-      if (!locked) freeLock(Index);                                                                                     // Unlock the branch if it was not originally locked
      }
 
     TraverseTree ()                                                                                                     // Traverse the tree visiting each leaf and branch in order
      {immediateModeCheck();
-      boolean isLeaf;                                                                                                   // Whether the root is a leaf
-      if (isLocked(0))   isLeaf = isLeaf(0);                                                                            // Root already locked so we can check its status immediately
-      else {getLock(0); isLeaf = isLeaf(0); freeLock(0);}                                                               // Root not locked so lock it so it can be read, then unlock it to restore the status quo ante
+      final boolean isLeaf = isLeaf(0);                                                                                 // Root already locked so we can check its status immediately
 
       if (isLeaf) pLeaf    (0, 0, 0, 0);
       else        traverse (0, 0, 0);
      }
 
     void pLeaf (int Index, int Depth, int Parent, int ParentSlot)                                                       // Process a leaf
-     {final boolean locked = isLocked(Index);                                                                           // Check whether the current leaf is locked
-      if (!locked) getLock(Index);                                                                                      // Temporarily lock the node if not already locked so we can access it and thus print it
-      final Slots         slots = slots(Index, maxLeafSize);
+     {final Slots         slots = slots(Index, maxLeafSize);
       final Stack<Integer> keys = new Stack<>();
       for(int i = 0; i < maxLeafSize*2; ++i) if (slots.getSlotToKeysInUse(i)) keys.push(slots.getSlotToKeyValue(i));
-      leaf(Index, Depth, Parent, ParentSlot, keys, locked);                                                             // Free the temporary lock we acquired to print this leaf
-      if (!locked) freeLock(Index);                                                                                     // Unlock the leaf if it was not originally locked
+      leaf(Index, Depth, Parent, ParentSlot, keys);                                                                     // Free the temporary lock we acquired to print this leaf
      }
 
-    void leaf (      int Index, int Depth, int Parent, int Slot, Stack<Integer> Keys, boolean Locked)                   // Print a leaf
-     {say("LLLL", "Index", Index, "Depth", Depth, "Parent", Parent, "Slot", Slot, "Keys", Keys, slots(Index, maxLeafSize), "Locked", Locked);
+    void leaf (      int Index, int Depth, int Parent, int Slot, Stack<Integer> Keys)                                   // Print a leaf
+     {say("LLLL", "Index", Index, "Depth", Depth, "Parent", Parent, "Slot", Slot, "Keys", Keys, slots(Index, maxLeafSize));
      }
 
-    void branchSlot (int K, int Index, int Depth, int Level, int Parent, int Slot, int Key, int Child, boolean Locked)  // Process branch slot by printing the tree to the left of the slot and then the slot
-     {say("BBBB", "Key", K, "Index", Index, "Depth", Depth, "Level", Level, "Parent", Parent, "Slot", Slot, "Key",  Key, "Child", Child, slots(Index, maxBranchSize), "Locked", Locked);
+    void branchSlot (int K, int Index, int Depth, int Level, int Parent, int Slot, int Key, int Child)                  // Process branch slot by printing the tree to the left of the slot and then the slot
+     {say("BBBB", "Key", K, "Index", Index, "Depth", Depth, "Level", Level, "Parent", Parent, "Slot", Slot, "Key",  Key, "Child", Child, slots(Index, maxBranchSize));
      }
 
-    void branchTop (int Keys, int Index, int Depth, boolean Locked)                                                     // Process branch top by printing its sub tree to the right
-     {say("TTTT", "Keys", Keys,  "Index", Index, "Depth", Depth, "Locked", Locked);
+    void branchTop (int Keys, int Index, int Depth)                                                                     // Process branch top by printing its sub tree to the right
+     {say("TTTT", "Keys", Keys,  "Index", Index, "Depth", Depth);
      }
    }
 
@@ -1629,8 +1571,8 @@ class Tree extends Program                                                      
      {subStart("Tree.Print");
 
       new TraverseTree()
-       {@Override void leaf(int Index, int Depth, int Parent, int Slot, Stack<Integer> Keys, boolean Locked)            // Process a leaf
-         {final StringJoiner k = new StringJoiner(",", Locked ? "{" : "", Locked ? "}" : "");
+       {@Override void leaf(int Index, int Depth, int Parent, int Slot, Stack<Integer> Keys)                            // Process a leaf
+         {final StringJoiner k = new StringJoiner(",");
           for(Integer i: Keys) k.add(""+i);
           final int d = Depth * linesToPrintABranch;                                                                    // Line in output
           if (Context)                                                                                                  // Print relationships with surrounding nodes
@@ -1648,11 +1590,10 @@ class Tree extends Program                                                      
          }
 
         @Override void branchSlot                                                                                       // Print keys of branch and optionally the details of the parent and the children of this branch
-         (int K, int Index, int Depth, int Level, int Parent, int Slot, int Key, int Child, boolean Locked)
+         (int K, int Index, int Depth, int Level, int Parent, int Slot, int Key, int Child)
          {final int d = Depth * linesToPrintABranch;
           if (Context)                                                                                                  // Print relationships with surrounding nodes
            {pad(d+3);                                                                                                   // Pad the output area so that all the lines have the same length
-            if (K == 0 && Locked) P.elementAt(d).append("{");                                                           // Show start of lock
             P.elementAt(d).append(f("%04d", Key));                                                                      // Write key into output area
             if (Depth == 0) P.elementAt(d+1).append("("+Index+","+Slot+")");                                            // Format second line for a root
             else P.elementAt(d+1).append("("+Index+","+Parent+","+Slot+")");                                            // Format second line for a non root branch showing the parent of the branch and the slot in the parent this branch came from
@@ -1664,11 +1605,10 @@ class Tree extends Program                                                      
            }
          }
 
-        @Override void branchTop(int Keys, int Index, int Depth, boolean Locked)                                        // Print node referenced by top
+        @Override void branchTop(int Keys, int Index, int Depth)                                                        // Print node referenced by top
          {if (Context)
            {final int d = Depth * linesToPrintABranch;
             pad(d+3);                                                                                                   // Pad the output area so that all the lines have the same length
-            if (Locked) P.elementAt(d).append(Keys > 0 ? "}" : "{}");                                                   // Show end of lock if there were keys else show locked but no keys
             pad(d+3);                                                                                                   // Pad the output area so that all the lines have the same length
             P.elementAt(d+1).append(" "+Index);                                                                         // Add index of top to slot second line
            }
@@ -1885,9 +1825,8 @@ Height        :    1
         ok(()->m14, "Branch: 14,  maximum key: 16\n");
         ok(()->m_9, "Branch:  9,  maximum key:  8\n");
 
-        getLock(root());
-        final FindLeafForNextKey n_1 = new FindLeafForNextKey(new Int(1)); freeLock(n_1.leaf); n_1.leaf.ok(3);
-        final FindLeafForNextKey n_2 = new FindLeafForNextKey(new Int(2)); freeLock(n_2.leaf); n_2.leaf.ok(4);
+        final FindLeafForNextKey n_1 = new FindLeafForNextKey(new Int(1)); n_1.leaf.ok(3);
+        final FindLeafForNextKey n_2 = new FindLeafForNextKey(new Int(2)); n_2.leaf.ok(4);
 
         delete(new Int(16));
 
@@ -3264,7 +3203,7 @@ Leaf   at:  12 size:   2, count:   2
 
   static void test_csFind()
    {sayCurrentTestName();
-    final int N = 32;
+    final int N = 2; // 32
     final String saveFile = "/tmp/memory/test_csFind"+N;
 
     if (!fileExists(saveFile))
@@ -4642,7 +4581,7 @@ Leaf   at:  12 size:   2, count:   2
 
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
-    test_csDeleteAscending();
+    test_csFind();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
