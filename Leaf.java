@@ -74,8 +74,8 @@ class Leaf extends Program implements Program.Locatable                         
 
   protected void leafCode () {}                                                                                         // Override this method to provide code for testing the leaf
 
-  void   lockLeaf () {program().getLock(at);}                                                                           // Lock a leaf
-  void unlockLeaf () {program().freeLock(at);}                                                                          // Unlock a leaf
+//void   lockLeaf () {program().getLock(at);}                                                                           // Lock a leaf
+//void unlockLeaf () {program().freeLock(at);}                                                                          // Unlock a leaf
 
   public Int  getLocation () {return at;}                                                                               // The location of this node in memory
 
@@ -237,7 +237,6 @@ class Leaf extends Program implements Program.Locatable                         
           key .set(keyValue(s));                                                                                        // Key from last slot
           data.set(slotData(s));                                                                                        // Data associated with key
          }
-        void Else() {unlockLeaf();}                                                                                     // Free the lock on the leaf as no next key was found
        };
      }
    }
