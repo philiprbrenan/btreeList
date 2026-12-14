@@ -36,10 +36,10 @@ public class Program extends Test                                               
   final static boolean       suppressExecutionStatistics = true;                                                        // Print wasted read and write operations and other execution statistics
   final static boolean             suppressImmediateOnly = true;                                                        // Only run the immediate mode version to establish test results if false otherwise run immediate and delayed modes if true
   final static boolean             suppressResetOnUnpack = true;                                                        // Suppress the reset of all the non constant variables on a server before an unpack to prevent server variables persisting across remote execution calls
-  final static boolean                suppressTraceSteps = false;                                                       // Suppress the trace of the number of the instruction executed at each step. This trace is useful for locating the instruction at which two runs diverge
+  final static boolean           suppressAreaToVarChecks =!true;                                                        // Suppress area to variable checking which ensures that an area remains locked long enough to allow the client to make use of the data obtained from a server without the possibility of another process modifying that data while the original process is still relying on it
   final static int                        verilogTimeOut = 4000;                                                        // Time out a Icarus Verilog run after this many seconds if running locally
   final int                deltaInstructionTraceLocation = 2000;                                                        // Definition of near for instructions
-  final int                     instructionTraceLocation = 212704;                                                      // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
+  final int                     instructionTraceLocation = 85;                                                          // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
 
   final static FileNames                   verilogFolder = new FileNames().verilog();                                   // Verilog folder contains temporary files which hold the generated Verilog and related files
   final static FileNames              verilogTestsFolder = verilogFolder.tests();                                       // Verilog tests
@@ -101,6 +101,7 @@ public class Program extends Test                                               
   RemoteExecution                      inRemoteExecution = null;                                                        // Remote execution block currently being executed
   final RemoteExecution.Modes        remoteExecutionMode;                                                               // Normally run in local mode, but client and server modes are also possible
   final Integer                      remoteExecutionArea;                                                               // The area of memory controlled by this program if it is running in server mode
+  final TreeMap<Integer,TreeSet<Computable>>   areaToVar = new TreeMap<>();                                             // The area of memory (one or more) that gave rise to the result in this variable
   final boolean                               checkLocks;                                                               // Check that memory has been locked before accessing it.  Implied by client server mode.
   final boolean                         clientServerMode;                                                               // Running in client server mode if set else local mode
   ByteBuffer                   currentServerInputMessage;                                                               // Current input message being processed when operating in server mode
@@ -466,9 +467,26 @@ public class Program extends Test                                               
   abstract class IfClient extends IfSLC{boolean condition() {return remoteExecutionMode()==RemoteExecution.Modes.Client;}}// If statement to locate client code
   abstract class IfLocal  extends IfSLC{boolean condition() {return remoteExecutionMode()==RemoteExecution.Modes.Local ;}}// If statement to locate local code
 
-//D1 Data                                                                                                               // Operations on boolean and integer data
+//D1 Computable                                                                                                         // Computable operations on boolean and integer data
 
-  interface Computable {}                                                                                               // Something we can compute with
+  interface Computable extends Comparable<Computable> // permits Bit, Int, Bint, Memory.Ref
+   {default int compareTo(Computable that)
+     {if (this instanceof Bit b) return that instanceof Bit B ? Integer.compare(b.id, B.id) : -1;                       // Bits precede all other types
+      if (that instanceof Bit  ) return                                                       +1;                       // Non-Bits follow Bits
+
+      return Integer.compare(key(this), key(that));                                                                     // Compare all other types
+     }
+
+    private static int key(Computable c)                                                                                // Integer comparison key from all types
+     {return switch(c)
+       {case Bit        b -> b.id;                                                                                      // Bit's own ID
+        case Int        i -> i.id;                                                                                      // Integer's own ID
+        case Bint       b -> b.i.id;                                                                                    // Bint's underlying Int ID
+        case Memory.Ref r -> r.base.id;                                                                                 // Reference's base Int ID
+        default -> {stop("unlnopwn class extending Computable"); yield -1;}                                             // Other classes are in error
+       };
+     }
+   }
 
   Computable[]computables(Computable...C) {return C;}                                                                   // An array of something we can compute with
 
@@ -486,6 +504,7 @@ public class Program extends Test                                               
     boolean           fast = false;                                                                                     // Make this bit into an individual Verilog register to shorten the access path at the cost of increasing the number of individual registers.
     String            name = null;                                                                                      // The name of the variable
     String       traceBack = suppressLocateVars ? null : traceBack();                                                   // The location in the code at which this bit was declared
+    long             areas = 0;                                                                                         // The area within the first 64 areas whose data has contributed to this bit
 
     enum Ops {and, del, eq, flip, ne, or, set};                                                                         // Boolean operation classification by argument types
 
@@ -738,6 +757,7 @@ public class Program extends Test                                               
     int nr0, nr1, nr2, nw, dup, reads, writes, bint;                                                                    // Number of reads and writes via instruction processing, number of duplications, number of reads and writes outside instructions
     final boolean     fast;                                                                                             // Make this integer into an individual Verilog register to shorten the access path at the cost of increasing the number of individual registers.
     final int       fastId;                                                                                             // Unique id for fast integer
+    long             areas = 0;                                                                                         // The area within the first 64 areas whose data has contributed to this integer
 
     Int ()           {ai(); fast = false; fastId = -1; del(0);          ints().push(this); constant = false;}           // Constructors without name. Invalidate the integer. The invalidation is done in such a way as to make the instruction trace sequences for Java and Verilog match. Recall that the Verilog integers do not carry a valid flag with them as this would be a waste of resources given that the correctness of the algorithm has already been established by successfully executing the tests associated with the Java version . The integers used in the Java version do carry a valid flag which has been helpful in validating the correctness of this implementation of the btree algorithm before handing it off to Verilog.
     Int (int I)      {ai(); fast = false; fastId = -1; i = I; v = true; ints().push(this); constant = true; }           // Set the new integer to a known value at this point in the code
@@ -1807,7 +1827,7 @@ endmodule
      {new Ram(units.length, Integer.SIZE, verilogTestFolder, name);
      }
 
-//D2 Locks                                                                                                              // Memory must be locked to prevent it from being read or modified by multiple processes at the same time. Although we do not actually run multiple processes, we can simulate concurrent access. This is preferable to relying solely on actual execution in some ways, because we can control the simulation to achieve better test coverage and reproduce the same scenarios for regression testing.
+//D2 Locks                                                                                                              // Memory can be locked to prevent multiple processes from reading or modifying it concurrently. Specifically, when a remote execution request is made, the target memory area is locked. Variables copied to the server controlling that memory area must be defined to avoid a complaint. Variables copied back to the client when remote execution completes are marked as having originated in the current memory area. Subsequent operations on these variables propagate and combine this information. When a lock is explicitly released, all variables whose values depend on information from that memory area remaining unchanged are invalidated. This reflects the fact that another process can now modify the memory locations from which those values originated.
 
     class Locks                                                                                                         // Locks held by the currently executing programs.  Static to avoid tying it to a particular program. Although there is, in effect, only one CPU never the less we can have one program called inside another to provide a simulation of more than one program running at a time with the advantages of determinism and repeatability.
      {final TreeMap<Integer,Lock> locks = new TreeMap<>();
@@ -1834,7 +1854,6 @@ endmodule
 
       void getLock (int Area)                                                                                           // Get a lock on an area in memory
        {if (!checkLocks) return;                                                                                        // Optionally ignore locking to facilitate testing
-        if (true) return;                                                                                               // Only used whne transferring to remote execution
         final Lock l = lockDetails(Area);                                                                               // Locate lock for area
         if (l == null) new Lock(Area);                                                                                  // Create a lock description for this area as no lock for this area currently exists
         else if (l.transactionId != transactionId())                                                                    // Lock exists but is owned by a different process
@@ -1902,13 +1921,14 @@ endmodule
              {stopIn("On wrong server for area, server:", remoteExecutionArea, "area:", a, executing.traceBack);        // The area associated with the server must match the area associated with the address being dereferenced
              }
            }
-          if (checkLocks)                                                                                               // Lock checking can be suppressed to aid debugging of remote execution
-           {final Locks.Lock l = locks.lockDetails(a);                                                                  // Get the lock for this memory area
-            if (l == null) stopIn("Attempting access to unlocked memory area at location:", I.i(), "area:", a);         // Confirm memory is locked
-            else if (l.transactionId != transactionId)                                                                  // Check the lock is owned by the current transaction
-             {stopIn(l.lockFailTransaction("Unable to access memory locked by a different transaction."));
-             }
-           }
+          // This is checked on the client as doing it on the server is a waste of time, would require error reporting to the client in the event of a failure, requires extra parameters to be transmitted
+          //if (checkLocks)                                                                                               // Lock checking can be suppressed to aid debugging of remote execution
+          // {final Locks.Lock l = locks.lockDetails(a);                                                                  // Get the lock for this memory area
+          //  if (l == null) stopIn("Attempting access to unlocked memory area at location:", I.i(), "area:", a);         // Confirm memory is locked
+          //  else if (l.transactionId != transactionId)                                                                  // Check the lock is owned by the current transaction
+          //   {stopIn(l.lockFailTransaction("Unable to access memory locked by a different transaction."));
+          //   }
+          // }
          }
         boolean trace() {return false;}
        };
@@ -2196,8 +2216,7 @@ endmodule
 
   void execute ()                                                                                                       // Execute the current code
    {if (immediate() || !suppressImmediateOnly)                                                                          // The code has already been executed interpretively and, optionally, that is all that is required
-     {say("AAAA1111", dumpLocks());
-      if (checkLocks) checkAllLocksHaveBeenReleased();
+     {if (checkLocks) checkAllLocksHaveBeenReleased();
       return;
      }
     if (codeSize() == 0) stop("No code to execute");                                                                    // Complain if there is no code to execute
@@ -3230,7 +3249,7 @@ endmodule
    {final Int area;                                                                                                     // Memory covered by the
     final Stack<Computable>  inParameters = new Stack<>();                                                              // Input data fields
     final Stack<Computable> outParameters = new Stack<>();                                                              // Output data fields
-    final String traceBack = traceBack();                                                                               // Record location of requested remote execution
+    final String                traceBack = traceBack();                                                                // Record location of requested remote execution
     int start;                                                                                                          // Start execution at this instruction
     int finish;                                                                                                         // Finish execution when this instruction is reached
 
@@ -3243,8 +3262,6 @@ endmodule
        "\nRemote execution started again at:\n");
        }
 
-      mainMemory.getLockInstruction(Area);                                                                              // Accumulate locks unless the caller explicitly frees them
-
       program().inRemoteExecution = this;                                                                               // Transfer parameters to server, execute the code there and return the results
       for(int c = 0; c < In.length;  ++c) if (In [c] == null) stopIn("Null input parameter provided for remote execution at position:", c);
       for(int c = 0; c < Out.length; ++c) if (Out[c] == null) stopIn("Null output parameter provided for remote execution at position:", c);
@@ -3253,7 +3270,7 @@ endmodule
 
       for (Computable c : Out)                                                                                          // Bints that are output must also be input because the bit will have been set to show whether the "Bint" is valid or not
        {switch (c)
-         {case Bint C -> {if (!inParameters.contains(C)) inParameters.push(C);}                                                             // Add the Bint to the input parameter list if it is not already there
+         {case Bint C -> {if (!inParameters.contains(C)) inParameters.push(C);}                                         // Add the Bint to the input parameter list if it is not already there
           default     -> {}
          }
        }
@@ -3265,6 +3282,7 @@ endmodule
              {final int a = Area.i(), l = numberOfServers();
               if (a <  0) stopIn("Referenced area of memory cannot be negative, area:", a);
               if (a >= l) stopIn("Referenced area of memory has not been mapped, area:", a, "limit:", l);
+              getLock(a);                                                                                               // Show that the memory area is in use by this transaction
               final UnixDomainServer u = unixDomainServers()[a];                                                        // The server to be used for this area of memory
               unpackResponse(u.writeMessageToSocketAndReadResponse(packRequest()));
              }
@@ -3320,7 +3338,7 @@ endmodule
           case Bint       C -> {X.putInt(C.b.i ? 1 : 0); if (C.b.i) X.putInt(C.ii());}                                  // Send the associated integer only if it is valid
           case Memory.Ref M -> {if (!M.zeroBase) X.putInt(M.base.i());                                                  // Send the memory base only for non zero base memory references
                                 else stopIn("Cannot pack zero reference memory base defined at:", M.traceBack, "\n=====\n");}
-          default     ->  stop("Unknown computable type:"+c);
+          default     ->  stop("Unknown computable type: "+c);
          }
        }
       X.putInt(0, X.position());                                                                                        // Insert length field at front
@@ -3345,6 +3363,7 @@ endmodule
       if (Instructions) {start  = X.getInt(); finish = X.getInt();}                                                     // Optionally get instruction range
 
       if (Instructions && !suppressResetOnUnpack) initializeJavaVars();                                                 // Reset non constants on the servers before unpacking so that values cannot persist from one remote execution to another. This safety check will not be performed in silicon or indeed frequently in Java, as it takes time to perform while usually only confirming that this action is not needed.
+//  final TreeMap<Integer,TreeSet<Computable>>   areaToVar = new TreeMap<>();                                             // The area of memory (one or more) that gave rise to the result in this variable
 
       if (X.position() < X.limit())                                                                                     // Data exists in the buffer so unpack it
        {for (Computable c : Parameters)
@@ -3356,8 +3375,24 @@ endmodule
                             final Int i = ints.elementAt(C.i.id); if   (valid != 0)    {i.v = true; i.i = X.getInt();}
                            }
             case Memory.Ref M -> {final Int i = ints.elementAt(M.base.id); i.v = true; i.i = X.getInt();}
-            default -> stop("Unknown computable type:"+c);
+            default -> stop("Unknown computable type: "+c);
            }
+         }
+       }
+
+      if (!Instructions && !suppressAreaToVarChecks && area.i() < Long.SIZE)                                            // Mark variables on the client as containing data that came from this area as long as the area is with the scope of such checks
+       {for (Computable c : Parameters)
+         {final int a = area.i();
+          switch (c)
+           {case Bit  B -> {setBit(B.areas, a);}
+            case Int  I -> {setBit(I.areas, a);}
+            case Bint C -> {setBit(C.b.areas, a); setBit(C.i.areas, a);}
+            case Memory.Ref M -> {}
+            default -> stop("Unknown computable type: "+c);
+           }
+          if (!areaToVar.containsKey(a)) areaToVar.put(a, new TreeSet<Computable>());                                   // Create the set of computables associated with this area if needed
+          final TreeSet<Computable> v = areaToVar.get(a);                                                               // Set of computables associated with this area
+          v.add(c);                                                                                                     // Add this computable to the set of computables associated with this area
          }
        }
      }
@@ -3372,6 +3407,42 @@ endmodule
      };
     public String toString() {return f("%4d first,  %4d last\n", start, finish);}                                       // Print the instruction locations
    } // RemoteExecution
+
+  void invalidateComputable(Int PrimaryArea)                                                                            // Invalidate all the computables whose values depend on the data held in a specified primary area of memory
+   {final int                        primaryArea = PrimaryArea.i();                                                     // The specified primary area that is being invalidated
+    final TreeSet<Computable> primaryComputables = areaToVar.get(primaryArea);                                          // All computables directly associated with the primary area
+
+    class RemoveDependentAreas                                                                                          // Remove the computable from any related areas
+     {RemoveDependentAreas(long Areas, Computable c)
+       {clrBit(Areas, primaryArea);                                                                                     // Removing the primary area is handled by the caller after it has processed all of its enbtries
+        while (Areas != 0)                                                                                              // Each area associated with the computable being invalidated
+         {final int a = Long.numberOfLeadingZeros(Areas);                                                               // First set bit indicating the first related area
+          clrBit(Areas, a);                                                                                             // Remove first set bit
+
+          final TreeSet<Computable> v = areaToVar.get(a);                                                               // Set of computables dependent on area related to the specified computable
+          if (v != null)
+           {v.remove(c);                                                                                                // Remove computable from related area
+            if (v.isEmpty()) areaToVar.remove(a);                                                                       // Remove related area if now empty
+           }
+         }
+       }
+     }
+
+    if (primaryComputables != null)                                                                                     // Valid primary area
+     {for (Computable c : primaryComputables)
+       {switch (c)                                                                                                      // Each computable in the specified area
+         {case Bit  B -> {new RemoveDependentAreas(B.areas,   c);     B.v = false;}                                     // Remove the computable from any other areas on which it is dependent
+          case Int  I -> {new RemoveDependentAreas(I.areas,   c);     I.v = false;}
+          case Bint C -> {new RemoveDependentAreas(C.b.areas, C.b); C.b.v = false;
+                          new RemoveDependentAreas(C.i.areas, C.i); C.i.v = false;}
+          case Memory.Ref M -> {}
+          default -> stop("Unknown computable type: "+c);
+         }
+       }
+     }
+
+    areaToVar.remove(primaryArea);                                                                                      // Remove the originally specified area now that all its computables have been invalidated and removed from their associated areas
+   }
 
 //D1 Tests                                                                                                              // Methods useful during testing of byte machine programs
 
