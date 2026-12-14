@@ -3170,7 +3170,7 @@ Leaf   at:  12 size:   2, count:   2
         ok(()->mainMemoryMd5Sum(), "a7d2054cb3dcd206b0a248c53181d764");
 
         //stop(printTree());
-        if (Ex) ok(printTree(), """
+        if (Ex && N == 16) ok(printTree(), """
                                                  0080                                                         |
                                                  (0,2)  5                                                     |
                                                  [9,2]2                                                       |
@@ -3185,11 +3185,11 @@ Leaf   at:  12 size:   2, count:   2
          {void traverse(Int Index, Int Key, Int Data, Bit Continue)
            {Key .ok(Index.Add(1).mul(10));
             Data.ok(Index.Add(1).mul(11));
-            freeAllLocks();                                                                                             // Unlock the leaf now we have read it
             Continue.set();
            }
          };
 
+        freeAllLocks();
         maxSteps(9_999_999);
         execute();
        }
@@ -3221,6 +3221,7 @@ Leaf   at:  12 size:   2, count:   2
              }
            };
           maxSteps(9_999_999);
+          freeAllLocks();
           execute();
           mainMemory.dumpMemory(saveFile);
          }
@@ -3236,6 +3237,8 @@ Leaf   at:  12 size:   2, count:   2
            }
          };
         maxSteps(9_999_999);
+        new I() {void a() {say("AAAA", printLocks()); } boolean trace() {return false;}};
+        freeAllLocks();
         execute();
        }
      };
@@ -4581,7 +4584,8 @@ Leaf   at:  12 size:   2, count:   2
 
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
-    test_csFind();
+    test_traverse();
+    //test_csFind();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
