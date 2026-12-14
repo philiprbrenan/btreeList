@@ -295,8 +295,6 @@ class Tree extends Program                                                      
 
   private Bit   checkTypeLocal (Int Node, BranchOrLeaf Type)                                                            // Check the type of a node locally
    {final Int t = mainMemory.getInt(nodeAddress(Node));                                                                 // The type of the memory (Leaf or Branch) is held in the first integer of the memory
-    freeLock(Node);
-
     return t.eq(Type.value());
    }
 
@@ -780,7 +778,6 @@ class Tree extends Program                                                      
              }
             void Else()                                                                                                 // On a branch
              {final Branch.StepDown d = branch(p).new StepDown(key);                                                    // Step down details
-              freeLock(p);
               p.set(d.node);                                                                                            // Step down to next level
               Continue.set();                                                                                           // Continue search
              }
@@ -934,7 +931,7 @@ class Tree extends Program                                                      
            {void Then() {split.set(p); Continue.set();}                                                                 // Highest full branch so far that will need splitting
             void Else()                                                                                                 // The branch above the highest branch that needs splitting
              {over.set(p);                                                                                              // Branch over highest splitting branch
-              new ForCount(start, p) {void body(Int Index) {freeLock(getPath(Index));}};                                // Unlock any branches above the over branch
+              //new ForCount(start, p) {void body(Int Index) {freeLock(getPath(Index));}};                              // Unlock any branches above the over branch
              }
            };
          }
@@ -952,8 +949,8 @@ class Tree extends Program                                                      
              {final SplitRootBranch s = new SplitRootBranch();                                                          // Split the root branch
               final Branch b = s.root;                                                                                  // Root branch
               new If (key.le(s.splitKey))                                                                               // Update the path if the key to be inserted is less then the splitting key as the path will now go through the split out left branch
-               {void Then() {putPath(start, s.left .at); s.right.unlockBranch();}                                       // Step through left node which is known to exist because we just inserted it. Unlock the right branch as we are going through the left branch
-                void Else() {putPath(start, s.right.at); s.left .unlockBranch();}                                       // Divert through first element of root now that it has been split. Free the left branch as we are going through the right branch
+               {void Then() {putPath(start, s.left .at);}                                                               // Step through left node which is known to exist because we just inserted it. Unlock the right branch as we are going through the left branch
+                void Else() {putPath(start, s.right.at);}                                                               // Divert through first element of root now that it has been split. Free the left branch as we are going through the right branch
                };
 
               start.dec(); putPath(start, s.root.at);                                                                   // Add the root back to the path after addressing a path element in which to record the root
@@ -974,8 +971,7 @@ class Tree extends Program                                                      
                };
 
               new If (key.le(sk))                                                                                       // Update the path if the key to be inserted is less then the splitting key as the path will now go through the split out left branch
-               {void Then() {putPath(Index, l.at); r.unlockBranch();}                                                   // Update path with diversion through left branch
-                void Else() {                      l.unlockBranch();}                                                   // Diversion continues through right branch so we can unlock the left branch
+               {void Then() {putPath(Index, l.at);}                                                                     // Update path with diversion through left branch
                };
              }
            };
@@ -1041,7 +1037,6 @@ class Tree extends Program                                                      
          }
        };
 
-      mainMemory.freeAllLocksInstruction();                                                                             // Free any remaining lock as the tree is now in a valid state
       squashRoot();                                                                                                     // Reduce the height of the tree if possible
       subFinish();
      }
@@ -1100,12 +1095,10 @@ class Tree extends Program                                                      
           void Else()                                                                                                   // Root has branches for children
            {final Branch b = branch(t);                                                                                 // Top as a branch
             R.copy(b);                                                                                                  // Copy top into root
-            b.unlockBranch();                                                                                           // Unlock top
             free(b);                                                                                                    // Free top as no longer needed
            }
          };
         heightDec();                                                                                                    // Decrease the height of the tree
-        freeLock(root());                                                                                               // Free the root
        }
      };
    }
@@ -1119,8 +1112,8 @@ class Tree extends Program                                                      
     final Leaf.FindLeafKey f = L.new FindLeafKey(Key);                                                                  // Search for key in leaf
     final Bint          data = new Bint();                                                                              // Data associated with key if the key is present in the tree
     new If (f.slot) {void Then() {data.set(f.data);}};                                                                  // Record data associated with key if the key was found
-    mainMemory.freeAllLocksInstruction();                                                                               // Safe to free all the locks because we now have the data associated with the key
-
+new I() {void a() {say("AAAA", Key, printLocks());} boolean trace() {return false;}};
+    freeAllLocks();                                                                                                     // Free all locks acquired during find
     subFinish();
     return data;                                                                                                        // Will be set to invalid unless the key was found in which case it will contain the data associated with the key
    }
@@ -1175,8 +1168,8 @@ class Tree extends Program                                                      
          };
        }
      };
-    mainMemory().freeAllLocksInstruction();
-    subFinish();
+    freeAllLocks();
+    subFinish();                                                                                                        // Free all locks acquired during insert
    }
 
   private void insertFullLeaf(Int Key, Int Data)                                                                        // Insert a key, data pair into the tree when tis known that the root is a branch and the target leaf is full and the key does not exist in the leaf
@@ -1238,6 +1231,7 @@ class Tree extends Program                                                      
          };
        }
      };
+    freeAllLocks();                                                                                                     // Free all locks acquired during delete
     subFinish();
     return data;                                                                                                        // Data associated with key if valid else no such key
    }
@@ -2056,7 +2050,6 @@ Height        :    1
            {final Int k = Index.Inc();
             final FirstEntry f = new FirstEntry();
             f.key.ok(k);
-            freeLock(f.leaf.i());
             delete(k).ok(k.Mul(11));
             if (Ex) s.append(printTree());
             new I() {void a() {m.append(mainMemoryMd5Sum()+"\n");} boolean trace() {return false;}};
@@ -2069,7 +2062,7 @@ Height        :    1
              }
            }
          };
-        final FirstEntry F = new FirstEntry(); F.key.valid().ok(false); freeLock(F.leaf.i());
+        final FirstEntry F = new FirstEntry(); F.key.valid().ok(false);
 
         //stop(m);
         ok(()->m, """
@@ -3203,7 +3196,7 @@ Leaf   at:  12 size:   2, count:   2
 
   static void test_csFind()
    {sayCurrentTestName();
-    final int N = 2; // 32
+    final int N = 32;
     final String saveFile = "/tmp/memory/test_csFind"+N;
 
     if (!fileExists(saveFile))
@@ -3221,14 +3214,21 @@ Leaf   at:  12 size:   2, count:   2
              }
            };
           maxSteps(9_999_999);
-          freeAllLocks();
           execute();
           mainMemory.dumpMemory(saveFile);
          }
        };
      }
 
-    final Tree T = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(saveFile))
+    if (!onServer())
+     {new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(!true).immediate(!false).memoryFile(saveFile))
+       {protected void treeCode()
+         {say("AAAA1111", printTree());
+         }
+       };
+     }
+
+    new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(saveFile))
      {protected void treeCode()
        {find(new Int(0)).valid().ok(false);
         new ForCount(One, new Int(N+1))
@@ -3237,8 +3237,6 @@ Leaf   at:  12 size:   2, count:   2
            }
          };
         maxSteps(9_999_999);
-        new I() {void a() {say("AAAA", printLocks()); } boolean trace() {return false;}};
-        freeAllLocks();
         execute();
        }
      };
@@ -4584,8 +4582,7 @@ Leaf   at:  12 size:   2, count:   2
 
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
-    test_traverse();
-    //test_csFind();
+    test_csFind();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
