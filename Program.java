@@ -660,6 +660,7 @@ public class Program extends Test                                               
     Bit ex (Ops Op, Bit I)                                                                                              // Execute a dyadic boolean operation on a variable
      {executingCheck();
       I.x();
+      areas |= I.areas;                                                                                                   // The target might now be dependent on memory used to create the source value
       return ex(Op, I.i);
      }
 
@@ -1010,6 +1011,7 @@ public class Program extends Test                                               
     Int ex (Ops Op, Int I)                                                                                              // Execute a monadic integer operation on a variable
      {executingCheck();
       I.x();
+      areas |= I.areas;                                                                                                 // The target might now be dependent on memory used to create the source value
       return ex(Op, I.i());
      }
 
@@ -1167,6 +1169,7 @@ public class Program extends Test                                               
     void bex (Ops Op, Bit B)                                                                                            // Boolean comparison between an integer variable and a known constant
      {x();
       B.v = true;
+      B.areas |= areas;                                                                                                 // The target might now be dependent on memory used to create the source value
       switch(Op)
        {case ez -> B.targetBit(sourceInt() == 0);
         case nz -> B.targetBit(sourceInt() != 0);
@@ -1178,6 +1181,7 @@ public class Program extends Test                                               
     void bex (Ops Op, Bit B, int I)                                                                                     // Boolean comparison between an integer variable and an integer constant
      {x();
       B.v = true;
+      B.areas |= areas;                                                                                                 // The target might now be dependent on memory used to create the source value
       switch(Op)
        {case eq -> B.targetBit(sourceInt() == I);
         case ne -> B.targetBit(sourceInt() != I);
@@ -1190,7 +1194,7 @@ public class Program extends Test                                               
       B.jtrace(""+Op);
      }
 
-    void bex (Ops Op, Bit B, Int I) {I.x(); bex(Op, B, I.i());}                                                         // Boolean comparison between two integer variables
+    void bex (Ops Op, Bit B, Int I) {I.x(); B.areas |= areas | I.areas; bex(Op, B, I.i());}                             // Boolean comparison between two integer variables
 
     String bev (Ops Op, Bit B)                                                                                          // Boolean comparison between an integer and a known constant
      {final StringBuilder s = new StringBuilder();
@@ -3268,13 +3272,6 @@ endmodule
       Collections.addAll(inParameters,  In);
       Collections.addAll(outParameters, Out);
 
-      for (Computable c : Out)                                                                                          // Bints that are output must also be input because the bit will have been set to show whether the "Bint" is valid or not
-       {switch (c)
-         {case Bint C -> {if (!inParameters.contains(C)) inParameters.push(C);}                                         // Add the Bint to the input parameter list if it is not already there
-          default     -> {}
-         }
-       }
-
       new IfClient()                                                                                                    // Code marked for remote execution is not executed on the client but on the server. The instruction sequence must be identical on both client and server
        {void Then()                                                                                                     // Client mode,
          {getLock(Area);                                                                                                // Show that the memory area is in use by this transaction
@@ -3363,7 +3360,7 @@ endmodule
       if (Instructions) {start  = X.getInt(); finish = X.getInt();}                                                     // Optionally get instruction range
 
       if (Instructions && !suppressResetOnUnpack) initializeJavaVars();                                                 // Reset non constants on the servers before unpacking so that values cannot persist from one remote execution to another. This safety check will not be performed in silicon or indeed frequently in Java, as it takes time to perform while usually only confirming that this action is not needed.
-//  final TreeMap<Integer,TreeSet<Computable>>   areaToVar = new TreeMap<>();                                             // The area of memory (one or more) that gave rise to the result in this variable
+//  final TreeMap<Integer,TreeSet<Computable>>   areaToVar = new TreeMap<>();                                           // The area of memory (one or more) that gave rise to the result in this variable
 
       if (X.position() < X.limit())                                                                                     // Data exists in the buffer so unpack it
        {for (Computable c : Parameters)
@@ -3380,13 +3377,24 @@ endmodule
          }
        }
 
+      if (Instructions)                                                                                                 // Unpacking on the server just before executing the remote execution request
+       {for (Computable c : Parameters)                                                                                 // Computables that are output are cleared to ensure that their values computed in previous remote executions do not become inadvertent defaults for their values in this remote execution
+         {switch (c)
+           {case Bit  B -> {B.v = false; B.areas = 0;}
+            case Int  I -> {I.v = false; I.areas = 0;}
+            case Bint C -> {C.b.v = true; C.b.v = true; C.i.v = false; C.i.i = -1; C.b.areas = C.i.areas = 0;}
+            default     -> {}
+           }
+         }
+       }
+
       if (!Instructions && !suppressAreaToVarChecks && area.i() < Long.SIZE)                                            // Mark variables on the client as containing data that came from this area as long as the area is with the scope of such checks
        {for (Computable c : Parameters)
          {final int a = area.i();
           switch (c)
-           {case Bit  B -> {setBit(B.areas, a);}
-            case Int  I -> {setBit(I.areas, a);}
-            case Bint C -> {setBit(C.b.areas, a); setBit(C.i.areas, a);}
+           {case Bit  B -> {B.areas   = setBit(B.areas, a);}
+            case Int  I -> {I.areas   = setBit(I.areas, a);}
+            case Bint C -> {C.b.areas = setBit(C.b.areas, a); C.i.areas = setBit(C.i.areas, a);}
             case Memory.Ref M -> {}
             default -> stop("Unknown computable type: "+c);
            }
@@ -4723,20 +4731,32 @@ Locks, size: 2
 
   static void test_remoteExecutionVars ()
    {sayCurrentTestName();
-    new Program(new Build().cs(2).immediate(false))
+    new Program(new Build().cs(3).immediate(false).memory(8, addressToOne()))
      {protected void code()
-       {final Int  a = new Int("a", 3);
-        final Int  b = new Int("b");
+       {final Memory m = mainMemory;
+        final Int  a = new  Int("a");
+        final Int  b = new  Int("b");
         final Bint c = new Bint("c");
 
-        new RemoteExecution(new Int(0), computables(), b, c)
+        new RemoteExecution(new Int(1), computables(), a, b, c)
          {void remoteExecutionBody()
-           {b.set(a).up();
+           {a.set(3); b.set(a); c.set(a);
+           }
+         };
+
+        new RemoteExecution(new Int(2), computables(), b)
+         {void remoteExecutionBody()
+           {b.set(6);
            }
          };
         a.ok(3);
         b.ok(6);
+        c.ok(3);
         execute();
+        ok(a.areas,   2);
+        ok(b.areas,   6);
+        ok(c.b.areas, 2);
+        ok(c.i.areas, 2);
        }
      };
    }
