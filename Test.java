@@ -398,9 +398,9 @@ public class Test                                                               
   static int     clrBit (int  value, int index)              {return value & ~(1 << index);}                            // Clear a bit in an integer
   static int     setBit (int  value, int index, boolean bit) {return bit ? setBit(value, index) : clrBit(value, index);}// Set or clear a bit in an integer
 
-  static boolean getBit (long value, int index)              {return ((value >>> index) & 1) > 0;}                      // Extract a bit from an integer
-  static long    setBit (long value, int index)              {return value |  (1 << index);}                            // Set a bit in an integer
-  static long    clrBit (long value, int index)              {return value & ~(1 << index);}                            // Clear a bit in an integer
+  static boolean getBit (long value, int index)              {return ((value >>> index) & 1l) > 0;}                     // Extract a bit from an integer
+  static long    setBit (long value, int index)              {return value |  (1l << index);}                           // Set a bit in an integer
+  static long    clrBit (long value, int index)              {return value & ~(1l << index);}                           // Clear a bit in an integer
   static long    setBit (long value, int index, boolean bit) {return bit ? setBit(value, index) : clrBit(value, index);}// Set or clear a bit in an integer
 
 //D1 Array routines                                                                                                     // Routines operating on arrays
