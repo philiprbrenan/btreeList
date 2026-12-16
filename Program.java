@@ -716,8 +716,8 @@ public class Program extends Test                                               
      {final Bit got = this;
       new I()
        {void a()
-         {if (!got.v) stop("Invalid Bit being tested at:", executing().instructionLocation());
-          Test.ok(i, Value);
+         {if (!got.v) stopIn("Invalid Bit being tested:", got);
+          if (got.i != Value) {errIn("Wrong value for Bit, got:", got, ", expected:", Value); Test.ok(false);}
          }
         String v()   {return "/* Bit ok(boolean) */";}
         int traces() {return 0;}
@@ -733,6 +733,7 @@ public class Program extends Test                                               
        {void a()
          {if (!got.v) stop("Invalid Bit being tested at:", executing().instructionLocation());
           Test.ok(got.b(), Value.b());
+          if (got.i != Value.i) {errIn("Wrong value for Bit, got:", got, ", expected:", Value); Test.ok(false);}
          }
         String v() {return "/* Bit ok(Bit) */";}
         int traces () {return 0;}
@@ -2028,6 +2029,21 @@ endmodule
       final Memory.Locks L = locks();
       if (L != null && L.size() > 0) stop("Not all locks were released:", L.dumpLocks());
      }
+
+    Int freeArea (Int Area)                                                                                             // Create an instruction to free a lock held by the current transaction on the specified area of memory
+     {say("DDDD", checkLocks);
+      if (!checkLocks) return Area;                                                                                     // Ignoring locking
+      new I()
+       {void a ()
+         {invalidateComputables(Area);
+           say("DDDD1111", areaToVar);
+          locks.locks.remove(Area.i());
+         }
+        String      v () {return "/* freeArea */";}
+        boolean trace () {return false;}
+       };
+      return Area;
+     }
    } // Memory
 
   interface Locatable {Int getLocation();}                                                                              // The location of an object in memory
@@ -2054,6 +2070,8 @@ endmodule
 
     return ""+s;
    }
+
+  void freeArea (Int Area) {say("EEEE"); mainMemory().freeArea(Area);}                                                                 // Create an instruction to free a lock held by the current transaction on the specified memory area
 
 //D1 Machine Code                                                                                                       // Generate machine code instructions to implement the program
 
@@ -2371,17 +2389,20 @@ cd {f}; yosys -q {y}                                                            
     stop(m);                                                                                                            // Stop with message
    }
 
-  void stopIn (Object...Message)                                                                                        // Stop inside an instruction with a trace back to the code that generated the instruction
+  String messageIn (Object...Message)                                                                                   // Stop inside an instruction with a trace back to the code that generated the instruction
    {final StringBuilder m = saySb(Message);
     final I i = executing();                                                                                            // Instruction requesting stop
     m.append("\nOccurred in instruction "+(i != null ? i.instructionNumber : "")+" access area: "+remoteExecutionArea+" in mode: "+remoteExecutionMode);
-    if (i != null  && i.traceBack != null)                                                                              // Traceback to requesting instruction available
+    if (i != null && i.traceBack != null)                                                                               // Traceback to requesting instruction available
      {m.append(" at:\n"+i.traceBack);
       m.append("\n====\n");
      }
     else m.append("\n");
-    stop(m);                                                                                                            // Stop with message
+    return ""+m;
    }
+
+  void stopIn (Object...Message) {stop(messageIn(Message));}                                                            // Stop inside an instruction with a trace back to the code that generated the instruction
+  void  errIn (Object...Message) { err(messageIn(Message));}                                                            // Report an error inside an instruction with a trace back to the code that generated the instruction
 
 //D2 Dump                                                                                                               // Dump the state of the program at requested locations during execution of both Java and Verilog so that the evolution of memories, variables, registers can be confirmed
 
@@ -3360,7 +3381,6 @@ endmodule
       if (Instructions) {start  = X.getInt(); finish = X.getInt();}                                                     // Optionally get instruction range
 
       if (Instructions && !suppressResetOnUnpack) initializeJavaVars();                                                 // Reset non constants on the servers before unpacking so that values cannot persist from one remote execution to another. This safety check will not be performed in silicon or indeed frequently in Java, as it takes time to perform while usually only confirming that this action is not needed.
-//  final TreeMap<Integer,TreeSet<Computable>>   areaToVar = new TreeMap<>();                                           // The area of memory (one or more) that gave rise to the result in this variable
 
       if (X.position() < X.limit())                                                                                     // Data exists in the buffer so unpack it
        {for (Computable c : Parameters)
@@ -3389,8 +3409,10 @@ endmodule
        }
 
       if (!Instructions && !suppressAreaToVarChecks && area.i() < Long.SIZE)                                            // Mark variables on the client as containing data that came from this area as long as the area is with the scope of such checks
-       {for (Computable c : Parameters)
-         {final int a = area.i();
+       {final int a = area.i();
+        say("CCCC1111", a);
+        for (Computable c : Parameters)
+         {say("CCCC22222", c);
           switch (c)
            {case Bit  B -> {B.areas   = setBit(B.areas, a);}
             case Int  I -> {I.areas   = setBit(I.areas, a);}
@@ -3400,7 +3422,8 @@ endmodule
            }
           if (!areaToVar.containsKey(a)) areaToVar.put(a, new TreeSet<Computable>());                                   // Create the set of computables associated with this area if needed
           final TreeSet<Computable> v = areaToVar.get(a);                                                               // Set of computables associated with this area
-          v.add(c);                                                                                                     // Add this computable to the set of computables associated with this area
+          v.add(c);
+          say("CCCC33333", areaToVar);                                                                                                  // Add this computable to the set of computables associated with this area
          }
        }
      }
@@ -3416,16 +3439,16 @@ endmodule
     public String toString() {return f("%4d first,  %4d last\n", start, finish);}                                       // Print the instruction locations
    } // RemoteExecution
 
-  void invalidateComputable(Int PrimaryArea)                                                                            // Invalidate all the computables whose values depend on the data held in a specified primary area of memory
+  void invalidateComputables (Int PrimaryArea)                                                                          // Invalidate all the computables whose values depend on the data held in a specified primary area of memory
    {final int                        primaryArea = PrimaryArea.i();                                                     // The specified primary area that is being invalidated
     final TreeSet<Computable> primaryComputables = areaToVar.get(primaryArea);                                          // All computables directly associated with the primary area
 
     class RemoveDependentAreas                                                                                          // Remove the computable from any related areas
      {RemoveDependentAreas(long Areas, Computable c)
-       {clrBit(Areas, primaryArea);                                                                                     // Removing the primary area is handled by the caller after it has processed all of its enbtries
-        while (Areas != 0)                                                                                              // Each area associated with the computable being invalidated
+       {Areas = clrBit(Areas, primaryArea);                                                                                     // Removing the primary area is handled by the caller after it has processed all of its enbtries
+        for(int i = 0; i < Long.SIZE && Areas != 0; ++i)                                                                                              // Each area associated with the computable being invalidated
          {final int a = Long.numberOfLeadingZeros(Areas);                                                               // First set bit indicating the first related area
-          clrBit(Areas, a);                                                                                             // Remove first set bit
+          Areas = clrBit(Areas, a);                                                                                             // Remove first set bit
 
           final TreeSet<Computable> v = areaToVar.get(a);                                                               // Set of computables dependent on area related to the specified computable
           if (v != null)
@@ -3437,16 +3460,18 @@ endmodule
      }
 
     if (primaryComputables != null)                                                                                     // Valid primary area
-     {for (Computable c : primaryComputables)
+     {say("BBBB1111");
+      for (Computable c : primaryComputables)
        {switch (c)                                                                                                      // Each computable in the specified area
          {case Bit  B -> {new RemoveDependentAreas(B.areas,   c);     B.v = false;}                                     // Remove the computable from any other areas on which it is dependent
           case Int  I -> {new RemoveDependentAreas(I.areas,   c);     I.v = false;}
-          case Bint C -> {new RemoveDependentAreas(C.b.areas, C.b); C.b.v = false;
+          case Bint C -> {new RemoveDependentAreas(C.b.areas, C.b); C.b.v = true; C.b.i = false;
                           new RemoveDependentAreas(C.i.areas, C.i); C.i.v = false;}
           case Memory.Ref M -> {}
           default -> stop("Unknown computable type: "+c);
          }
        }
+      say("BBBB2222");
      }
 
     areaToVar.remove(primaryArea);                                                                                      // Remove the originally specified area now that all its computables have been invalidated and removed from their associated areas
@@ -4731,7 +4756,7 @@ Locks, size: 2
 
   static void test_remoteExecutionVars ()
    {sayCurrentTestName();
-    new Program(new Build().cs(3).immediate(false).memory(8, addressToOne()))
+    new Program(new Build().cs(3).immediate(false).memory(8, addressToOne()).checkLocks(true))
      {protected void code()
        {final Memory m = mainMemory;
         final Int  a = new  Int("a");
@@ -4743,15 +4768,24 @@ Locks, size: 2
            {a.set(3); b.set(a); c.set(a);
            }
          };
+        a.ok(3);
+        b.ok(3);
+        c.ok(3);
+        a.valid().ok(true);
+        b.valid().ok(true);
+        c.valid().ok(true);
+        freeArea(new Int(1));
+        new I() {void a() {say("AAAA", a); } boolean trace() {return false;}};
+        a.valid().ok(false);
+        b.valid().ok(false);
+        c.valid().ok(false);
 
         new RemoteExecution(new Int(2), computables(), b)
          {void remoteExecutionBody()
            {b.set(6);
            }
          };
-        a.ok(3);
         b.ok(6);
-        c.ok(3);
         execute();
         ok(a.areas,   2);
         ok(b.areas,   6);
