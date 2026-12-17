@@ -263,7 +263,6 @@ class Tree extends Program                                                      
      {if (Node.gt(numberOfNodes).b()) stop("Node too big:", Node);                                                      // Check in range
       if (usedChain.getBit(Node).b()) {} else stop("Attempting to access a branch or leaf that has been freed:", Node); // Complain if the node is not in use
      }
-new I() {void a() {say("AAAA");say("BBBB11111", Node);} boolean trace() {return false;}};
     return Node.Mul(nodeSize);                                                                                          // Actual byte position of this node in memory
    }
 
@@ -769,22 +768,17 @@ new I() {void a() {say("AAAA");say("BBBB11111", Node);} boolean trace() {return 
 
     private FindLeafForKey (Int Key)                                                                                    // Find the specified key in a leaf in the tree
      {subStart("Tree."+title());
-      final Int p = new Int("position in tree").set(root());                                                                                       // Start at root
-say("AAAA1111aaaa");
-new I() {void a() {say("AAAA");say("AAAA1111", p); } boolean trace() {return false;}};
+      final Int p = new Int("position in tree").set(root());                                                            // Start at root
       key.set(Key);                                                                                                     // Record the search key for posterity
       new For(mnl())                                                                                                    // Step down from branch to branch
        {void body(Int Index, Bit Continue)
-         {
-new I() {void a() {say("AAAA");say("AAAA2222", p); } boolean trace() {return false;}};
-          new If (isLeaf(p))                                                                                            // On a leaf
+         {new If (isLeaf(p))                                                                                            // On a leaf
            {void Then()
              {leaf.set(p);                                                                                              // Show the key and matching leaf, free the read lock after the key and data have been read from the leaf
              }
             void Else()                                                                                                 // On a branch
              {final Branch.StepDown d = branch(p).new StepDown(key);                                                    // Step down details
               p.set(d.node);                                                                                            // Step down to next level
-new I() {void a() {say("AAAA");say("AAAA3333", p); } boolean trace() {return false;}};
               Continue.set();                                                                                           // Continue search
              }
            };
@@ -3230,7 +3224,7 @@ Leaf   at:  12 size:   2, count:   2
     if (!onServer())
      {new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(!true).immediate(!false).memoryFile(saveFile))
        {protected void treeCode()
-         {say("AAAA1111", printTree());
+         {say("AAAA", printTree());
          }
        };
      }
@@ -3238,7 +3232,6 @@ Leaf   at:  12 size:   2, count:   2
     new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(saveFile))
      {protected void treeCode()
        {final Bint d = find(new Int(0));
-        new I() {void a() {say("AAAA", d); } boolean trace() {return false;}};
         d.valid().ok(false);
         find(new Int(0)).valid().ok(false);
         new ForCount(One, new Int(N+1))
