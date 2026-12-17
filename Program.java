@@ -2027,16 +2027,14 @@ endmodule
      {if (!checkLocks) return;                                                                                          // Ignoring locking
       //if (mainMemory == null) return;                                                                                   // No memory to lock
       final Memory.Locks L = locks();
-      if (L != null && L.size() > 0) stop("Not all locks were released:", L.dumpLocks());
+      if (L != null && L.size() > 0) errIn("Not all locks were released:", L.dumpLocks());
      }
 
     Int freeArea (Int Area)                                                                                             // Create an instruction to free a lock held by the current transaction on the specified area of memory
-     {say("DDDD", checkLocks);
-      if (!checkLocks) return Area;                                                                                     // Ignoring locking
+     {if (!checkLocks) return Area;                                                                                     // Ignoring locking
       new I()
        {void a ()
          {invalidateComputables(Area);
-           say("DDDD1111", areaToVar);
           locks.locks.remove(Area.i());
          }
         String      v () {return "/* freeArea */";}
@@ -2071,7 +2069,7 @@ endmodule
     return ""+s;
    }
 
-  void freeArea (Int Area) {say("EEEE"); mainMemory().freeArea(Area);}                                                                 // Create an instruction to free a lock held by the current transaction on the specified memory area
+  void freeArea (Int Area) {mainMemory().freeArea(Area);}                                                               // Create an instruction to free a lock held by the current transaction on the specified memory area
 
 //D1 Machine Code                                                                                                       // Generate machine code instructions to implement the program
 
@@ -3375,7 +3373,7 @@ endmodule
       return b;
      }                                                                                                                  // Format the request and end it to the server
 
-    void unpack (ByteBuffer Buffer, Stack<Computable> Parameters, boolean Instructions)                                 // Unpack request optionally receiving instruction range as well
+    void unpack (ByteBuffer Buffer, Stack<Computable> inParameters, Stack<Computable> outParameters, boolean Instructions) // Unpack request optionally receiving instruction range as well
      {final ByteBuffer X = Buffer;
       X.getInt();                                                                                                       // Skip length
       if (Instructions) {start  = X.getInt(); finish = X.getInt();}                                                     // Optionally get instruction range
@@ -3383,7 +3381,7 @@ endmodule
       if (Instructions && !suppressResetOnUnpack) initializeJavaVars();                                                 // Reset non constants on the servers before unpacking so that values cannot persist from one remote execution to another. This safety check will not be performed in silicon or indeed frequently in Java, as it takes time to perform while usually only confirming that this action is not needed.
 
       if (X.position() < X.limit())                                                                                     // Data exists in the buffer so unpack it
-       {for (Computable c : Parameters)
+       {for (Computable c : Instructions ? inParameters : outParameters)
          {switch (c)
            {case Bit  B -> {final Bit b = bits.elementAt(B.id);   b.i = X.getInt() > 0; b.v = true;}
             case Int  I -> {final Int i = ints.elementAt(I.id);   i.i = X.getInt();     i.v = true;}
@@ -3398,7 +3396,7 @@ endmodule
        }
 
       if (Instructions)                                                                                                 // Unpacking on the server just before executing the remote execution request
-       {for (Computable c : Parameters)                                                                                 // Computables that are output are cleared to ensure that their values computed in previous remote executions do not become inadvertent defaults for their values in this remote execution
+       {for (Computable c : outParameters)                                                                              // Computables that are output are cleared to ensure that their values computed in previous remote executions do not become inadvertent defaults for their values in this remote execution
          {switch (c)
            {case Bit  B -> {B.v = false; B.areas = 0;}
             case Int  I -> {I.v = false; I.areas = 0;}
@@ -3410,10 +3408,8 @@ endmodule
 
       if (!Instructions && !suppressAreaToVarChecks && area.i() < Long.SIZE)                                            // Mark variables on the client as containing data that came from this area as long as the area is with the scope of such checks
        {final int a = area.i();
-        say("CCCC1111", a);
-        for (Computable c : Parameters)
-         {say("CCCC22222", c);
-          switch (c)
+        for (Computable c : outParameters)
+         {switch (c)
            {case Bit  B -> {B.areas   = setBit(B.areas, a);}
             case Int  I -> {I.areas   = setBit(I.areas, a);}
             case Bint C -> {C.b.areas = setBit(C.b.areas, a); C.i.areas = setBit(C.i.areas, a);}
@@ -3423,13 +3419,12 @@ endmodule
           if (!areaToVar.containsKey(a)) areaToVar.put(a, new TreeSet<Computable>());                                   // Create the set of computables associated with this area if needed
           final TreeSet<Computable> v = areaToVar.get(a);                                                               // Set of computables associated with this area
           v.add(c);
-          say("CCCC33333", areaToVar);                                                                                                  // Add this computable to the set of computables associated with this area
          }
        }
      }
 
-    void  unpackRequest (ByteBuffer B) {unpack(B, inParameters,  true);}                                                // Unpack request and execute the decoded instruction range
-    void unpackResponse (ByteBuffer B) {unpack(B, outParameters, false);}                                               // Unpack response into local program which can now proceed executing as if the remote code had just been executed inline
+    void  unpackRequest (ByteBuffer B) {unpack(B, inParameters, outParameters, true);}                                  // Unpack request and execute the decoded instruction range
+    void unpackResponse (ByteBuffer B) {unpack(B, inParameters, outParameters, false);}                                 // Unpack response into local program which can now proceed executing as if the remote code had just been executed inline
 
     enum Modes                                                                                                          // Names for the execution modes of a delayed mode program
      {Local,                                                                                                            // Execution is confined to one process in which all instructions are executed as a single program
@@ -3445,10 +3440,10 @@ endmodule
 
     class RemoveDependentAreas                                                                                          // Remove the computable from any related areas
      {RemoveDependentAreas(long Areas, Computable c)
-       {Areas = clrBit(Areas, primaryArea);                                                                                     // Removing the primary area is handled by the caller after it has processed all of its enbtries
-        for(int i = 0; i < Long.SIZE && Areas != 0; ++i)                                                                                              // Each area associated with the computable being invalidated
+       {Areas = clrBit(Areas, primaryArea);                                                                             // Removing the primary area is handled by the caller after it has processed all of its enbtries
+        for(int i = 0; i < Long.SIZE && Areas != 0; ++i)                                                                // Each area associated with the computable being invalidated
          {final int a = Long.numberOfLeadingZeros(Areas);                                                               // First set bit indicating the first related area
-          Areas = clrBit(Areas, a);                                                                                             // Remove first set bit
+          Areas = clrBit(Areas, a);                                                                                     // Remove first set bit
 
           final TreeSet<Computable> v = areaToVar.get(a);                                                               // Set of computables dependent on area related to the specified computable
           if (v != null)
@@ -3460,8 +3455,7 @@ endmodule
      }
 
     if (primaryComputables != null)                                                                                     // Valid primary area
-     {say("BBBB1111");
-      for (Computable c : primaryComputables)
+     {for (Computable c : primaryComputables)
        {switch (c)                                                                                                      // Each computable in the specified area
          {case Bit  B -> {new RemoveDependentAreas(B.areas,   c);     B.v = false;}                                     // Remove the computable from any other areas on which it is dependent
           case Int  I -> {new RemoveDependentAreas(I.areas,   c);     I.v = false;}
@@ -3471,7 +3465,6 @@ endmodule
           default -> stop("Unknown computable type: "+c);
          }
        }
-      say("BBBB2222");
      }
 
     areaToVar.remove(primaryArea);                                                                                      // Remove the originally specified area now that all its computables have been invalidated and removed from their associated areas
@@ -4775,7 +4768,6 @@ Locks, size: 2
         b.valid().ok(true);
         c.valid().ok(true);
         freeArea(new Int(1));
-        new I() {void a() {say("AAAA", a); } boolean trace() {return false;}};
         a.valid().ok(false);
         b.valid().ok(false);
         c.valid().ok(false);
@@ -4786,6 +4778,7 @@ Locks, size: 2
            }
          };
         b.ok(6);
+        freeAllLocks();
         execute();
         ok(a.areas,   2);
         ok(b.areas,   6);
