@@ -1013,6 +1013,7 @@ public class Program extends Test                                               
      {executingCheck();
       I.x();
       areas |= I.areas;                                                                                                 // The target might now be dependent on memory used to create the source value
+      if (!suppressAreaToVarChecks) intFromMemoryLastUsedHere();                                                        // Track where this variable last used results from the memories from whence came its data
       return ex(Op, I.i());
      }
 
@@ -1290,6 +1291,21 @@ public class Program extends Test                                               
      }
 
     boolean nio () {return !in && !out;}                                                                                // Not an input wire or an output register
+
+    void intFromMemoryLastUsedHere()                                                                                    // Record the last location at which a variable used data obtained from a memory area
+     {if (areas == 0) return;
+      final Memory m = mainMemory();
+      for(int i = 0; i < Long.SIZE; ++i)
+       {if (getBit(areas, i))
+         {Memory.Locks.Lock l = m.locks.locks.get(i);                                                                   //
+          if (l == null) m.locks.locks.put(i, l = m.locks.new Lock(i));                                                 //
+          l.lastUsedSteps = steps;                                                                                      // Execution step
+          if (executing != null) l.lastUsedInstructionNumber = executing.instructionNumber;                             // Corresponding instruction number if available
+          if (executing != null) l.lastUsedTraceBack         = executing.traceBack;                                     // Traceback from instruction at which data from this memory area was last used
+         }
+       }                                                                                                                //
+     }
+
    } // Int                                                                                                             // Int
 
   class FastInt extends Int {FastInt (String Name) {super(Name, true);}}                                                // Create a fast integer.  A fast integer is held in a Verilog register rather than a separate memory
@@ -1838,9 +1854,12 @@ endmodule
      {final TreeMap<Integer,Lock> locks = new TreeMap<>();
 
       class Lock                                                                                                        // A lock on an area of memory. It is up to the user to respect the lock and to know to how much memory it applies
-       {final int             area;                                                                                     // The area being locked
-        final int    transactionId;                                                                                     // The transaction that owns this lock
-        final String lockTraceBack;                                                                                     // The location in the code that created the lock
+       {final int                   area;                                                                               // The area being locked
+        final int          transactionId;                                                                               // The transaction that owns this lock
+        final String       lockTraceBack;                                                                               // The location in the code that created the lock
+        int                lastUsedSteps;                                                                               // Step at which data from the locked area was last used
+        int    lastUsedInstructionNumber;                                                                               // Number of instruction at which data from this area was last used
+        String         lastUsedTraceBack;                                                                               // Traceback from instruction at which data from this memory area was last used
 
         Lock (int Area)                                                                                                 // Create a new lock
          {area = Area; transactionId = transactionId(); lockTraceBack = traceBack(); locks.put(Area, this);
@@ -1891,17 +1910,18 @@ endmodule
         final Lock l = lockDetails(Area); return l != null && l.transactionId == transactionId();
        }
 
-      public String printLocks(boolean TraceBack)                                                                       // Dump locks with optional trace back details
+      public String printLocks (boolean TraceBack)                                                                      // Dump locks with optional trace back details
        {final int S = size();
         if (S == 0)  return "No locks held\n";
         final StringBuilder s = new StringBuilder();
         s.append(f("Locks, size: %d\n", S));
-        s.append(f("%5s  %5s  %5s\n", "#", "Area", "Trans"));
+        s.append(f("%5s  %5s  %5s  %5s %5s\n", "#", "Area", "Trans", "Step", "In"));
         int i = 0;
         for(Integer L: locks.keySet())
          {final Lock l = locks.get(L);
-          s.append(f("%5d  %5d  %5d\n", ++i, L, l.transactionId, l.lockTraceBack));
-          if (TraceBack) s.append(l.lockTraceBack);
+          s.append(f("%5d  %5d  %5d  %5d  %5d\n", ++i, L, l.transactionId, l.lastUsedSteps, l.lastUsedInstructionNumber));
+          //if (TraceBack) s.append(l.lockTraceBack);
+          if (l.lastUsedTraceBack != null) s.append(l.lastUsedTraceBack);
          }
         return ""+s;
        }
@@ -4764,6 +4784,8 @@ Locks, size: 2
         a.ok(3);
         b.ok(3);
         c.ok(3);
+        final Int d = new Int("d").set(a).add(b);
+        new I() {void a() {say("AAAA1111", printLocks()); } boolean trace() {return false;}};
         a.valid().ok(true);
         b.valid().ok(true);
         c.valid().ok(true);
