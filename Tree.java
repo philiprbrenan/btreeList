@@ -1109,6 +1109,7 @@ class Tree extends Program                                                      
     final Leaf.FindLeafKey f = L.new FindLeafKey(Key);                                                                  // Search for key in leaf
     final Bint          data = new Bint();                                                                              // Data associated with key if the key is present in the tree
     new If (f.slot) {void Then() {data.set(f.data);}};                                                                  // Record data associated with key if the key was found
+//if (!onServer()) new I() {void a() {say("AAAA1111", Key, printLocks());} boolean trace() {return false;}};
     freeAllLocks();                                                                                                     // Free all locks acquired during find
     subFinish();
     return data;                                                                                                        // Will be set to invalid unless the key was found in which case it will contain the data associated with the key
