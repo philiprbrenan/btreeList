@@ -37,6 +37,7 @@ public class Program extends Test                                               
   final static boolean             suppressImmediateOnly = true;                                                        // Only run the immediate mode version to establish test results if false otherwise run immediate and delayed modes if true
   final static boolean             suppressResetOnUnpack = true;                                                        // Suppress the reset of all the non constant variables on a server before an unpack to prevent server variables persisting across remote execution calls
   final static boolean           suppressAreaToVarChecks =!true;                                                        // Suppress area to variable checking which ensures that an area remains locked long enough to allow the client to make use of the data obtained from a server without the possibility of another process modifying that data while the original process is still relying on it
+  final boolean                               checkLocks = true;                                                        // Check that memory has been locked before accessing it.  Implied by client server mode.
   final static int                        verilogTimeOut = 4000;                                                        // Time out a Icarus Verilog run after this many seconds if running locally
   final int                deltaInstructionTraceLocation = 2000;                                                        // Definition of near for instructions
   final int                     instructionTraceLocation = 85;                                                          // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
@@ -102,14 +103,12 @@ public class Program extends Test                                               
   final RemoteExecution.Modes        remoteExecutionMode;                                                               // Normally run in local mode, but client and server modes are also possible
   final Integer                      remoteExecutionArea;                                                               // The area of memory controlled by this program if it is running in server mode
   final TreeMap<Integer,TreeSet<Computable>>   areaToVar = new TreeMap<>();                                             // The area of memory (one or more) that gave rise to the result in this variable
-  final boolean                               checkLocks;                                                               // Check that memory has been locked before accessing it.  Implied by client server mode.
   final boolean                         clientServerMode;                                                               // Running in client server mode if set else local mode
   ByteBuffer                   currentServerInputMessage;                                                               // Current input message being processed when operating in server mode
   ByteBuffer                   currentServerExputMessage;                                                               // Current output message being created when operating in server mode
 
   static class Build                                                                                                    // Builder for this program
    {boolean                     immediate = false;                                                                      // Immediate mode
-    boolean                    checkLocks = false;                                                                      // Check memory locks
     Program                 parentProgram = null;                                                                       // Parent program
     Integer                          size = null;                                                                       // Size of memory used by this program
     AddressToArea           addressToArea = addressToZero();                                                            // Address to area mapping
@@ -125,7 +124,6 @@ public class Program extends Test                                               
     Build    memory (int Size, AddressToArea AddressToArea) {size = Size; addressToArea = AddressToArea;   return this;}
     Build      load (String MemoryFile)                     {memoryFile    = MemoryFile;                   return this;}
     Build        cs (int NumberOfServers)                   {numberOfServers = NumberOfServers;            return this;}
-    Build checkLocks (boolean CheckLocks)                   {checkLocks    =  CheckLocks;                  return this;}
    }  // Build
 
   Program (Build Build)                                                                                                 // Construct
@@ -133,7 +131,6 @@ public class Program extends Test                                               
     immediate       = Build.immediate;                                                                                  // Immediate or delayed execution. If after lock testing is in progress immediate mode is required
     parentProgram   = Build.parentProgram == null ? this : Build.parentProgram;                                         // Parent program that will contain the code
     programName     = Build.name;                                                                                       // Program name
-    checkLocks      = Build.checkLocks; // || Build.numberOfServers > 0;                                                // Check memory locks either optionally or because we are in client server mode
     makePath(verilogTestFolder.folder);                                                                                 // Verilog folder for this test
     memoryFile      = Build.memoryFile;                                                                                 // Memory file
     final boolean p = program() == this;                                                                                // Whether we are in the executable program
@@ -1885,15 +1882,6 @@ endmodule
          }
        }
 
-      void checkLock (int Area)                                                                                         // Check that the current transaction has locked the specified area
-       {if (!checkLocks) return;                                                                                        // Optionally ignore locking to facilitate testing
-        final Lock l = lockDetails(Area);                                                                               // Locate lock for area
-        if (l == null) stopIn("Area has not been locked, area:", Area);                                                 // Complain if the lock does not exist
-        if (l.transactionId != transactionId())                                                                         // Lock exists but is owned by a different process
-         {stopIn(l.lockFailTransaction("Unable to free memory lock obtained by a different transaction."));             // Terminate if an attempt is made to free a lock owned by another transaction
-         }
-       }
-
       void freeLock (int Area)                                                                                          // Free a read lock if it exists or complain if it does not
        {if (!checkLocks) return;                                                                                        // Optionally ignore locking to facilitate testing
         final Lock l = lockDetails(Area);                                                                               // Locate lock for area
@@ -1903,11 +1891,6 @@ endmodule
          {stopIn(l.lockFailTransaction("Unable to free memory lock obtained by a different transaction."));             // Terminate if an attempt is made to free a lock owned by another transaction
          }
         locks.remove(Area);                                                                                             // Remove lock
-       }
-
-      boolean isLocked (int Area)                                                                                       // Check whether the area has been locked
-       {if (!checkLocks) return false;                                                                                  // Optionally ignore locking to facilitate testing
-        final Lock l = lockDetails(Area); return l != null && l.transactionId == transactionId();
        }
 
       public String printLocks (boolean TraceBack)                                                                      // Dump locks with optional trace back details
@@ -1960,7 +1943,8 @@ endmodule
      }
 
     void freeAllLocks ()                                                                                                // Free all the locks held by a transaction
-     {if (!checkLocks) return;                                                                                          // Ignoring locking
+     {zz();
+      if (!checkLocks) return;                                                                                          // Ignoring locking
       final int t = transactionId();                                                                                    // Current transaction
       final Stack<Integer> I = new Stack<>();                                                                           // Locks to be freed
       for (Integer i : locks.locks.keySet())                                                                            // Find locks owned by the current transaction
@@ -1971,7 +1955,8 @@ endmodule
      }
 
     void freeAllLocksInstruction ()                                                                                     // Create an instruction to free all the locks held by a transaction
-     {if (!checkLocks) return;
+     {zz();
+      if (!checkLocks) return;
       new I()
        {void        a () {freeAllLocks();}
         String      v () {return "/* freeAllLocks */";}
@@ -1980,7 +1965,8 @@ endmodule
      }
 
     int getLockInstruction (int Area)                                                                                   // Create an instruction to get a lock for a transaction
-     {if (!checkLocks) return Area;                                                                                     // Ignoring locking
+     {zz();
+      if (!checkLocks) return Area;                                                                                     // Ignoring locking
       new I()
        {void        a () {locks.getLock(Area);}                                                                         // For the moment we are stopping but eventually we should spin for a bit hoping to get the lock
         String      v () {return "/* getLock */";}
@@ -1990,7 +1976,8 @@ endmodule
      }
 
     Int getLockInstruction (Int Area)                                                                                   // Create an instruction to get a lock for a transaction
-     {if (!checkLocks) return Area;                                                                                     // Ignoring locking
+     {zz();
+      if (!checkLocks) return Area;                                                                                     // Ignoring locking
       new I()
        {void        a () {locks.getLock(Area.i());}
         String      v () {return "/* getLock */";}
@@ -2000,7 +1987,8 @@ endmodule
      }
 
     int freeLockInstruction (int Area)                                                                                  // Create an instruction to free a lock held by a transaction
-     {if (!checkLocks) return Area;                                                                                     // Ignoring locking
+     {zz();
+      if (!checkLocks) return Area;                                                                                     // Ignoring locking
       new I()
        {void        a () {locks.freeLock(Area);}
         String      v () {return "/* freeLock */";}
@@ -2010,7 +1998,8 @@ endmodule
      }
 
     Int freeLockInstruction (Int Area)                                                                                  // Create an instruction to free a lock held by a transaction
-     {if (!checkLocks) return Area;                                                                                     // Ignoring locking
+     {zz();
+      if (!checkLocks) return Area;                                                                                     // Ignoring locking
       new I()
        {void        a () {locks.freeLock(Area.i());}
         String      v () {return "/* freeLock */";}
@@ -2019,39 +2008,33 @@ endmodule
       return Area;
      }
 
-    void checkLockInstruction (Int Area)                                                                                // Create an instruction to check that an area has been locked by the current transaction
-     {if (!checkLocks) return;                                                                                          // Ignoring locking
-      new I()
-       {void        a () {locks.checkLock(Area.i());}
-        String      v () {return "/* checkLock */";}
-        boolean trace () {return false;}
-       };
-     }
+    Bit isLocked (Int Area) {zz(); return new Bit("isLocked").set(isLocked(Area.i()));}                                       // Create an instruction to get a lock for a transaction
 
-    Bit isLocked (Int Area) {return new Bit("isLocked").set(isLocked(Area.i()));}                                       // Create an instruction to get a lock for a transaction
+    String  dumpLocks () {zz(); return locks. dumpLocks();}                                                                   // Dump the locks
+    String printLocks () {zz(); return locks.printLocks();}                                                                   // Print the locks
 
-    String  dumpLocks () {return locks. dumpLocks();}                                                                   // Dump the locks
-    String printLocks () {return locks.printLocks();}                                                                   // Print the locks
-
-    boolean          isLocked (int Area) {return lockDetails(Area) != null;}                                            // Get existence of a lock
-    Locks.Lock    lockDetails (int Area) {return locks.locks.get(Area);}                                                // Get details of a lock
+    boolean          isLocked (int Area) {zz(); return lockDetails(Area) != null;}                                            // Get existence of a lock
+    Locks.Lock    lockDetails (int Area) {zz(); return locks.locks.get(Area);}                                                // Get details of a lock
 
     void assertIsLocked (Int Area)                                                                                      // Assert that the current transaction already has a lock
-     {if (checkLocks && !isLocked(Area.i()))
+     {zz();
+      if (checkLocks && !isLocked(Area.i()))
        {stop("Expected a lock on an area to be in place, but the area has not been locked, area:", Area,
              "transaction:", transactionId());
        }
      }
 
     void checkAllLocksHaveBeenReleased ()                                                                               // Confirm that all locks have been released unless this is a sub program
-     {if (!checkLocks) return;                                                                                          // Ignoring locking
+     {zz();
+      if (!checkLocks) return;                                                                                          // Ignoring locking
       //if (mainMemory == null) return;                                                                                   // No memory to lock
       final Memory.Locks L = locks();
       if (L != null && L.size() > 0) errIn("Not all locks were released:", L.dumpLocks());
      }
 
     Int freeArea (Int Area)                                                                                             // Create an instruction to free a lock held by the current transaction on the specified area of memory
-     {if (!checkLocks) return Area;                                                                                     // Ignoring locking
+     {zz();
+      if (!checkLocks) return Area;                                                                                     // Ignoring locking
       new I()
        {void a ()
          {invalidateComputables(Area);
@@ -4769,7 +4752,7 @@ Locks, size: 2
 
   static void test_remoteExecutionVars ()
    {sayCurrentTestName();
-    new Program(new Build().cs(3).immediate(false).memory(8, addressToOne()).checkLocks(true))
+    new Program(new Build().cs(3).immediate(false).memory(8, addressToOne()))
      {protected void code()
        {final Memory m = mainMemory;
         final Int  a = new  Int("a");
@@ -4859,8 +4842,8 @@ Locks, size: 2
    }
 
   static void newTests()                                                                                                // Tests being worked on
-   {//oldTests();
-    test_remoteExecutionVars();
+   {oldTests();
+    //test_remoteExecutionVars();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
