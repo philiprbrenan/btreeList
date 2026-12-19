@@ -765,16 +765,20 @@ class Tree extends Program                                                      
 
     private FindLeafForKey (Int Key)                                                                                    // Find the specified key in a leaf in the tree
      {subStart("Tree."+title());
-      final Int p = new Int("position in tree").set(root());                                                            // Start at root
+      final Int  p = new  Int("position in tree").set(root());                                                          // Start at root
+      final Bint q = new Bint("Previous branch");
       key.set(Key);                                                                                                     // Record the search key for posterity
       new For(mnl())                                                                                                    // Step down from branch to branch
        {void body(Int Index, Bit Continue)
          {new If (isLeaf(p))                                                                                            // On a leaf
            {void Then()
              {leaf.set(p);                                                                                              // Show the key and matching leaf, free the read lock after the key and data have been read from the leaf
+              new If (q) {void Then() {freeLock(q.i());}};                                                              // Free parent branch if there is one
              }
             void Else()                                                                                                 // On a branch
              {final Branch.StepDown d = branch(p).new StepDown(key);                                                    // Step down details
+              new If (q) {void Then() {freeLock(q.i());}};                                                              // Free parent branch if there is one
+              q.set(p);
               p.set(d.node);                                                                                            // Step down to next level
               Continue.set();                                                                                           // Continue search
              }
@@ -1109,8 +1113,8 @@ class Tree extends Program                                                      
     final Leaf.FindLeafKey f = L.new FindLeafKey(Key);                                                                  // Search for key in leaf
     final Bint          data = new Bint();                                                                              // Data associated with key if the key is present in the tree
     new If (f.slot) {void Then() {data.set(f.data);}};                                                                  // Record data associated with key if the key was found
-//if (!onServer()) new I() {void a() {say("AAAA1111", Key, printLocks());} boolean trace() {return false;}};
-    freeAllLocks();                                                                                                     // Free all locks acquired during find
+//    new I() {void a() {say("AAAA1111", Key, printLocks());} boolean trace() {return false;}};
+//    freeAllLocks();                                                                                                     // Free all locks acquired during find
     subFinish();
     return data;                                                                                                        // Will be set to invalid unless the key was found in which case it will contain the data associated with the key
    }
@@ -3235,6 +3239,8 @@ Leaf   at:  12 size:   2, count:   2
         new ForCount(One, new Int(N+1))
          {void body(Int Index)
            {find(Index).i().ok(Index.Mul(11));
+            new I() {void a() {ok(countLocks(), 1);} boolean trace() {return false;}};
+            freeAllLocks();                                                                                             // Free all locks acquired during find
            }
          };
         maxSteps(9_999_999);
