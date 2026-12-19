@@ -3176,34 +3176,35 @@ endmodule
 //D1 Locking                                                                                                            // Methods for locking area of memory
 
 //void      getLock (Memory Memory, int Area) {Memory. getLockInstruction(Area);}                                       // Create an instruction to get a lock for a transaction against the specified memory
-  void      getLock (Memory Memory, Int Area) {Memory. getLockInstruction(Area);}                                       // Create an instruction to get a lock for a transaction against the specified memory
+  void      getLock (Memory Memory, Int Area) {zz(); Memory. getLockInstruction(Area);}                                       // Create an instruction to get a lock for a transaction against the specified memory
 //void     freeLock (Memory Memory, int Area) {Memory.freeLockInstruction(Area);}                                       // Create an instruction to get a lock for a transaction against the specified memory
-  void     freeLock (Memory Memory, Int Area) {Memory.freeLockInstruction(Area);}                                       // Create an instruction to get a lock for a transaction against the specified memory
+  void     freeLock (Memory Memory, Int Area) {zz(); Memory.freeLockInstruction(Area);}                                       // Create an instruction to get a lock for a transaction against the specified memory
 
 //Bit      isLocked (Memory Memory, Int Area) {return new Bit("isLocked").set(Memory.isLocked(Area));}                  // Create an instruction to get a lock for a transaction
-  void freeAllLocks (Memory Memory)           {Memory.freeAllLocksInstruction();}                                       // Create an instruction to free all the locks held by a transaction
+  void freeAllLocks (Memory Memory)           {zz(); Memory.freeAllLocksInstruction();}                                       // Create an instruction to free all the locks held by a transaction
 
 //String  dumpLocks (Memory Memory)           {return Memory.dumpLocks();}                                              // Dump the locks
-  String printLocks (Memory Memory)           {return Memory.printLocks();}                                             // Print the locks
+  String printLocks (Memory Memory)           {zz(); return Memory.printLocks();}                                             // Print the locks
 
-  boolean                   isLocked (Memory Memory, int Area) {return lockDetails(Memory, Area) != null;}              // Check that a lock exists in the specified memory
-  Memory.Locks.Lock      lockDetails (Memory Memory, int Area) {return Memory.locks.locks.get(Area);}                   // Get details of a lock in the specified memory
-  void checkAllLocksHaveBeenReleased (Memory Memory)           {Memory.checkAllLocksHaveBeenReleased();}                // Confirm that all locks have been released unless this is a sub program
+  boolean                   isLocked (Memory Memory, int Area) {zz(); return lockDetails(Memory, Area) != null;}              // Check that a lock exists in the specified memory
+  Memory.Locks.Lock      lockDetails (Memory Memory, int Area) {zz(); return Memory.locks.locks.get(Area);}                   // Get details of a lock in the specified memory
+  void checkAllLocksHaveBeenReleased (Memory Memory)           {zz(); Memory.checkAllLocksHaveBeenReleased();}                // Confirm that all locks have been released unless this is a sub program
 
 //void      getLock (int Area) {program(). getLock(mainMemory, Area);}                                                  // Create an instruction to get a lock for a transaction against the specified memory
-  void      getLock (Int Area) {program(). getLock(mainMemory, Area);}                                                  // Create an instruction to get a lock for a transaction against the specified memory
+  void      getLock (Int Area) {zz(); program(). getLock(mainMemory, Area);}                                                  // Create an instruction to get a lock for a transaction against the specified memory
 //void     freeLock (int Area) {program().freeLock(mainMemory, Area);}                                                  // Create an instruction to get a lock for a transaction against the specified memory
-  void     freeLock (Int Area) {program().freeLock(mainMemory, Area);}                                                  // Create an instruction to get a lock for a transaction against the specified memory
+  void     freeLock (Int Area) {zz(); program().freeLock(mainMemory, Area);}                                                  // Create an instruction to get a lock for a transaction against the specified memory
 
 //Bit      isLocked (Int Area) {return program().isLocked(    mainMemory, Area);}                                       // Create an instruction to get a lock for a transaction
-  boolean  isLocked (int Area) {return program().lockDetails( mainMemory, Area) != null;}                               // Check that a lock exists in the specified memory
-  void freeAllLocks ()         {       program().freeAllLocks(mainMemory);}                                             // Create an instruction to free all the locks held by a transaction
+  boolean  isLocked (int Area) {zz(); return program().lockDetails( mainMemory, Area) != null;}                               // Check that a lock exists in the specified memory
+  void freeAllLocks ()         {zz();        program().freeAllLocks(mainMemory);}                                             // Create an instruction to free all the locks held by a transaction
 
 //String  dumpLocks ()         {return program(). dumpLocks(  mainMemory);}                                             // Dump the locks
-  String printLocks ()         {return program().printLocks(  mainMemory);}                                             // Print the locks
+  String printLocks ()         {zz(); return program().printLocks(  mainMemory);}                                             // Print the locks
+  int    countLocks ()         {zz(); return program().mainMemory.locks.size();}                                              // Print the locks
 
-  Memory.Locks.Lock      lockDetails (int Area) {return program().lockDetails(mainMemory, Area);}                       // Get details of a lock in the specified memory
-  void checkAllLocksHaveBeenReleased ()         {program().checkAllLocksHaveBeenReleased(mainMemory);}                  // Confirm that all locks have been released unless this is a sub program
+  Memory.Locks.Lock      lockDetails (int Area) {zz(); return program().lockDetails(mainMemory, Area);}                       // Get details of a lock in the specified memory
+  void checkAllLocksHaveBeenReleased ()         {zz(); program().checkAllLocksHaveBeenReleased(mainMemory);}                  // Confirm that all locks have been released unless this is a sub program
 
   static abstract class AddressToArea   {                   abstract int addressToArea(int a);   abstract Int addressToArea(Int a);}                            // Translate an address in memory to an area of memory to be locked
   static AddressToArea addressToZero () {return new AddressToArea() {int addressToArea(int a) {return 0;} Int addressToArea(Int a) {return a.dup().set(0);}};}  // Area is always zero
