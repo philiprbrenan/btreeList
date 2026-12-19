@@ -33,7 +33,7 @@ public class Test                                                               
   final static TreeMap<String,Integer> testsStartHere = new TreeMap<>();                                                // The line number at which the tests start in each file so we can separate code written to test and code written to be tested
   final static int                  socketOpenRetries = 999;                                                            // Number of times to try and open a socket
   final static double             socketOpenRetryWait = 0.1;                                                            // Wait between socket open retries in seconds
-  final static boolean               coverageAnalysis = false;                                                          // Enables coverage checks
+  final static boolean               coverageAnalysis = !false;                                                          // Enables coverage checks
   static       boolean                          debug = false;                                                          // Global debug flag
 // Uncomment zz for methods not called analysis
 // Uncomment z  for blocks not called analysis
