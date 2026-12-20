@@ -107,7 +107,7 @@ class Branch extends Program implements Program.Locatable                       
   protected void     branchCode ()                     {}                                                               // Override this method to provide code for testing the branch
 
 //void                lockBranch()                     {program(). getLock(at);}                                        // Lock a branch
-//void              unlockBranch()                     {program().freeLock(at);}                                        // Unlock a branch
+  void              unlockBranch()                     {program().freeLock(at);}                                        // Unlock a branch
 
   void dataRemote (Int Index, Int Value)                                                                                // Set the value of a data field which links this branch to the nodes below it
    {new RemoteExecution(at, computables(Index, Value, refSlots.base))
