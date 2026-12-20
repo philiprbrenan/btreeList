@@ -933,7 +933,7 @@ class Tree extends Program                                                      
            {void Then() {split.set(p); Continue.set();}                                                                 // Highest full branch so far that will need splitting
             void Else()                                                                                                 // The branch above the highest branch that needs splitting
              {over.set(p);                                                                                              // Branch over highest splitting branch
-              //new ForCount(start, p) {void body(Int Index) {freeLock(getPath(Index));}};                              // Unlock any branches above the over branch
+              new ForCount(start, p) {void body(Int Index) {freeLock(getPath(Index));}};                                // Unlock any branches above the over branch
              }
            };
          }
@@ -1303,6 +1303,9 @@ class Tree extends Program                                                      
        {Parent.deleteSlotRemote(LeftSlot);                                                                              // Remove leaf leaf from parent
         free(Left);                                                                                                     // Free leaf
        }
+      void Else()
+       {Left.unlockLeaf();                                                                                              // Unlock left leaf because it was not merged
+       }
      };
     subFinish();
    }
@@ -1322,7 +1325,11 @@ class Tree extends Program                                                      
        {Parent.deleteSlotRemote(LeftSlot);                                                                              // Remove left sibling branch from parent
         free(Left);                                                                                                     // Free removed left branch sibling
        }
+      void Else()
+       {Left.unlockBranch();                                                                                            // Unlock left branch given that it cannot be merged
+       }
      };
+    Right.unlockBranch();
     subFinish();
    }
 
@@ -3267,7 +3274,7 @@ Leaf   at:  12 size:   2, count:   2
        {new ForCount(One, new Int(N+1))
          {void body(Int Index)
            {insert(Index, Index.Mul(11));
-            new I() {void a() {say("AAAA", Index, printLocks()); } boolean trace() {return false;}};
+            new I() {void a() {ok(countLocks(), 1); } boolean trace() {return false;}};
             freeAllLocks();
            }
          };
