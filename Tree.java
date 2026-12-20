@@ -10,7 +10,7 @@ import java.io.*;
 import java.nio.*;
 import java.nio.file.*;
 
-class Tree extends Program                                                                                              // A tree that translates keys into values to be implemented as an application specific integrated circuit
+class Tree extends Program                                                                                              // A tree that translates keys into values to be implemented as an application specific integrated circuit. See the comment at the bottom of this file for a description of the different tree structures to be implemented. Currently, only Normal Tree Mode is available. The other modes are intended to address some of its limitations and offer significant performance and memory-efficiency improvements. For example, Hashing Tree Mode should provide faster access through multiple independent tree roots, while Key Folding Mode avoids the wasted memory associated with storing fixed-length keys when much of their content is shared.
  {final int            maxLeafSize;                                                                                     // The maximum number of entries in a leaf of the tree
   final int          maxBranchSize;                                                                                     // The maximum number of entries in a branch of the tree
   final int          rootFanLevels;                                                                                     // Number of levels from the root to fan out to make the launching of multiple parallel readers faster.
@@ -230,7 +230,7 @@ class Tree extends Program                                                      
   private Int      allocate ()                                                                                          // Allocate a leaf or a branch using the first free node on the free chain
    {final Int a = new Int("allocated node");
 
-    new RemoteExecution(usedChainAreaInt, computables(), a)                                                             // Return index of allocated area
+    new RemoteExecution(usedChainAreaInt, false, computables(), a)                                                      // Return index of allocated area
      {void remoteExecutionBody()
        {final Bint A = usedChain.firstZero();                                                                           // First unused element
         A.elseStop("No more memory available for allocation of leaves or branches ");                                   // Out of memory check
@@ -244,11 +244,12 @@ class Tree extends Program                                                      
 
   private void free (Locatable Free)                                                                                    // Free a leaf or a branch and invalidate its contents
    {final Int a = Free.getLocation();
-    new RemoteExecution(usedChainAreaInt, computables(a))
+    new RemoteExecution(usedChainAreaInt, false, computables(a))
      {void remoteExecutionBody()
        {usedChain.clear(a);                                                                                             // Node no longer in use
        }
      };
+    freeLock(a);                                                                                                        // Free any lock on the area
    }
 
   private Bit isAllocated (Int Node)                                                                                    // Check whether a node is allocated
@@ -411,7 +412,7 @@ class Tree extends Program                                                      
 
   Int    count ()                                                                                                       // Count of tree
    {final Int c = new Int("Count");
-    new RemoteExecution(countAreaInt, computables())
+    new RemoteExecution(countAreaInt, false, computables())
      {void remoteExecutionBody()
        {c.set(refCount.getInt());
        }
@@ -421,7 +422,7 @@ class Tree extends Program                                                      
 
 
   void countInc ()                                                                                                      // Increment the count of the tree
-   {new RemoteExecution(countAreaInt, computables())
+   {new RemoteExecution(countAreaInt, false, computables())
      {void remoteExecutionBody()
        {refCount.putInt(refCount.getInt().inc());
        }
@@ -429,7 +430,7 @@ class Tree extends Program                                                      
    }
 
   void countDec ()                                                                                                      // Decrement the count of the tree
-   {new RemoteExecution(countAreaInt, computables())
+   {new RemoteExecution(countAreaInt, false, computables())
      {void remoteExecutionBody()
        {refCount.putInt(refCount.getInt().dec());
        }
@@ -438,7 +439,7 @@ class Tree extends Program                                                      
 
   Int    height ()                                                                                                      // Height of tree
    {final Int h = new Int("Height");
-    new RemoteExecution(heightAreaInt, computables())
+    new RemoteExecution(heightAreaInt, false, computables())
      {void remoteExecutionBody()
        {h.set(refHeight.getInt());
        }
@@ -448,7 +449,7 @@ class Tree extends Program                                                      
 
 
   void heightInc ()                                                                                                     // Increment the height of the tree
-   {new RemoteExecution(heightAreaInt, computables())
+   {new RemoteExecution(heightAreaInt, false, computables())
      {void remoteExecutionBody()
        {refHeight.putInt(refHeight.getInt().inc());
        }
@@ -456,7 +457,7 @@ class Tree extends Program                                                      
    }
 
   void heightDec ()                                                                                                     // Decrement the height of the tree
-   {new RemoteExecution(heightAreaInt, computables())
+   {new RemoteExecution(heightAreaInt, false, computables())
      {void remoteExecutionBody()
        {refHeight.putInt(refHeight.getInt().dec());
        }
@@ -464,7 +465,7 @@ class Tree extends Program                                                      
    }
 
   void height (Int Height)                                                                                              // Set the height of the tree
-   {new RemoteExecution(heightAreaInt, computables(Height))
+   {new RemoteExecution(heightAreaInt, false, computables(Height))
      {void remoteExecutionBody()
        {refHeight.putInt(Height);
        }
@@ -1102,6 +1103,7 @@ class Tree extends Program                                                      
         heightDec();                                                                                                    // Decrease the height of the tree
        }
      };
+    freeLock(root());
    }
 
 //D1 Public Methods                                                                                                     // Public methods for find, insert, delete etc.
@@ -1113,8 +1115,6 @@ class Tree extends Program                                                      
     final Leaf.FindLeafKey f = L.new FindLeafKey(Key);                                                                  // Search for key in leaf
     final Bint          data = new Bint();                                                                              // Data associated with key if the key is present in the tree
     new If (f.slot) {void Then() {data.set(f.data);}};                                                                  // Record data associated with key if the key was found
-//    new I() {void a() {say("AAAA1111", Key, printLocks());} boolean trace() {return false;}};
-//    freeAllLocks();                                                                                                     // Free all locks acquired during find
     subFinish();
     return data;                                                                                                        // Will be set to invalid unless the key was found in which case it will contain the data associated with the key
    }
@@ -1137,10 +1137,11 @@ class Tree extends Program                                                      
                 b.insert(k, l.at);                                                                                      // Insert the left leaf
                 b.topRemote(r.at);                                                                                      // The right leaf becomes top of the root branch
                 new If (Key.le(k))                                                                                      // Insert left or right leaf depending on key versus splitting key
-                 {void Then() {l.insert(Key, Data);}
-                  void Else() {r.insert(Key, Data);}
+                 {void Then() {l.insert(Key, Data); r.unlockLeaf();}
+                  void Else() {r.insert(Key, Data); l.unlockLeaf();}
                  };
                 b.levelRemote(One);                                                                                     // Level of a root branch made by splitting a leaf
+                b.unlockBranch();
                 heightInc();                                                                                            // The tree is now one level higher as we have split the root leaf
                }
               void Else()                                                                                               // Root is a non full leaf that does not contain the key
@@ -1169,7 +1170,6 @@ class Tree extends Program                                                      
          };
        }
      };
-    freeAllLocks();
     subFinish();                                                                                                        // Free all locks acquired during insert
    }
 
@@ -3267,6 +3267,8 @@ Leaf   at:  12 size:   2, count:   2
        {new ForCount(One, new Int(N+1))
          {void body(Int Index)
            {insert(Index, Index.Mul(11));
+            new I() {void a() {say("AAAA", Index, printLocks()); } boolean trace() {return false;}};
+            freeAllLocks();
            }
          };
         dumpMainMemory(resultsFile);
@@ -4589,7 +4591,7 @@ Leaf   at:  12 size:   2, count:   2
 
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
-    test_csFind();
+    test_csInsertAscending();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
@@ -4612,3 +4614,47 @@ Leaf   at:  12 size:   2, count:   2
    }
  }
 // perl -M"MakeWithPerl" -e"MakeWithPerl::makeWithPerl" -I/home/phil/perl/cpan/MakeWithPerl/lib -- --run "/home/phil/btreeList/Tree.java" --javaHome "/home/phil/btreeList" (in directory: /home/phil/btreeList)
+
+/*
+# Hashing and Folding
+
+## Normal Tree Mode
+
+The first node is the root of a single tree. Its branches and leaves are supplied by the remaining memory.
+
+## Hashing Tree Mode
+
+The first N nodes are independent tree roots. Their branches and leaves consume the remaining memory. This allows
+multiple trees to operate independently within the same memory space. The tree to use is picked by a hashing function,
+perhaps sha256.
+
+## Key Folding Mode
+
+In key folding mode, each node stores a common prefix for its full keys.
+
+Nodes higher up the tree each store a shorter common key prefix. They construct complete keys by aggregating blocks of
+neighboring sub keys. As we descend the tree, each node stores progressively more of the common key prefix. Consequently,
+the remaining portions of the full keys can be represented by progressively smaller blocks of sub keys, eventually requiring only a
+single sub key. When keys are not folded the key prefix is not used and the sub keys correspond directly to full keys.
+
+Data stored in folded keys is always the same length. If larger data units are required, we can simply append a
+sequence number to a full key and use it to index the additional data.
+
+Key folding ensures that the root node contains only a small number of keys, making searches faster. It also reduces
+contention: multiple processes are less likely to be blocked waiting for access to the root node.
+
+Indeed, the first node could itself be replicated several times to provide multiple processes with even greater
+concurrency.
+
+## Plenty of Room at the Bottom
+
+This design reflects an observation made by Richard Feynman in his famous 1959 lecture, *There's Plenty of Room at the
+Bottom*.
+
+Feynman was discussing the opportunities that emerge when we work at progressively smaller physical scales. The same
+principle applies here.
+
+As we descend the tree, the smaller units of information give us progressively more room for manoeuvre. We can
+distribute information more flexibly, exploit finer-grained parallelism and increase concurrency without imposing
+unnecessary complexity on the higher levels.
+*/
