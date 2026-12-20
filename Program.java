@@ -238,6 +238,7 @@ public class Program extends Test                                               
   Stack<Memory> memories ()      {return memories;}
 
   int          currentPc ()      {return program().currentPc;}
+  int              steps ()      {return program().steps;}
   void               ngv ()      {if (generatingVerilog) stop("Cannot call this function while generating Verilog");}   // The variable is owned by the associated Verilog memory module and so cannot be written to by the main module although the main module can read the value
 
   Memory       intMemory ()      {return intMemory;}
@@ -634,6 +635,7 @@ public class Program extends Test                                               
        {case flip -> {x(); targetBit(!targetBit());}
         default   -> Test.stop("Op not implemented:", Op);
        }
+      if (!suppressAreaToVarChecks) bitFromMemoryLastUsedHere();                                                        // Track where this variable last used results from the memories from whence came its data
       jtrace(""+Op);
       return this;
      }
@@ -650,6 +652,7 @@ public class Program extends Test                                               
         case or  -> {x(); targetBit(targetBit() || I);}
         default  -> Test.stop("Op not implemented:", Op);
        }
+      if (!suppressAreaToVarChecks) bitFromMemoryLastUsedHere();                                                        // Track where this variable last used results from the memories from whence came its data
       jtrace(""+Op);
       return this;
      }
@@ -657,7 +660,6 @@ public class Program extends Test                                               
     Bit ex (Ops Op, Bit I)                                                                                              // Execute a dyadic boolean operation on a variable
      {executingCheck();
       I.x();
-      areas |= I.areas;                                                                                                   // The target might now be dependent on memory used to create the source value
       return ex(Op, I.i);
      }
 
@@ -739,6 +741,8 @@ public class Program extends Test                                               
      }
 
     boolean nio () {return !in && !out;}                                                                                // Not an input wire or an output register
+
+    void bitFromMemoryLastUsedHere() {new VarFromMemoryLastUsedHere() {long areas() {return areas;}};}                  // Record the last location at which a variable used data obtained from a memory area
    } // Bit
 
 //D2 Integer values                                                                                                     // Operations on integer values
@@ -979,7 +983,7 @@ public class Program extends Test                                               
         case zero -> {targetInt(0);}
         default   -> stop("Op not implemented:", Op);
        }
-
+      if (!suppressAreaToVarChecks) intFromMemoryLastUsedHere();                                                        // Track where this variable last used results from the memories from whence came its data
       jtrace();
       return this;
      }
@@ -1002,6 +1006,7 @@ public class Program extends Test                                               
         case max  -> {x(); targetInt(targetInt() >     I ? targetInt() : I);}
         default   -> stop("Op not implemented:", Op);
        }
+      if (!suppressAreaToVarChecks) intFromMemoryLastUsedHere();                                                        // Track where this variable last used results from the memories from whence came its data
       jtrace();
       return this;
      }
@@ -1010,7 +1015,6 @@ public class Program extends Test                                               
      {executingCheck();
       I.x();
       areas |= I.areas;                                                                                                 // The target might now be dependent on memory used to create the source value
-      if (!suppressAreaToVarChecks) intFromMemoryLastUsedHere();                                                        // Track where this variable last used results from the memories from whence came its data
       return ex(Op, I.i());
      }
 
@@ -1289,23 +1293,30 @@ public class Program extends Test                                               
 
     boolean nio () {return !in && !out;}                                                                                // Not an input wire or an output register
 
-    void intFromMemoryLastUsedHere()                                                                                    // Record the last location at which a variable used data obtained from a memory area
-     {if (areas == 0) return;
-      final Memory m = mainMemory();
-      for(int i = 0; i < Long.SIZE; ++i)
-       {if (getBit(areas, i))
-         {Memory.Locks.Lock l = m.locks.locks.get(i);                                                                   //
-          if (l == null) m.locks.locks.put(i, l = m.locks.new Lock(i));                                                 //
-          l.lastUsedSteps = steps;                                                                                      // Execution step
-          if (executing != null) l.lastUsedInstructionNumber = executing.instructionNumber;                             // Corresponding instruction number if available
-          if (executing != null) l.lastUsedTraceBack         = executing.traceBack;                                     // Traceback from instruction at which data from this memory area was last used
-         }
-       }                                                                                                                //
-     }
-
+    void intFromMemoryLastUsedHere() {new VarFromMemoryLastUsedHere() {long areas() {return areas;}};}                  // Record the last location at which a variable used data obtained from a memory area
    } // Int                                                                                                             // Int
 
   class FastInt extends Int {FastInt (String Name) {super(Name, true);}}                                                // Create a fast integer.  A fast integer is held in a Verilog register rather than a separate memory
+
+  abstract class VarFromMemoryLastUsedHere                                                                              // Record where in the code a variable dependent on a memory area was last used
+   {VarFromMemoryLastUsedHere()                                                                                         // Record the last location at which a variable used data obtained from a memory area
+     {final long areas = areas();
+      if (areas == 0) return;                                                                                           // Nothing to do if the variable does not contain data
+      final I x = executing();
+
+      for(int i = 0; i < Long.SIZE; ++i)                                                                                // We only check the first few areas because it is quick and easy to do so  where-as checking all areas would be slower and more complex without yielding many more hints as to where it might be possible to release locks early to increase parallelism
+       {if (getBit(areas, i))                                                                                           // Was the specified area involved in producing data for this variable
+         {final Memory.Locks.Lock l = lockDetails(i);                                                                   // Details of lock
+          if (l.active)                                                                                                 // Is the lock active
+           {l.lastUsedSteps = steps();                                                                                  // Execution step
+            if (x != null) l.lastUsedInstructionNumber = x.instructionNumber;                                           // Corresponding instruction number if available
+            if (x != null) l.lastUsedTraceBack         = x.traceBack;                                                   // Traceback from instruction at which data from this memory area was last used
+           }
+         }
+       }
+     }
+    abstract long areas();                                                                                              // Return a long integer that indicates the memory areas that a variable is dependent on
+   }
 
 //D2 Boolean Integer                                                                                                    // An integer that can be specifically valid or invalid thus requiring an extra validity bit only for specified integers rather than all integers in the Verilog representationOperations on integer values
 
@@ -1864,7 +1875,12 @@ endmodule
          }
        } /* Lock */
 
-      int         size ()         {return size;}                                                                        // Number of locks currently open
+      int size ()                                                                                                       // Number of locks currently active
+       {int c = 0;                                                                                                      // Count of number of locks currently active
+        for(Lock l : locks.values()) if (l.active) ++c;                                                                 // Count number of active locks
+        return c;
+       }
+
       Lock lockDetails (int Area) {return locks.containsKey(Area) ? locks.get(Area) : new Lock(Area);}                  // Get details of a lock
 
       boolean getLock (int Area)                                                                                        // Get a lock on an area in memory
@@ -1887,13 +1903,15 @@ endmodule
        {if (size == 0)  return "No locks held\n";
         final StringBuilder s = new StringBuilder();
         s.append(f("Locks, size: %d\n", size));
-        s.append(f("%5s  %5s  %5s  %5s\n", "#", "Area", "Step", "In"));
-        int i = 0;
+        s.append(f("%5s  %5s  %5s  %5s\n", "#", "Area", "Step", "Instruction"));                                        // Titles
+        int i = 0;                                                                                                      // Sequence number
         for(Integer L: locks.keySet())                                                                                  // Each lock
-         {final Lock l = locks.get(L);                                                                                  // Each active lock
-          if (l.active)
-           {s.append(f("%5d  %5d  %5d  %5d\n", ++i, L, l.lastUsedSteps, l.lastUsedInstructionNumber));
-            if (l.lastUsedTraceBack != null) s.append(l.lastUsedTraceBack);
+         {final Lock l = lockDetails(L);                                                                                // Details of lock
+          if (l.active)                                                                                                 // Each active lock
+           {s.append(f("%5d  %5d", ++i, L));                                                                            // Area still locked
+            if (l.lastUsedTraceBack != null) s.append(f("  %5d  %5d", l.lastUsedSteps, l.lastUsedInstructionNumber));   // Execution sequence of the instruction which modified the last used variable accessing that area if any
+            s.append("\n");
+            if (l.lastUsedTraceBack != null) s.append(l.lastUsedTraceBack);                                             // Location of the instruction which modified the last used variable - this gives an indication of the earliest point at which the memory area can be unlocked
            }
          }
         return ""+s;
@@ -2030,17 +2048,19 @@ endmodule
      {ai();                                                                                                             // Prevent addition of new instructions and allocations while compiling this instruction
       subInc();                                                                                                         // Count the number of instructions associated with each method
       noJump = NoJump;                                                                                                  // Ability to jump
+      final Program P = program();                                                                                      // Program we are executing in
       if (immediate())                                                                                                  // Execute instruction immediately via interpretation if in immediate execution mode
        {executing(this);                                                                                                // Show that we are executing an instruction
-        program().jtrace = 0;
-        a();
+        P.jtrace = 0;                                                                                                   // Reset number of traces messages produced counter
+        P.steps++;                                                                                                      // Step we are executing
+        a();                                                                                                            // Execute the action associated with the instruction
         if (trace() && program().jtrace != traces())                                                                    // Check traces written if tracing
          {stop("Wrong number of Java traces generated, got: ", program().jtrace,
                "expected:", traces(), "at:", instructionLocation());
          }
         executing(null);                                                                                                // Show that we are no longer executing an instruction
        }
-      else  {program().code.push(this);}                                                                                // Save instruction in program for later execution if in delayed == non immediate execution mode
+      else  {P.code.push(this);}                                                                                        // Save instruction in program for later execution if in delayed == non immediate execution mode
      }
 
     I () {this(true);}                                                                                                  // Add this instruction to the process's code assuming it will not jump
@@ -3220,7 +3240,9 @@ endmodule
     int start;                                                                                                          // Start execution at this instruction
     int finish;                                                                                                         // Finish execution when this instruction is reached
 
-    RemoteExecution(Int Area, Computable[]In, Computable...Out)                                                         // Execute the code in method "body" on the specified "area" of memory after copying the variables named in "in" from the local variables to the target server. When the computation is complete copy the resulting "out" variables back into the local variables.
+    RemoteExecution (Int Area, Computable[]In, Computable...Out) {this(Area, true, In, Out);}                           // Execute the code in method "body" on the specified "area" of memory after copying the variables named in "in" from the local variables to the target server. When the computation is complete copy the resulting "out" variables back into the local variables.  The lock on the memory area is retained
+
+    RemoteExecution (Int Area, boolean Keep, Computable[]In, Computable...Out)                                          // Execute the code in method "body" on the specified "area" of memory after copying the variables named in "in" from the local variables to the target server. When the computation is complete copy the resulting "out" variables back into the local variables.
      {final RemoteExecution r = inRemoteExecution();
       area = Area;                                                                                                      // Record the variable describing the memory area and hence the server required by this remote execution
       if (r != null)                                                                                                    // Already executing remotely
@@ -3248,6 +3270,7 @@ endmodule
              }
             boolean trace() {return false;}
            };
+          if (!Keep) freeLock(Area);                                                                                    // Free the lock on the memory if requested
          }
         void Else()                                                                                                     // Execution of code either locally or remotely on the associated server.  The server decodes the instructions to be executed by peeking at the message and then hands control to this block of code
          {start = code.size();                                                                                          // Location of start instruction
@@ -3344,7 +3367,7 @@ endmodule
          {switch (c)
            {case Bit  B -> {B.v = false; B.areas = 0;}
             case Int  I -> {I.v = false; I.areas = 0;}
-            case Bint C -> {C.b.v = true; C.b.v = true; C.i.v = false; C.i.i = -1; C.b.areas = C.i.areas = 0;}
+            case Bint C -> {C.b.v = true; C.b.i = false; C.i.v = false; C.i.i = -1; C.b.areas = C.i.areas = 0;}         // Set the bit integer as invalid
             default     -> {}
            }
          }
@@ -4709,7 +4732,6 @@ Locks, size: 2
         b.ok(3);
         c.ok(3);
         final Int d = new Int("d").set(a).add(b);
-        new I() {void a() {say("AAAA1111", printLocks()); } boolean trace() {return false;}};
         a.valid().ok(true);
         b.valid().ok(true);
         c.valid().ok(true);
@@ -4784,7 +4806,7 @@ Locks, size: 2
 
   static void newTests()                                                                                                // Tests being worked on
    {oldTests();
-    //test_remoteExecutionVars();
+    //test_remoteExecution();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
