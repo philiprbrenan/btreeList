@@ -733,7 +733,6 @@ public class BitSet extends Program                                             
                    }
                  };
                }
-              // boolean fast() {return true;}
              };
            }
          };
@@ -753,7 +752,7 @@ public class BitSet extends Program                                             
   public Bit twoOrMoreOnes ()                                                                                           //N Whether there two or more ones in the bitset
    {subStart("Bitset.twoOrMoreOnes");
     final Bit r = new Bit().clear();                                                                                    // Assume contrary
-    final Int p = topOne();                                                                                    // Start at top of ones tree
+    final Int p = topOne();                                                                                             // Start at top of ones tree
 
     new If (getBitNC(p))                                                                                                // The root has a one so the bit set is not empty
      {void Then()
@@ -804,7 +803,6 @@ public class BitSet extends Program                                             
            }
          };
        }
-      // boolean fast () {return true;}
      };
     subFinish();
     return new Int(new Int.Constant(), "c", c);                                                                         // Return count
