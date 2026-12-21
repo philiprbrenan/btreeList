@@ -216,18 +216,6 @@ class Tree extends Program                                                      
   private int   mnl () {return maximumNumberOfLevels;}                                                                  // Maximum number of levels
   private int  mnl2 () {return maximumNumberOfLevels << 1;}                                                             // Twice the maximum number of levels to make sure that we really do have enough space to describe a path through the tree
 
-//void         lockRoot () { getLock(root());}                                                                          // Lock root
-//void       unlockRoot () {freeLock(root());}                                                                          // Unlock root
-//Bit      rootIsLocked () {return isLocked(Zero);}                                                                     // Test whether the root is locked
-//Bit    rootIsUnLocked () {return isLocked(Zero).flip();}                                                              // Test whether the root is unlocked
-//
-//private void   lockUsedChain () { getLock(usedChainArea());}                                                          // Lock free chain
-//private void       lockCount () { getLock(    countArea());}                                                          // Lock free count of number of entries in tree
-//private void      lockHeight () { getLock(   heightArea());}                                                          // Lock free height of tree
-//private void unlockUsedChain () {freeLock(usedChainArea());}                                                          // Unlock free chain
-//private void     unlockCount () {freeLock(    countArea());}                                                          // Unlock count of entries in tree
-//private void    unlockHeight () {freeLock(   heightArea());}                                                          // Unlock height of tree
-
   private Int      allocate ()                                                                                          // Allocate a leaf or a branch using the first free node on the free chain
    {final Int a = new Int("allocated node");
 
@@ -321,30 +309,7 @@ class Tree extends Program                                                      
     final Memory.Ref r = mainMemory.new Ref(false).setBase(nodeAddress(Node));                                          // Address leaf
     final Tree    tree = this;                                                                                          // Current tree
 
-    return new Leaf(build.leaf.parent(program()).memory(r).at(Node))                                                    // Return locked leaf based at the indexed address
-     {//Bit full()                                                                                                        // Whether the branch should be regarded as full or not
-      // {final Bit F = super.full();                                                                                     // Normal result of full
-      //  if (leafFanOut > 0)                                                                                             // Leaf fan out has been requested
-      //   {final Int h = tree.height();                                                                                  // Make leaves close to the root small to reduce queuing for the root branch when operating multiple parallel readers. This does waste some memory, but not much over the entire tree whilst the reduced queuing at the root is expected to be a significant improvement
-      //    final Bit f = new Bit("Full", false);                                                                         // Whether the leaf is full under the criterion of root fan out
-      //    new If (h.le(rootFanLevels))                                                                                  // Close enough to the root
-      //     {void Then() {f.set(count().ge(leafFanOut));}                                                                // The amount of fanout requested for leaves close to the root
-      //      void Else() {f.set(F);}                                                                                     // For other levels use the normal definition of full
-      //     };
-      //    return f;
-      //   }
-      //  return F;                                                                                                       // Revert to normal definition of full - i.e. when the branch is actually full
-      // }
-      //
-      //Int mergeLimit ()                                                                                                 // Maximum size of merge
-      // {final Int m = new Int("maxSize").set(maxSize());                                                                // Full size
-      //  if (leafFanOut > 0)                                                                                             // Leaf fan out has been requested
-      //   {final Int h = tree.height();                                                                                  // Make leaves close to the root small to reduce queuing for the root branch when operating multiple parallel readers. This does waste some memory, but not much over the entire tree whilst the reduced queuing at the root is expected to be a significant improvement
-      //    new If (h.le(rootFanLevels)) {void Then() {m.min(leafFanOut);}};                                              // Close enough to the root to  leaf request fan out
-      //   }
-      //  return m;                                                                                                       // Revert to normal definition of full - i.e. when the branch is actually full
-      // }
-     };
+    return new Leaf(build.leaf.parent(program()).memory(r).at(Node));                                                   // Return locked leaf based at the indexed address
    }
 
   private Leaf makeLeaf (Int Node)                                                                                      // Make a leaf description from the specified node given the locked status of the node
@@ -368,30 +333,7 @@ class Tree extends Program                                                      
     final Memory.Ref r = mainMemory.new Ref(false).setBase(nodeAddress(Node));                                          // Address branch
     final Tree   tree = this;                                                                                           // Current tree
 
-    return new Branch(build.branch.parent(program()).memory(r).at(Node))                                                // Base branch at the indexed address
-     {//Bit full()                                                                                                        // Whether the branch should be regarded as full or not
-      // {final Bit F = super.full();                                                                                     // Normal result of full
-      //  if (rootFanLevels > 0)                                                                                          // Root fan out has been requested
-      //   {final Int d = tree.height().Dec().sub(level());                                                               // Make branches close to the root small to reduce queuing for the root branch when operating multiple parallel readers. This does waste some memory, but not much over the entire tree whilst the reduced queuing at the root is expected to be a significant improvement
-      //    final Bit f = new Bit("Full", false);                                                                         // Whether the branch is full under the criterion of root fan out
-      //    new If (d.le(rootFanLevels))                                                                                  // Close enough to the root
-      //     {void Then() {f.set(count().gt(branchFanOut));}                                                              // The amount of fan out requested for branches close to the root
-      //      void Else() {f.set(F);}                                                                                     // For other levels use the normal definition of full
-      //     };
-      //    return f;
-      //   }
-      //  return F;                                                                                                       // Revert to normal definition of full - i.e. when the branch is actually full
-      // }
-      //
-      //Int mergeLimit ()                                                                                                 // Maximum size of merge
-      // {final Int m = new Int("maxSize").set(maxSize());                                                                // Full size
-      //  if (branchFanOut > 0)                                                                                           // Branch fan out has been requested
-      //   {final Int d = tree.height().Dec().sub(level());                                                               // Make branches close to the root small to reduce queuing for the root branch when operating multiple parallel readers. This does waste some memory, but not much over the entire tree whilst the reduced queuing at the root is expected to be a significant improvement
-      //    new If (d.le(rootFanLevels)) {void Then() {m.min(branchFanOut);}};                                            // Close enough to the root to branch request fan out
-      //   }
-      //  return m;                                                                                                       // Revert to normal definition of full - i.e. when the branch is actually full
-      // }
-     };
+    return new Branch(build.branch.parent(program()).memory(r).at(Node));                                               // Base branch at the indexed address
    }
 
   private Branch makeBranch (Int Node)                                                                                  // Describe a branch from the specified node
@@ -402,14 +344,6 @@ class Tree extends Program                                                      
    }
 
   private Branch branch () {return makeBranch(allocate());}                                                             // Create and initialize a branch description
-
-//Int     count () {lockCount();  final Int c = refCount .getInt();                            unlockCount(); return c;}// Number of keys in tree
-//Int  countInc () {lockCount();  final Int c = refCount .getInt(); refCount .putInt(c.inc()); unlockCount(); return c;}// Increment the key count
-//Int  countDec () {lockCount();  final Int c = refCount .getInt(); refCount .putInt(c.dec()); unlockCount(); return c;}// Decrement the key count
-
-//Int    height () {lockHeight(); final Int c = refHeight.getInt();                            unlockHeight();return c;}// Height of tree
-//Int heightInc () {lockHeight(); final Int c = refHeight.getInt(); refHeight.putInt(c.inc()); unlockHeight();return c;}// Increment the height of the tree
-//Int heightDec () {lockHeight(); final Int c = refHeight.getInt(); refHeight.putInt(c.dec()); unlockHeight();return c;}// Decrement the height of the tree
 
   Int    count ()                                                                                                       // Count of tree
    {final Int c = new Int("Count");
@@ -968,10 +902,7 @@ class Tree extends Program                                                      
               final Branch l = branch();                                                                                // Create a new branch to split into
               final Int   sk = c.splitLeft(l);                                                                          // Splitting key
 
-              new If (d.slot)                                                                                           // Stepped through top
-               {void Then() {r.insert(sk, l.at, d.slot);}                                                               // Insert split out branch just below the key in this slot
-                void Else() {r.insert(sk, l.at, new Bint());}                                                           // Insert split out branch as last element of parent branch body
-               };
+              r.insert(sk, l.at, d.slot);                                                                               // Insert split out branch just below the key in this slot
 
               new If (key.le(sk))                                                                                       // Update the path if the key to be inserted is less then the splitting key as the path will now go through the split out left branch
                {void Then() {putPath(Index, l.at); c.unlockBranch();}                                                   // Update path with diversion through left branch  so we can unlock right branch
@@ -1009,8 +940,7 @@ class Tree extends Program                                                      
                   step.dec();                                                                                           // Path is now shorter
                  }
                 void Else()
-                 {//b.new StepDown(key, true).delete();                                                                 // The empty stalk terminates in the body of a branch so we can remove it
-                   b.stepDownAndDeleteRemote(key);                                                                      // The empty stalk terminates in the body of a branch so we can remove it
+                 {b.stepDownAndDeleteRemote(key);                                                                      // The empty stalk terminates in the body of a branch so we can remove it
                  }
                };
              }
@@ -1138,10 +1068,17 @@ class Tree extends Program                                                      
                 final Branch b = makeBranch(root());                                                                    // Make the root into a branch
                 b.insert(k, l.at);                                                                                      // Insert the left leaf
                 b.topRemote(r.at);                                                                                      // The right leaf becomes top of the root branch
-                new If (Key.le(k))                                                                                      // Insert left or right leaf depending on key versus splitting key
-                 {void Then() {l.insert(Key, Data); r.unlockLeaf();}                                                    // Insert left, free right
-                  void Else() {r.insert(Key, Data); l.unlockLeaf();}                                                    // Insert right, free left
+
+                final Int i = new Int("Leaf to insert");                                                                // The leaf to insert into
+                final Int u = new Int("Leaf to unlock");                                                                // The leaf to unlock
+
+                new If (Key.le(k))                                                                                      // Insert the key in the left leaf if it less than the splitting key
+                 {void Then() {i.set(l.at); u.set(r.at);}                                                               // Insert key in the left leaf and unlock the right leaf as it is no longer part of the path to the key
+                  void Else() {i.set(r.at); u.set(l.at);}                                                               // Insert key in the right leaf and unlock the left leaf as it is no longer part of the path to the key
                  };
+
+                leaf(i).insert(Key, Data); leaf(u).unlockLeaf();                                                        // Insert and unlock
+
                 b.levelRemote(One);                                                                                     // Level of a root branch made by splitting a leaf
                 b.unlockBranch();                                                                                       // Unlock the root as we have moved to a leaf and the root is a major source of lock contention
                 heightInc();                                                                                            // The tree is now one level higher as we have split the root leaf
@@ -1194,17 +1131,19 @@ class Tree extends Program                                                      
 
     P.insert(sk, l.at, s);                                                                                              // Insert new left leaf below the key in the indicated slot
 // Factor_out insert in the following
+    final Int i = new Int("Leaf to insert");                                                                            // The leaf to insert into
+    final Int u = new Int("Leaf to unlock");                                                                            // The leaf to unlock
+
     new If (Key.le(sk))                                                                                                 // Insert the key in the left leaf if it less than the splitting key
-     {void Then() {l.insert(Key, Data); r.unlockLeaf();}                                                                // Insert key in the left leaf and unlock the right leaf as it is no longer part of the path to the key
-      void Else() {r.insert(Key, Data); l.unlockLeaf();}                                                                // Insert key in the right leaf and unlock the left leaf as it is no longer part of the path to the key
+     {void Then() {i.set(l.at); u.set(r.at);}                                                                           // Insert key in the left leaf and unlock the right leaf as it is no longer part of the path to the key
+      void Else() {i.set(r.at); u.set(l.at);}                                                                           // Insert key in the right leaf and unlock the left leaf as it is no longer part of the path to the key
      };
+
+    leaf(i).insert(Key, Data); leaf(u).unlockLeaf();                                                                    // Insert and unlock
 
     p.mergeUp();                                                                                                        // Merge nodes on either side of the path going up from the leaf to towards the root
 
-    new If (Key.le(sk))                                                                                                 // Free all the locks except the leaf in which the insert occurred
-     {void Then() {freeAllLocksExcept(l.at);}
-      void Else() {freeAllLocksExcept(r.at);}
-     };
+    freeAllLocksExcept(i);                                                                                              // Free all memory areas except the leaf inserted into
     subFinish();
    }
 
@@ -1781,7 +1720,7 @@ Height        :    1
    {sayCurrentTestName();
 
     final int  N = 32;
-    final Tree t = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).immediate(Ex)) //.checkLocks(true))
+    final Tree t = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).immediate(Ex))
      {protected void treeCode()
        {new ForCount(One, new Int(N+1))
          {void body(Int Index)
@@ -4428,7 +4367,7 @@ Leaf   at:  12 size:   2, count:   2
     if (runTest(10)) test_find();
     if (runTest(11)) test_traverse();
     if (runTest(12)) test_csFind();
-    if (runTest(13)) test_csInsertAscending();
+    if (runTest(13)) test_csInsertAscending();                                                                          // 993,232 / 932,958 / 872,638 / 799,838 / 778,544 / 757,250 / 742,013 / 726,776
     if (runTest(14)) test_csInsertDescending();
     if (runTest(15)) test_csInsertRandom();
     if (runTest(16)) test_csDeleteAscending();
@@ -4509,7 +4448,7 @@ increasing concurrency. Any remaining excess locks are then released at the end 
 
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
-    test_csInsertRandom();
+    test_csInsertAscending();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
