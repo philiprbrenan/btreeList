@@ -136,7 +136,7 @@ class Leaf extends Program implements Program.Locatable                         
     return e;
    }
 
-  Int countRemote ()                                                                                                    // Count of key value pairs in a remote leaf
+  Int countRemote ()                                                                                                    // Count number of key value pairs in a remote leaf
    {final Int c = new Int("count key/value pairs in leaf");
     new RemoteExecution(at, computables(refSlots.base), c)
      {void remoteExecutionBody()
