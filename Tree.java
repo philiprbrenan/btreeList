@@ -3,6 +3,7 @@
 // Philip R Brenan at appaapps dot com, Appa Apps Ltd Inc., 2026
 //----------------------------------------------------------------------------------------------------------------------
 // Optimize merges by merging into the most full node from the least full node
+// Factor_out insert in the following
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
@@ -951,8 +952,8 @@ class Tree extends Program                                                      
              {final SplitRootBranch s = new SplitRootBranch();                                                          // Split the root branch
               final Branch b = s.root;                                                                                  // Root branch
               new If (key.le(s.splitKey))                                                                               // Update the path if the key to be inserted is less then the splitting key as the path will now go through the split out left branch
-               {void Then() {putPath(start, s.left .at);}                                                               // Step through left node which is known to exist because we just inserted it. Unlock the right branch as we are going through the left branch
-                void Else() {putPath(start, s.right.at);}                                                               // Divert through first element of root now that it has been split. Free the left branch as we are going through the right branch
+               {void Then() {putPath(start, s.left .at); s.right.unlockBranch();}                                       // Step through left node which is known to exist because we just inserted it. Unlock the right branch as we are going through the left branch
+                void Else() {putPath(start, s.right.at); s.left .unlockBranch();}                                       // Divert through first element of root now that it has been split. Free the left branch as we are going through the right branch
                };
 
               start.dec(); putPath(start, s.root.at);                                                                   // Add the root back to the path after addressing a path element in which to record the root
@@ -973,7 +974,8 @@ class Tree extends Program                                                      
                };
 
               new If (key.le(sk))                                                                                       // Update the path if the key to be inserted is less then the splitting key as the path will now go through the split out left branch
-               {void Then() {putPath(Index, l.at);}                                                                     // Update path with diversion through left branch
+               {void Then() {putPath(Index, l.at); c.unlockBranch();}                                                   // Update path with diversion through left branch  so we can unlock right branch
+                void Else() {                      l.unlockBranch();}                                                   // Continue down right path so we can unlock the left node
                };
              }
            };
@@ -1114,7 +1116,7 @@ class Tree extends Program                                                      
     final Leaf             L = leaf(l.leaf);                                                                            // Load leaf
     final Leaf.FindLeafKey f = L.new FindLeafKey(Key);                                                                  // Search for key in leaf
     final Bint          data = new Bint();                                                                              // Data associated with key if the key is present in the tree
-    new If (f.slot) {void Then() {data.set(f.data);}};                                                                  // Record data associated with key if the key was found
+    new If (f.slot) {void Then() {data.set(f.data); freeAllLocksExcept(l.leaf);} void Else() {freeAllLocks();}};        // Free all the locks unless the find succeeded in which case all except the leaf containing the key
     subFinish();
     return data;                                                                                                        // Will be set to invalid unless the key was found in which case it will contain the data associated with the key
    }
@@ -1132,16 +1134,16 @@ class Tree extends Program                                                      
              {void Then()                                                                                               // Split the root leaf to make room for  the new key
                {final Leaf l = leaf(), r = leaf();                                                                      // Child leaves of root branch
                 l.copy(R);                                                                                              // Duplicate the root
-                final Int    k = l.splitRight(r);                                                                       // Split the root leaf in two
+                final Int    k = l.splitRight(r);                                                                       // Split the root leaf in two at the indicated key
                 final Branch b = makeBranch(root());                                                                    // Make the root into a branch
                 b.insert(k, l.at);                                                                                      // Insert the left leaf
                 b.topRemote(r.at);                                                                                      // The right leaf becomes top of the root branch
                 new If (Key.le(k))                                                                                      // Insert left or right leaf depending on key versus splitting key
-                 {void Then() {l.insert(Key, Data); r.unlockLeaf();}
-                  void Else() {r.insert(Key, Data); l.unlockLeaf();}
+                 {void Then() {l.insert(Key, Data); r.unlockLeaf();}                                                    // Insert left, free right
+                  void Else() {r.insert(Key, Data); l.unlockLeaf();}                                                    // Insert right, free left
                  };
                 b.levelRemote(One);                                                                                     // Level of a root branch made by splitting a leaf
-                b.unlockBranch();
+                b.unlockBranch();                                                                                       // Unlock the root as we have moved to a leaf and the root is a major source of lock contention
                 heightInc();                                                                                            // The tree is now one level higher as we have split the root leaf
                }
               void Else()                                                                                               // Root is a non full leaf that does not contain the key
@@ -1191,13 +1193,18 @@ class Tree extends Program                                                      
     new If (d.slot) {void Then() {s.copy(d.slot);}};                                                                    // If the leaf was reached by stepping through top then insert the new left leaf high
 
     P.insert(sk, l.at, s);                                                                                              // Insert new left leaf below the key in the indicated slot
-
+// Factor_out insert in the following
     new If (Key.le(sk))                                                                                                 // Insert the key in the left leaf if it less than the splitting key
-     {void Then() {l.insert(Key, Data);}                                                                                // Insert key in the left leaf and unlock the right leaf as it is no longer part of the path to the key
-      void Else() {r.insert(Key, Data);}                                                                                // Insert key in the right leaf and unlock the left leaf as it is no longer part of the path to the key
+     {void Then() {l.insert(Key, Data); r.unlockLeaf();}                                                                // Insert key in the left leaf and unlock the right leaf as it is no longer part of the path to the key
+      void Else() {r.insert(Key, Data); l.unlockLeaf();}                                                                // Insert key in the right leaf and unlock the left leaf as it is no longer part of the path to the key
      };
 
     p.mergeUp();                                                                                                        // Merge nodes on either side of the path going up from the leaf to towards the root
+
+    new If (Key.le(sk))                                                                                                 // Free all the locks except the leaf in which the insert occurred
+     {void Then() {freeAllLocksExcept(l.at);}
+      void Else() {freeAllLocksExcept(r.at);}
+     };
     subFinish();
    }
 
@@ -1303,9 +1310,6 @@ class Tree extends Program                                                      
        {Parent.deleteSlotRemote(LeftSlot);                                                                              // Remove leaf leaf from parent
         free(Left);                                                                                                     // Free leaf
        }
-      void Else()
-       {Left.unlockLeaf();                                                                                              // Unlock left leaf because it was not merged
-       }
      };
     subFinish();
    }
@@ -1325,11 +1329,7 @@ class Tree extends Program                                                      
        {Parent.deleteSlotRemote(LeftSlot);                                                                              // Remove left sibling branch from parent
         free(Left);                                                                                                     // Free removed left branch sibling
        }
-      void Else()
-       {Left.unlockBranch();                                                                                            // Unlock left branch given that it cannot be merged
-       }
      };
-    Right.unlockBranch();
     subFinish();
    }
 
@@ -2997,159 +2997,6 @@ Leaf   at:  12 size:   2, count:   2
               test_find(false);
    }
 
-  static void test_rootFanOut (boolean Ex)
-   {sayCurrentTestName();
-
-    final int  N = 128;
-    final Tree t = new Tree(new Build().maxLeafSize(2).maxBranchSize(9).numberOfNodes(N).immediate(Ex))
-     {protected void treeCode()
-       {new ForCount(One, new Int(N+1))
-         {void body(Int Index)
-           {insert(Index, Index.Mul(11));
-            dumpProgramState("AAAA");
-           }
-         };
-
-        height().ok(3);
-
-        //stop(mainMemoryMd5Sum());
-        ok(()->mainMemoryMd5Sum(), "47ddfd3a563175cc43e2a1984c305024");
-
-        //stop(printTree());
-        if (Ex) ok(printTree(), """
-                                                                                                                                                                    0020                                                                                                                                                                              0040                                                                                                                                                                              0060                                                                                                                                                                               0080                                                                                                                                                                               0100                                                                              0110                                                                                                                                                               |
-                                                                                                                                                                    (0,2)                                                                                                                                                                             (0,6)                                                                                                                                                                             (0,10)                                                                                                                                                                             (0,15)                                                                                                                                                                             (0,16)                                                                            (0,17)  11                                                                                                                                                         |
-                                                                                                                                                                    [18,2]2                                                                                                                                                                           [29,6]2                                                                                                                                                                           [40,10]2                                                                                                                                                                           [51,15]2                                                                                                                                                                           [62,16]2                                                                          [1,17]2                                                                                                                                                            |
-        0002            0004            0006            0008            0010             0012              0014               0016               0018                               0022             0024             0026             0028             0030              0032               0034               0036               0038                               0042             0044             0046             0048             0050              0052               0054               0056               0058                                0062             0064             0066             0068             0070              0072               0074               0076               0078                                0082             0084             0086             0088             0090              0092               0094               0096               0098                               0102           0104            0106             0108                                 0112             0114             0116             0118              0120               0122               0124               0126              |
-        (18,0,0)        (18,0,2)        (18,0,4)        (18,0,6)        (18,0,8)         (18,0,10)         (18,0,12)          (18,0,14)          (18,0,16) 14                       (29,0,0)         (29,0,2)         (29,0,4)         (29,0,6)         (29,0,8)          (29,0,10)          (29,0,12)          (29,0,14)          (29,0,16) 25                       (40,0,0)         (40,0,2)         (40,0,4)         (40,0,6)         (40,0,8)          (40,0,10)          (40,0,12)          (40,0,14)          (40,0,16) 36                        (51,0,0)         (51,0,2)         (51,0,4)         (51,0,6)         (51,0,8)          (51,0,10)          (51,0,12)          (51,0,14)          (51,0,16) 47                        (62,0,0)         (62,0,2)         (62,0,4)         (62,0,6)         (62,0,8)          (62,0,10)          (62,0,12)          (62,0,14)          (62,0,16) 58                       (1,0,2)        (1,0,6)         (1,0,10)         (1,0,14) 56                          (11,0,2)         (11,0,4)         (11,0,6)         (11,0,8)          (11,0,10)          (11,0,12)          (11,0,15)          (11,0,17) 2       |
-        [3,0]1          [4,2]1          [5,4]1          [6,6]1          [7,8]1           [8,10]1           [9,12]1            [10,14]1           [13,16]1                           [15,0]1          [16,2]1          [17,4]1          [19,6]1          [12,8]1           [20,10]1           [21,12]1           [22,14]1           [24,16]1                           [26,0]1          [27,2]1          [28,4]1          [30,6]1          [23,8]1           [31,10]1           [32,12]1           [33,14]1           [35,16]1                            [37,0]1          [38,2]1          [39,4]1          [41,6]1          [34,8]1           [42,10]1           [43,12]1           [44,14]1           [46,16]1                            [48,0]1          [49,2]1          [50,4]1          [52,6]1          [45,8]1           [53,10]1           [54,12]1           [55,14]1           [57,16]1                           [59,2]1        [60,6]1         [61,10]1         [63,14]1                             [64,2]1          [65,4]1          [66,6]1          [68,8]1           [69,10]1           [70,12]1           [71,15]1           [72,17]1          |
-1,2             3,4             5,6             7,8             9,10            11,12             13,14             15,16              17,18                 19,20         21,22            23,24            25,26            27,28            29,30            31,32              33,34              35,36              37,38                 39,40         41,42            43,44            45,46            47,48            49,50            51,52              53,54              55,56              57,58                 59,60          61,62            63,64            65,66            67,68            69,70            71,72              73,74              75,76              77,78                 79,80          81,82            83,84            85,86            87,88            89,90            91,92              93,94              95,96              97,98                 99,100         101,102        103,104        105,106          107,108             109,110          111,112          113,114          115,116          117,118          119,120            121,122            123,124            125,126              127,128|
-(3,18,0)        (4,18,2)        (5,18,4)        (6,18,6)        (7,18,8)        (8,18,10)         (9,18,12)         (10,18,14)         (13,18,16)            (14,18)       (15,29,0)        (16,29,2)        (17,29,4)        (19,29,6)        (12,29,8)        (20,29,10)         (21,29,12)         (22,29,14)         (24,29,16)            (25,29)       (26,40,0)        (27,40,2)        (28,40,4)        (30,40,6)        (23,40,8)        (31,40,10)         (32,40,12)         (33,40,14)         (35,40,16)            (36,40)        (37,51,0)        (38,51,2)        (39,51,4)        (41,51,6)        (34,51,8)        (42,51,10)         (43,51,12)         (44,51,14)         (46,51,16)            (47,51)        (48,62,0)        (49,62,2)        (50,62,4)        (52,62,6)        (45,62,8)        (53,62,10)         (54,62,12)         (55,62,14)         (57,62,16)            (58,62)        (59,1,2)       (60,1,6)       (61,1,10)        (63,1,14)           (56,1)           (64,11,2)        (65,11,4)        (66,11,6)        (68,11,8)        (69,11,10)         (70,11,12)         (71,11,15)         (72,11,17)           (2,11) |
-""");
-
-        //stop(showTree());
-        if (Ex) ok(showTree(), """
-                                                                             0020                                                                                      0040                                                                                      0060                                                                                      0080                                                                                       0100                                                   0110                                                                                               |
-   0002   0004   0006   0008    0010     0012     0014     0016     0018              0022     0024     0026     0028     0030     0032     0034     0036     0038              0042     0044     0046     0048     0050     0052     0054     0056     0058              0062     0064     0066     0068     0070     0072     0074     0076     0078              0082     0084     0086     0088     0090     0092     0094     0096     0098                 0102       0104       0106       0108                  0112       0114       0116       0118       0120       0122       0124       0126       |
-1,2    3,4    5,6    7,8    9,10    11,12    13,14    15,16    17,18    19,20    21,22    23,24    25,26    27,28    29,30    31,32    33,34    35,36    37,38    39,40    41,42    43,44    45,46    47,48    49,50    51,52    53,54    55,56    57,58    59,60    61,62    63,64    65,66    67,68    69,70    71,72    73,74    75,76    77,78    79,80    81,82    83,84    85,86    87,88    89,90    91,92    93,94    95,96    97,98    99,100    101,102    103,104    105,106    107,108    109,110    111,112    113,114    115,116    117,118    119,120    121,122    123,124    125,126    127,128|
-""");
-
-        maxSteps(999_999_999);
-        execute();
-       }
-     };
-   }
-
-  static void test_rootFanOut ()
-   {          test_rootFanOut(true);
-              test_rootFanOut(false);
-   }
-
-  static void test_rootFanOut2 (boolean Ex)
-   {sayCurrentTestName();
-
-    final int  N = 128;
-    final Tree t = new Tree(new Build().maxLeafSize(8).maxBranchSize(9).rootFanLevels(4).branchFanOut(3).leafFanOut(2).numberOfNodes(N).immediate(Ex))
-     {protected void treeCode()
-       {new ForCount(One, new Int(N+1))
-         {void body(Int Index)
-           {insert(Index, Index.Mul(11));
-            dumpProgramState("AAAA");
-           }
-         };
-
-        height().ok(4);
-
-        //stop(mainMemoryMd5Sum());
-        ok(()->mainMemoryMd5Sum(), "8f2b871a363574249a86cc692c39a841");
-
-        //stop(printTree());
-        if (Ex) ok(printTree(), """
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           0054                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           (0,9)   77                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           [76,9]4                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-                                                                                                                                                           0018                                                                                                                                                                          0036                                                                                                                                                                                                                                                                                                                                                              0072                                                                                                                                                                          0090                                                                                                                                                                                                                                                     |
-                                                                                                                                                           (76,0,4)                                                                                                                                                                      (76,0,13) 50                                                                                                                                                                                                                                                                                                                                                      (77,0,8)                                                                                                                                                                      (77,0,13) 24                                                                                                                                                                                                                                             |
-                                                                                                                                                           [23,4]3                                                                                                                                                                       [37,13]3                                                                                                                                                                                                                                                                                                                                                          [63,8]3                                                                                                                                                                       [78,13]3                                                                                                                                                                                                                                                 |
-                                       0006                                                   0012                                                                                                                 0024                                                     0030                                                                                                                     0042                                                     0048                                                                                                                   0060                                                     0066                                                                                                                 0078                                                     0084                                                                                                                     0096                                                                    0106                                                                                                                 |
-                                       (23,76,4)                                              (23,76,13) 15                                                                                                        (37,76,4)                                                (37,76,13) 29                                                                                                            (50,76,4)                                                (50,76,13) 42                                                                                                          (63,77,4)                                                (63,77,13) 55                                                                                                        (78,77,4)                                                (78,77,13) 68                                                                                                            (24,77,8)                                                               (24,77,13) 7                                                                                                         |
-                                       [6,4]2                                                 [11,13]2                                                                                                             [19,4]2                                                  [25,13]2                                                                                                                 [33,4]2                                                  [38,13]2                                                                                                               [46,4]2                                                  [51,13]2                                                                                                             [59,4]2                                                  [64,13]2                                                                                                                 [72,8]2                                                                 [79,13]2                                                                                                             |
-       0002            0004                             0008              0010                                      0014               0016                                 0020               0022                                  0026               0028                                      0032               0034                                     0038               0040                                  0044               0046                                      0050               0052                                   0056               0058                                  0062               0064                                      0068               0070                                 0074               0076                                  0080               0082                                      0086               0088                                     0092               0094                                  0098               0100                                                                          0114                                    0122                              |
-       (6,23,4)        (6,23,13) 5                      (11,23,4)         (11,23,13) 10                             (15,23,4)          (15,23,13) 14                        (19,37,4)          (19,37,13) 18                         (25,37,4)          (25,37,13) 22                             (29,37,4)          (29,37,13) 28                            (33,50,4)          (33,50,13) 32                         (38,50,4)          (38,50,13) 36                             (42,50,4)          (42,50,13) 41                          (46,63,4)          (46,63,13) 45                         (51,63,4)          (51,63,13) 49                             (55,63,4)          (55,63,13) 54                        (59,78,4)          (59,78,13) 58                         (64,78,4)          (64,78,13) 62                             (68,78,4)          (68,78,13) 67                            (72,24,4)          (72,24,13) 71                         (79,24,4)          (79,24,13) 1                                                                  (7,24,13)                               (7,24,17) 2                       |
-       [3,4]1          [4,13]1                          [8,4]1            [9,13]1                                   [12,4]1            [13,13]1                             [16,4]1            [17,13]1                              [20,4]1            [21,13]1                                  [26,4]1            [27,13]1                                 [30,4]1            [31,13]1                              [34,4]1            [35,13]1                                  [39,4]1            [40,13]1                               [43,4]1            [44,13]1                              [47,4]1            [48,13]1                                  [52,4]1            [53,13]1                             [56,4]1            [57,13]1                              [60,4]1            [61,13]1                                  [65,4]1            [66,13]1                                 [69,4]1            [70,13]1                              [73,4]1            [74,13]1                                                                      [80,13]1                                [81,17]1                          |
-1,2            3,4                5,6           7,8              9,10                  11,12               13,14             15,16                  17,18          19,20             21,22                  23,24           25,26             27,28                  29,30               31,32             33,34                  35,36              37,38             39,40                  41,42           43,44             45,46                  47,48               49,50             51,52                  53,54            55,56             57,58                  59,60           61,62             63,64                  65,66               67,68             69,70                  71,72          73,74             75,76                  77,78           79,80             81,82                  83,84               85,86             87,88                  89,90              91,92             93,94                  95,96           97,98             99,100                101,102,103,104,105,106            107,108,109,110,111,112,113,114         115,116,117,118,119,120,121,122           123,124,125,126,127,128|
-(3,6,4)        (4,6,13)           (5,6)         (8,11,4)         (9,11,13)             (10,11)             (12,15,4)         (13,15,13)             (14,15)        (16,19,4)         (17,19,13)             (18,19)         (20,25,4)         (21,25,13)             (22,25)             (26,29,4)         (27,29,13)             (28,29)            (30,33,4)         (31,33,13)             (32,33)         (34,38,4)         (35,38,13)             (36,38)             (39,42,4)         (40,42,13)             (41,42)          (43,46,4)         (44,46,13)             (45,46)         (47,51,4)         (48,51,13)             (49,51)             (52,55,4)         (53,55,13)             (54,55)        (56,59,4)         (57,59,13)             (58,59)         (60,64,4)         (61,64,13)             (62,64)             (65,68,4)         (66,68,13)             (67,68)            (69,72,4)         (70,72,13)             (71,72)         (73,79,4)         (74,79,13)            (1,79)                             (80,7,13)                               (81,7,17)                                 (2,7)                  |
-""");
-
-        //stop(showTree());
-        if (Ex) ok(showTree(), """
-                                                                                                                                                                                                                                      0054                                                                                                                                                                                                                                                                                                                                        |
-                                                                    0018                                                                             0036                                                                                                                                                              0072                                                                             0090                                                                                                                                                                      |
-                 0006                    0012                                                  0024                       0030                                                  0042                       0048                                                  0060                       0066                                                  0078                       0084                                                  0096                                          0106                                                                                             |
-   0002   0004          0008    0010              0014     0016              0020     0022              0026     0028              0032     0034              0038     0040              0044     0046              0050     0052              0056     0058              0062     0064              0068     0070              0074     0076              0080     0082              0086     0088              0092     0094              0098      0100                                                          0114                               0122                       |
-1,2    3,4    5,6    7,8    9,10    11,12    13,14    15,16    17,18    19,20    21,22    23,24    25,26    27,28    29,30    31,32    33,34    35,36    37,38    39,40    41,42    43,44    45,46    47,48    49,50    51,52    53,54    55,56    57,58    59,60    61,62    63,64    65,66    67,68    69,70    71,72    73,74    75,76    77,78    79,80    81,82    83,84    85,86    87,88    89,90    91,92    93,94    95,96    97,98    99,100    101,102,103,104,105,106    107,108,109,110,111,112,113,114    115,116,117,118,119,120,121,122    123,124,125,126,127,128|
-""");
-
-        maxSteps(999_999_999);
-        execute();
-       }
-     };
-   }
-
-  static void test_rootFanOut2 ()
-   {          test_rootFanOut2(true);
-              test_rootFanOut2(false);
-   }
-
-
-  static void test_rootFanOut3 (boolean Ex)
-   {sayCurrentTestName();
-    //if (true) return;                                                                                                 // Not sure what this test proves
-    final int  N = 256;
-    final Tree t = new Tree(new Build().maxLeafSize(8).maxBranchSize(9).rootFanLevels(2).branchFanOut(3).leafFanOut(2).numberOfNodes(N).immediate(Ex))
-     {protected void treeCode()
-       {new ForCount(One, new Int(N+1))
-         {void body(Int Index)
-           {insert(Index, Index.Mul(11));
-            dumpProgramState("AAAA");
-           }
-         };
-
-        height().ok(3);
-
-        //stop(mainMemoryMd5Sum());
-        ok(()->mainMemoryMd5Sum(), "17021c6287b0beab0185c51e5064c45e");
-
-        //stop(printTree());
-        if (Ex) ok(printTree(), """
-                                                                                                                                                                                                      0046                                                                                                                                                                                                                                                                     0110                                                                                                                                                                                                                                                                                                                          0174                                                                                                                                                                                                0214                                                                                                                                                                                                               |
-                                                                                                                                                                                                      (0,14)                                                                                                                                                                                                                                                                   (0,15)                                                                                                                                                                                                                                                                                                                        (0,16)                                                                                                                                                                                              (0,17)  6                                                                                                                                                                                                          |
-                                                                                                                                                                                                      [14,14]2                                                                                                                                                                                                                                                                 [23,15]2                                                                                                                                                                                                                                                                                                                      [32,16]2                                                                                                                                                                                            [1,17]2                                                                                                                                                                                                            |
-        0002            0004            0006                        0014                           0022                            0030                            0038                                                              0054                           0062                           0070                           0078                           0086                            0094                               0102                                                                              0118                                   0126                                   0134                                   0142                                   0150                                    0158                                    0166                                                                              0182                                  0190                                  0198                                   0206                                                                              0222                                  0230                                  0238                                   0246                   0250                             |
-        (14,0,2)        (14,0,4)        (14,0,6)                    (14,0,8)                       (14,0,10)                       (14,0,12)                       (14,0,14) 11                                                      (23,0,2)                       (23,0,4)                       (23,0,6)                       (23,0,8)                       (23,0,10)                       (23,0,12)                          (23,0,14) 21                                                                      (32,0,2)                               (32,0,4)                               (32,0,6)                               (32,0,8)                               (32,0,10)                               (32,0,12)                               (32,0,14) 30                                                                      (1,0,2)                               (1,0,6)                               (1,0,10)                               (1,0,14) 36                                                                       (6,0,2)                               (6,0,6)                               (6,0,10)                               (6,0,14)               (6,0,16) 2                       |
-        [3,2]1          [4,4]1          [5,6]1                      [7,8]1                         [8,10]1                         [9,12]1                         [10,14]1                                                          [12,2]1                        [15,4]1                        [13,6]1                        [17,8]1                        [18,10]1                        [19,12]1                           [20,14]1                                                                          [22,2]1                                [24,4]1                                [16,6]1                                [26,8]1                                [27,10]1                                [28,12]1                                [29,14]1                                                                          [31,2]1                               [33,6]1                               [25,10]1                               [35,14]1                                                                          [37,2]1                               [38,6]1                               [39,10]1                               [40,14]1               [34,16]1                         |
-1,2             3,4             5,6             7,8,9,10,11,12,13,14        15,16,17,18,19,20,21,22         23,24,25,26,27,28,29,30         31,32,33,34,35,36,37,38            39,40,41,42,43,44,45,46        47,48,49,50,51,52,53,54        55,56,57,58,59,60,61,62        63,64,65,66,67,68,69,70        71,72,73,74,75,76,77,78        79,80,81,82,83,84,85,86         87,88,89,90,91,92,93,94         95,96,97,98,99,100,101,102            103,104,105,106,107,108,109,110        111,112,113,114,115,116,117,118        119,120,121,122,123,124,125,126        127,128,129,130,131,132,133,134        135,136,137,138,139,140,141,142        143,144,145,146,147,148,149,150         151,152,153,154,155,156,157,158         159,160,161,162,163,164,165,166            167,168,169,170,171,172,173,174        175,176,177,178,179,180,181,182       183,184,185,186,187,188,189,190       191,192,193,194,195,196,197,198        199,200,201,202,203,204,205,206           207,208,209,210,211,212,213,214         215,216,217,218,219,220,221,222       223,224,225,226,227,228,229,230       231,232,233,234,235,236,237,238        239,240,241,242,243,244,245,246        247,248,249,250          251,252,253,254,255,256|
-(3,14,2)        (4,14,4)        (5,14,6)        (7,14,8)                    (8,14,10)                       (9,14,12)                       (10,14,14)                         (11,14)                        (12,23,2)                      (15,23,4)                      (13,23,6)                      (17,23,8)                      (18,23,10)                      (19,23,12)                      (20,23,14)                            (21,23)                                (22,32,2)                              (24,32,4)                              (16,32,6)                              (26,32,8)                              (27,32,10)                              (28,32,12)                              (29,32,14)                                 (30,32)                                (31,1,2)                              (33,1,6)                              (25,1,10)                              (35,1,14)                                 (36,1)                                  (37,6,2)                              (38,6,6)                              (39,6,10)                              (40,6,14)                              (34,6,16)                (2,6)                  |
-""");
-
-//        stop(showTree());
-//        if (Ex) ok(showTree(), """
-//                                                                                                                       0036                                                                                                                                                                                                              0098                                                                                                                                                                                                                                                                                   0162                                                                                                                                                                                                                                                                                    0226                                                                                                                                |
-//   0002   0004   0006              0012                 0018                 0024                 0030                                      0042                       0050                       0058                       0066                       0074                       0082                       0090                                                         0106                               0114                               0122                               0130                               0138                               0146                               0154                                                                  0170                               0178                               0186                               0194                               0202                               0210                               0218                                                                  0234                               0242                               0250                       |
-//1,2    3,4    5,6    7,8,9,10,11,12    13,14,15,16,17,18    19,20,21,22,23,24    25,26,27,28,29,30    31,32,33,34,35,36    37,38,39,40,41,42    43,44,45,46,47,48,49,50    51,52,53,54,55,56,57,58    59,60,61,62,63,64,65,66    67,68,69,70,71,72,73,74    75,76,77,78,79,80,81,82    83,84,85,86,87,88,89,90    91,92,93,94,95,96,97,98    99,100,101,102,103,104,105,106    107,108,109,110,111,112,113,114    115,116,117,118,119,120,121,122    123,124,125,126,127,128,129,130    131,132,133,134,135,136,137,138    139,140,141,142,143,144,145,146    147,148,149,150,151,152,153,154    155,156,157,158,159,160,161,162    163,164,165,166,167,168,169,170    171,172,173,174,175,176,177,178    179,180,181,182,183,184,185,186    187,188,189,190,191,192,193,194    195,196,197,198,199,200,201,202    203,204,205,206,207,208,209,210    211,212,213,214,215,216,217,218    219,220,221,222,223,224,225,226    227,228,229,230,231,232,233,234    235,236,237,238,239,240,241,242    243,244,245,246,247,248,249,250    251,252,253,254,255,256|
-//""");
-
-        maxSteps(999_999_999);
-        execute();
-       }
-     };
-   }
-
-  static void test_rootFanOut3 ()
-   {          test_rootFanOut3(true);
-            //test_rootFanOut3(false);                                                                                  // Github keeps running out of memory
-   }
-
   static void test_traverse (boolean Ex)
    {sayCurrentTestName();
 
@@ -3354,6 +3201,8 @@ Leaf   at:  12 size:   2, count:   2
          {void body(Int Index)
            {final Int k = new Int(N+1).Sub(Index);
             insert(Index, Index.Mul(11));
+            new I() {void a() {ok(countLocks(), 1); } boolean trace() {return false;}};
+            freeAllLocks();
            }
          };
         dumpMainMemory(resultsFile);
@@ -3444,6 +3293,8 @@ Leaf   at:  12 size:   2, count:   2
 
             final Int d = k.Mul(11);
             insert(k, d);
+            new I() {void a() {ok(countLocks(), 1); } boolean trace() {return false;}};
+            freeAllLocks();
            }
          };
         dumpMainMemory(resultsFile);
@@ -3516,6 +3367,7 @@ Leaf   at:  12 size:   2, count:   2
          {void body(Int Index)
            {final Bint d = delete(Index);
             d.i().ok(Index.Mul(11));
+            new I() {void a() {ok(countLocks(), 0); } boolean trace() {return false;}};
 
             dumpMainMemory(f, Index);
            }
@@ -3883,6 +3735,7 @@ Leaf   at:  12 size:   2, count:   2
           new ForCount(One, new Int(N+1))
            {void body(Int Index)
              {delete(Index).i().ok(Index.Mul(11));
+              new I() {void a() {ok(countLocks(), 0); } boolean trace() {return false;}};
               dumpMainMemory(F, Index);
              }
            };
@@ -4307,6 +4160,7 @@ Leaf   at:  12 size:   2, count:   2
              };
             k.TW();                                                                                                     // Write key into variable
             delete(k).ok(k.Mul(11));
+            new I() {void a() {ok(countLocks(), 0); } boolean trace() {return false;}};
 
             dumpMainMemory(f, Index);
            }
@@ -4572,17 +4426,17 @@ Leaf   at:  12 size:   2, count:   2
     if (runTest( 8)) test_deleteRandom32();
     if (runTest( 9)) test_update();
     if (runTest(10)) test_find();
-    //if (runTest(11)) test_rootFanOut();
-    //if (runTest(12)) test_rootFanOut2();
-    //if (runTest(13)) test_rootFanOut3();
-    if (runTest(14)) test_traverse();
-    if (runTest(15)) test_csFind();
-    if (runTest(16)) test_csInsertAscending();
-    if (runTest(17)) test_csInsertDescending();
-    if (runTest(18)) test_csInsertRandom();
-    if (runTest(19)) test_csDeleteAscending();
-    if (runTest(20)) test_csDeleteDescending();
-    if (runTest(21)) test_csDeleteRandom();
+    if (runTest(11)) test_traverse();
+    if (runTest(12)) test_csFind();
+    if (runTest(13)) test_csInsertAscending();
+    if (runTest(14)) test_csInsertDescending();
+    if (runTest(15)) test_csInsertRandom();
+    if (runTest(16)) test_csDeleteAscending();
+    if (runTest(17)) test_csDeleteDescending();
+    if (runTest(18)) test_csDeleteRandom();
+    if (runTest(19)) {}
+    if (runTest(20)) {}
+    if (runTest(21)) {}
     if (runTest(22)) {}
     if (runTest(23)) {}
     if (runTest(24)) {}
@@ -4595,31 +4449,6 @@ Leaf   at:  12 size:   2, count:   2
     if (runTest(31)) {}
     if (runTest(32)) {}
    }
-
-  static void newTests()                                                                                                // Tests being worked on
-   {//oldTests();
-    test_csInsertAscending();
-   }
-
-  public static void main(String[] args)                                                                                // Test if called as a program
-   {mainArguments = args;                                                                                               // Test groups if supplied
-    try                                                                                                                 // Get a traceback in a format clickable in Geany if something goes wrong to speed up debugging.
-     {deleteAllFilesInVerilogTestsFolder();                                                                             // Delete generated Verilog files created by a prior run of the current test
-      if (github_action) oldTests(); else newTests();                                                                   // Tests to run
-      //if (coverageAnalysis) coverageAnalysis(12);                                                                     // Coverage analysis
-      //say(subPrint());
-      printExecutionCoverageGlobal(4);                                                                                  // Find locations in the java code that generated instructions that were never tested
-      testSummary();                                                                                                    // Summarize test results
-      executionStatistics();                                                                                            // Program execution statistics
-      System.exit(testsFailed);
-     }
-    catch(Exception e)                                                                                                  // Get a traceback in a format clickable in Geany
-     {say(e);
-      say(fullTraceBack(e));
-      System.exit(1);
-     }
-   }
- }
 // perl -M"MakeWithPerl" -e"MakeWithPerl::makeWithPerl" -I/home/phil/perl/cpan/MakeWithPerl/lib -- --run "/home/phil/btreeList/Tree.java" --javaHome "/home/phil/btreeList" (in directory: /home/phil/btreeList)
 
 /*
@@ -4640,9 +4469,10 @@ perhaps sha256.
 In key folding mode, each node stores a common prefix for its full keys.
 
 Nodes higher up the tree each store a shorter common key prefix. They construct complete keys by aggregating blocks of
-neighboring sub keys. As we descend the tree, each node stores progressively more of the common key prefix. Consequently,
-the remaining portions of the full keys can be represented by progressively smaller blocks of sub keys, eventually requiring only a
-single sub key. When keys are not folded the key prefix is not used and the sub keys correspond directly to full keys.
+neighboring sub keys. As we descend the tree, each node stores progressively more of the common key prefix.
+Consequently, the remaining portions of the full keys can be represented by progressively smaller blocks of sub keys,
+eventually requiring only a single sub key. When keys are not folded the key prefix is not used and the sub keys
+correspond directly to full keys.
 
 Data stored in folded keys is always the same length. If larger data units are required, we can simply append a
 sequence number to a full key and use it to index the additional data.
@@ -4664,4 +4494,40 @@ principle applies here.
 As we descend the tree, the smaller units of information give us progressively more room for manoeuvre. We can
 distribute information more flexibly, exploit finer-grained parallelism and increase concurrency without imposing
 unnecessary complexity on the higher levels.
+
+# Locking Strategy
+
+The simplest strategy would be to allow all locks to persist until the end of the transaction, then release them en
+masse, except for the lock on the leaf in which the search key was found or into which the insertion took place. If the
+search key was not found, no locks are retained.
+
+This would be suboptimal because the root would suffer considerable contention from different transactions processing
+concurrently. Instead, an effort is made to unlock areas as soon as it is clear that they are no longer needed, thereby
+increasing concurrency. Any remaining excess locks are then released at the end of the transaction.
+
 */
+
+  static void newTests()                                                                                                // Tests being worked on
+   {//oldTests();
+    test_csInsertRandom();
+   }
+
+  public static void main(String[] args)                                                                                // Test if called as a program
+   {mainArguments = args;                                                                                               // Test groups if supplied
+    try                                                                                                                 // Get a traceback in a format clickable in Geany if something goes wrong to speed up debugging.
+     {deleteAllFilesInVerilogTestsFolder();                                                                             // Delete generated Verilog files created by a prior run of the current test
+      if (github_action) oldTests(); else newTests();                                                                   // Tests to run
+      //if (coverageAnalysis) coverageAnalysis(12);                                                                     // Coverage analysis
+      //say(subPrint());
+      printExecutionCoverageGlobal(4);                                                                                  // Find locations in the java code that generated instructions that were never tested
+      testSummary();                                                                                                    // Summarize test results
+      executionStatistics();                                                                                            // Program execution statistics
+      System.exit(testsFailed);
+     }
+    catch(Exception e)                                                                                                  // Get a traceback in a format clickable in Geany
+     {say(e);
+      say(fullTraceBack(e));
+      System.exit(1);
+     }
+   }
+ }
