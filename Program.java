@@ -4,7 +4,6 @@
 //----------------------------------------------------------------------------------------------------------------------
 // Log changes to memory so that the changes can be undone
 // Add current transaction field to the end of memory after height so that each memory area can record the transaction currently being used to process it and thus make the memory area wait for a transaction to finish before another transaction can start processing the same block of memory
-// Remove initializeJavaMemory(), initializeJavaVars() if possible and move loadMemory call to Memory constructor except initialize vars is needed to debug remoteExecution
 // If remote within remote works replace original versions with *Remote versions
 // Reduce memory used by InstructionMatches
 // How many variables are actually used on the servers versus the client?
@@ -467,7 +466,7 @@ public class Program extends Test                                               
 
 //D1 Computable                                                                                                         // Computable operations on boolean and integer data
 
-  interface Computable extends Comparable<Computable> // permits Bit, Int, Bint, Memory.Ref
+  interface Computable extends Comparable<Computable>                                                                   // Permits Bit, Int, Bint, Memory.Ref
    {default int compareTo(Computable that)
      {if (this instanceof Bit b) return that instanceof Bit B ? Integer.compare(b.id, B.id) : -1;                       // Bits precede all other types
       if (that instanceof Bit  ) return                                                       +1;                       // Non-Bits follow Bits
@@ -2238,10 +2237,6 @@ endmodule
     intMemory().reallocate(nextIntId);                                                                                  // Resize integer memory now we know how big to make it
     bitMemory().reallocate(nextBitId);                                                                                  // Resize boolean memory now we know how big to make it
 
-//  initializeJavaMemory();                                                                                             // Initialize memory
-//  initializeJavaVars();                                                                                               // Initialize variables
-//  if (mainMemory.memoryFile != null) mainMemory.loadMemory(mainMemory.memoryFile);                                    // Load memory from a file
-
     if (!suppressInstructionCoverage) initializeInstructionCoverage();                                                  // Update instruction coverage by location in Java code where instruction was generated
     if (!generateVerilog) say(f("            Code size: %,12d", codeSize()));                                           // Code size check unless we are executing Verilog in which case the code size will be printed after the preparation of the Verilog equivalent so that the uncompressed code size can be compared with the compressed code size
 
@@ -2271,7 +2266,7 @@ endmodule
     if (steps >= maxSteps && pc >= 0 && pc < codeSize()) stop("Out of steps after step:", steps);                       // Show ran out of steps
     if (!generateVerilog)
      {final int c = codeSize(), v = ints.size() + bits.size();
-      say(f("            Execution: %,12d, code: %4d, vars: %4d", steps, c, v));                                        // Show number of steps unless we are going to print this in during the Verilog process
+      say(f("            Execution: %,12d, code: %,4d, vars: %,4d", steps, c, v));                                      // Show number of steps unless we are going to print this in during the Verilog process
      }
     if (subs .size() > 0) stop("Subroutine starts contains:",  subs);                                                   // Confirm that all subroutine opens had matching closes
     if (checkLocks) checkAllLocksHaveBeenReleased();                                                                    // Optionally confirm that all locks have been released
@@ -3222,33 +3217,25 @@ endmodule
 
 //D1 Locking                                                                                                            // Methods for locking area of memory
 
-//void      getLock (Memory Memory, int Area) {Memory. getLockInstruction(Area);}                                       // Create an instruction to get a lock for a transaction against the specified memory
   void      getLock (Memory Memory, Int Area) {zz(); Memory. getLockInstruction(Area);}                                 // Create an instruction to get a lock for a transaction against the specified memory
-//void     freeLock (Memory Memory, int Area) {Memory.freeLockInstruction(Area);}                                       // Create an instruction to get a lock for a transaction against the specified memory
   void     freeLock (Memory Memory, Int Area) {zz(); Memory.freeLockInstruction(Area);}                                 // Create an instruction to get a lock for a transaction against the specified memory
 
-//Bit      isLocked (Memory Memory, Int Area) {return new Bit("isLocked").set(Memory.isLocked(Area));}                  // Create an instruction to get a lock for a transaction
   void freeAllLocks (Memory Memory)           {zz(); Memory.freeAllLocksInstruction();}                                 // Create an instruction to free all the locks held by a transaction
   void freeAllLocksExcept (Memory Memory, Int...Areas) {zz(); Memory.freeAllLocksExceptInstruction(Areas);}             // Create an instruction to free all the locks held by a transaction
 
-//String  dumpLocks (Memory Memory)           {return Memory.dumpLocks();}                                              // Dump the locks
   String printLocks (Memory Memory)           {zz(); return Memory.printLocks();}                                       // Print the locks
 
   boolean                   isLocked (Memory Memory, int Area) {zz(); return lockDetails(Memory, Area) != null;}        // Check that a lock exists in the specified memory
   Memory.Locks.Lock      lockDetails (Memory Memory, int Area) {zz(); return Memory.locks.locks.get(Area);}             // Get details of a lock in the specified memory
   void checkAllLocksHaveBeenReleased (Memory Memory)           {zz(); Memory.checkAllLocksHaveBeenReleased();}          // Confirm that all locks have been released unless this is a sub program
 
-//void      getLock (int Area) {program(). getLock(mainMemory, Area);}                                                  // Create an instruction to get a lock for a transaction against the specified memory
   void      getLock (Int Area) {zz(); program(). getLock(mainMemory, Area);}                                            // Create an instruction to get a lock for a transaction against the specified memory
-//void     freeLock (int Area) {program().freeLock(mainMemory, Area);}                                                  // Create an instruction to get a lock for a transaction against the specified memory
   void     freeLock (Int Area) {zz(); program().freeLock(mainMemory, Area);}                                            // Create an instruction to get a lock for a transaction against the specified memory
 
-//Bit      isLocked (Int Area) {return program().isLocked(    mainMemory, Area);}                                       // Create an instruction to get a lock for a transaction
   boolean  isLocked (int Area) {zz(); return program().lockDetails( mainMemory, Area) != null;}                         // Check that a lock exists in the specified memory
   void freeAllLocks ()         {zz();        program().freeAllLocks(mainMemory);}                                       // Create an instruction to free all the locks held by a transaction
   void freeAllLocksExcept (Int...Areas) {zz(); program().freeAllLocksExcept(mainMemory, Areas);}                        // Create an instruction to free all the locks held by a transaction except for the specified ones
 
-//String  dumpLocks ()         {return program(). dumpLocks(  mainMemory);}                                             // Dump the locks
   String printLocks ()         {zz(); return program().printLocks(  mainMemory);}                                       // Print the locks
   int    countLocks ()         {zz(); return program().mainMemory.locks.size();}                                        // Print the locks
 
@@ -3338,13 +3325,7 @@ endmodule
       if (Instructions) {X.putInt(start); X.putInt(finish);}                                                            // Range of instructions to be executed if requested
 
       for (Computable c : Parameters)                                                                                   // Load each parameter
-       {//switch (c)                                                                                                    // Check for constants which should not be transferred. Normally constants should not be transferred as they are already known on the server, but during development it is sometimes easier to permit this rather than refactor the code immediately
-        // {case Bit  B -> {if (B.constant) stopIn("No need to transfer :", B, B.traceBack, "\nin remote execution request at:\n", traceBack);}
-        //  case Int  I -> {if (I.constant) stopIn("No need to transfer :", I, I.traceBack, "\nin remote execution request at:\n", traceBack);}
-        //  case Bint C -> {}
-        //  default     ->  stop("Unknown computable type:"+c);
-        // }
-        switch (c)
+       {switch (c)
          {case Bit        B -> {X.putInt(B.b() ? 1 : 0);}
           case Int        I -> {X.putInt(I.i());}
           case Bint       C -> {X.putInt(C.b.i ? 1 : 0); if (C.b.i) X.putInt(C.ii());}                                  // Send the associated integer only if it is valid
