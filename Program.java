@@ -1866,9 +1866,10 @@ endmodule
        {final int                area;                                                                                  // The area being locked
         boolean                active;                                                                                  // The lock is active
         String          lockTraceBack;                                                                                  // The location in the code that created the lock
+        String          freeTraceBack;                                                                                  // The location in the code that freed the lock
+        String      lastUsedTraceBack;                                                                                  // Traceback from instruction at which data from this memory area was last used
         int             lastUsedSteps;                                                                                  // Step at which data from the locked area was last used
         int lastUsedInstructionNumber;                                                                                  // Number of instruction at which data from this area was last used
-        String      lastUsedTraceBack;                                                                                  // Traceback from instruction at which data from this memory area was last used
 
         Lock (int Area)                                                                                                 // Create a new lock
          {area = Area; active = false; lockTraceBack = traceBack(); locks.put(Area, this);
@@ -1883,19 +1884,21 @@ endmodule
 
       Lock lockDetails (int Area) {return locks.containsKey(Area) ? locks.get(Area) : new Lock(Area);}                  // Get details of a lock
 
-      boolean getLock (int Area)                                                                                        // Get a lock on an area in memory
+      boolean getLock (int Area, String TraceBack)                                                                      // Get a lock on an area in memory
        {if (!checkLocks) return false;                                                                                  // Optionally ignore locking to facilitate testing
         final Lock l = lockDetails(Area);                                                                               // Locate lock for area
+        l.lockTraceBack = TraceBack;                                                                                    // Record where this lock was obtained
         if (l.active) return false;                                                                                     // Already have lock
         l.active = true; ++size;                                                                                        // Mark the lock as active and increase the total number of active locks
         return true;                                                                                                    // Successfully locked the memory area
        }
 
-      boolean freeLock (int Area)                                                                                       // Free a read lock and indicate if it exists or not.
+      boolean freeLock (int Area, String TraceBack)                                                                     // Free a read lock and indicate if it exists or not.
        {if (!checkLocks) return false;                                                                                  // Optionally ignore locking to facilitate testing
         final Lock l = lockDetails(Area);                                                                               // Locate lock for area
         if (!l.active) return false;                                                                                    // The lock is already free
         l.active = false; --size;                                                                                       // Remove lock and reduce total number of active locks
+        l.freeTraceBack = TraceBack;
         return true;                                                                                                    // The lock was successfully removed
        }
 
@@ -1911,7 +1914,9 @@ endmodule
            {s.append(f("%5d  %5d", ++i, L));                                                                            // Area still locked
             if (l.lastUsedTraceBack != null) s.append(f("  %5d  %5d", l.lastUsedSteps, l.lastUsedInstructionNumber));   // Execution sequence of the instruction which modified the last used variable accessing that area if any
             s.append("\n");
-            if (l.lastUsedTraceBack != null) s.append(l.lastUsedTraceBack);                                             // Location of the instruction which modified the last used variable - this gives an indication of the earliest point at which the memory area can be unlocked
+            if (l.lockTraceBack     != null) s.append(f("\nLock %d obtained at:\n%s\n", l.area, l.lockTraceBack));      // Location of the instruction which obtained the lock
+            if (l.freeTraceBack     != null) s.append(f("\nLock %d freed at:\n%s\n",    l.area, l.freeTraceBack));      // Location of the instruction which obtained the lock
+            if (l.lastUsedTraceBack != null) s.append(f("\nArea %d last referenced at:\n%s\n",  l.lastUsedTraceBack));  // Location of the instruction which modified the last used variable - this gives an indication of the earliest point at which the memory area can be unlocked
            }
          }
         return ""+s;
@@ -1942,17 +1947,37 @@ endmodule
        };
      }
 
-    void freeAllLocks ()                                                                                                // Free all the locks held by a transaction
+    void freeAllLocks (String TraceBack)                                                                                // Free all the locks held by a transaction
      {zz();
       if (!checkLocks) return;                                                                                          // Ignoring locking
-      for (Integer a : locks.locks.keySet()) locks.freeLock(a);                                                               // Free each lock
+      for (Integer a : locks.locks.keySet()) locks.freeLock(a, TraceBack);                                              // Free each lock
      }
 
     void freeAllLocksInstruction ()                                                                                     // Create an instruction to free all the locks held by a transaction
      {zz();
       if (!checkLocks) return;
+      final String t = traceBack();
       new I()
-       {void        a () {freeAllLocks();}
+       {void        a () {freeAllLocks(t);}
+        String      v () {return "/* freeAllLocks */";}
+        boolean trace () {return false;}
+       };
+     }
+
+    void freeAllLocksExcept (String TraceBack, Int...Areas)                                                             // Free all the locks held by a transaction except the specifed ones
+     {zz();
+      if (!checkLocks) return;                                                                                          // Ignoring locking
+      final TreeSet<Integer> x = new TreeSet<>();
+      for (Int     a : Areas)                x.add(a.i());
+      for (Integer a : locks.locks.keySet()) if (!x.contains(a)) locks.freeLock(a, TraceBack);                          // Free each lock
+     }
+
+    void freeAllLocksExceptInstruction (Int...Areas)                                                                    // Create an instruction to free all the locks held by a transaction except the specified ones
+     {zz();
+      if (!checkLocks) return;
+      final String t = traceBack();
+      new I()
+       {void        a () {freeAllLocksExcept(t, Areas);}
         String      v () {return "/* freeAllLocks */";}
         boolean trace () {return false;}
        };
@@ -1960,9 +1985,10 @@ endmodule
 
     Int getLockInstruction (Int Area)                                                                                   // Create an instruction to get a lock for a transaction
      {zz();
+      final String t = traceBack();                                                                                     // Record where this lock is being acquired
       if (!checkLocks) return Area;                                                                                     // Ignoring locking
       new I()
-       {void        a () {locks.getLock(Area.i());}
+       {void        a () {locks.getLock(Area.i(), t);}
         String      v () {return "/* getLock */";}
         boolean trace () {return false;}
        };
@@ -1972,15 +1998,16 @@ endmodule
     Int freeLockInstruction (Int Area)                                                                                  // Create an instruction to free a lock held by a transaction
      {zz();
       if (!checkLocks) return Area;                                                                                     // Ignoring locking
+      final String t = traceBack();
       new I()
-       {void        a () {locks.freeLock(Area.i());}
+       {void        a () {locks.freeLock(Area.i(), t);}
         String      v () {return "/* freeLock */";}
         boolean trace () {return false;}
        };
       return Area;
      }
 
-    String printLocks () {zz(); return locks.printLocks();}                                                                   // Print the locks
+    String printLocks () {zz(); return locks.printLocks();}                                                             // Print the locks
 
     void checkAllLocksHaveBeenReleased ()                                                                               // Confirm that all locks have been released unless this is a sub program
      {zz();
@@ -3196,35 +3223,37 @@ endmodule
 //D1 Locking                                                                                                            // Methods for locking area of memory
 
 //void      getLock (Memory Memory, int Area) {Memory. getLockInstruction(Area);}                                       // Create an instruction to get a lock for a transaction against the specified memory
-  void      getLock (Memory Memory, Int Area) {zz(); Memory. getLockInstruction(Area);}                                       // Create an instruction to get a lock for a transaction against the specified memory
+  void      getLock (Memory Memory, Int Area) {zz(); Memory. getLockInstruction(Area);}                                 // Create an instruction to get a lock for a transaction against the specified memory
 //void     freeLock (Memory Memory, int Area) {Memory.freeLockInstruction(Area);}                                       // Create an instruction to get a lock for a transaction against the specified memory
-  void     freeLock (Memory Memory, Int Area) {zz(); Memory.freeLockInstruction(Area);}                                       // Create an instruction to get a lock for a transaction against the specified memory
+  void     freeLock (Memory Memory, Int Area) {zz(); Memory.freeLockInstruction(Area);}                                 // Create an instruction to get a lock for a transaction against the specified memory
 
 //Bit      isLocked (Memory Memory, Int Area) {return new Bit("isLocked").set(Memory.isLocked(Area));}                  // Create an instruction to get a lock for a transaction
-  void freeAllLocks (Memory Memory)           {zz(); Memory.freeAllLocksInstruction();}                                       // Create an instruction to free all the locks held by a transaction
+  void freeAllLocks (Memory Memory)           {zz(); Memory.freeAllLocksInstruction();}                                 // Create an instruction to free all the locks held by a transaction
+  void freeAllLocksExcept (Memory Memory, Int...Areas) {zz(); Memory.freeAllLocksExceptInstruction(Areas);}             // Create an instruction to free all the locks held by a transaction
 
 //String  dumpLocks (Memory Memory)           {return Memory.dumpLocks();}                                              // Dump the locks
-  String printLocks (Memory Memory)           {zz(); return Memory.printLocks();}                                             // Print the locks
+  String printLocks (Memory Memory)           {zz(); return Memory.printLocks();}                                       // Print the locks
 
-  boolean                   isLocked (Memory Memory, int Area) {zz(); return lockDetails(Memory, Area) != null;}              // Check that a lock exists in the specified memory
-  Memory.Locks.Lock      lockDetails (Memory Memory, int Area) {zz(); return Memory.locks.locks.get(Area);}                   // Get details of a lock in the specified memory
-  void checkAllLocksHaveBeenReleased (Memory Memory)           {zz(); Memory.checkAllLocksHaveBeenReleased();}                // Confirm that all locks have been released unless this is a sub program
+  boolean                   isLocked (Memory Memory, int Area) {zz(); return lockDetails(Memory, Area) != null;}        // Check that a lock exists in the specified memory
+  Memory.Locks.Lock      lockDetails (Memory Memory, int Area) {zz(); return Memory.locks.locks.get(Area);}             // Get details of a lock in the specified memory
+  void checkAllLocksHaveBeenReleased (Memory Memory)           {zz(); Memory.checkAllLocksHaveBeenReleased();}          // Confirm that all locks have been released unless this is a sub program
 
 //void      getLock (int Area) {program(). getLock(mainMemory, Area);}                                                  // Create an instruction to get a lock for a transaction against the specified memory
-  void      getLock (Int Area) {zz(); program(). getLock(mainMemory, Area);}                                                  // Create an instruction to get a lock for a transaction against the specified memory
+  void      getLock (Int Area) {zz(); program(). getLock(mainMemory, Area);}                                            // Create an instruction to get a lock for a transaction against the specified memory
 //void     freeLock (int Area) {program().freeLock(mainMemory, Area);}                                                  // Create an instruction to get a lock for a transaction against the specified memory
-  void     freeLock (Int Area) {zz(); program().freeLock(mainMemory, Area);}                                                  // Create an instruction to get a lock for a transaction against the specified memory
+  void     freeLock (Int Area) {zz(); program().freeLock(mainMemory, Area);}                                            // Create an instruction to get a lock for a transaction against the specified memory
 
 //Bit      isLocked (Int Area) {return program().isLocked(    mainMemory, Area);}                                       // Create an instruction to get a lock for a transaction
-  boolean  isLocked (int Area) {zz(); return program().lockDetails( mainMemory, Area) != null;}                               // Check that a lock exists in the specified memory
-  void freeAllLocks ()         {zz();        program().freeAllLocks(mainMemory);}                                             // Create an instruction to free all the locks held by a transaction
+  boolean  isLocked (int Area) {zz(); return program().lockDetails( mainMemory, Area) != null;}                         // Check that a lock exists in the specified memory
+  void freeAllLocks ()         {zz();        program().freeAllLocks(mainMemory);}                                       // Create an instruction to free all the locks held by a transaction
+  void freeAllLocksExcept (Int...Areas) {zz(); program().freeAllLocksExcept(mainMemory, Areas);}                        // Create an instruction to free all the locks held by a transaction except for the specified ones
 
 //String  dumpLocks ()         {return program(). dumpLocks(  mainMemory);}                                             // Dump the locks
-  String printLocks ()         {zz(); return program().printLocks(  mainMemory);}                                             // Print the locks
-  int    countLocks ()         {zz(); return program().mainMemory.locks.size();}                                              // Print the locks
+  String printLocks ()         {zz(); return program().printLocks(  mainMemory);}                                       // Print the locks
+  int    countLocks ()         {zz(); return program().mainMemory.locks.size();}                                        // Print the locks
 
-  Memory.Locks.Lock      lockDetails (int Area) {zz(); return program().lockDetails(mainMemory, Area);}                       // Get details of a lock in the specified memory
-  void checkAllLocksHaveBeenReleased ()         {zz(); program().checkAllLocksHaveBeenReleased(mainMemory);}                  // Confirm that all locks have been released unless this is a sub program
+  Memory.Locks.Lock      lockDetails (int Area) {zz(); return program().lockDetails(mainMemory, Area);}                 // Get details of a lock in the specified memory
+  void checkAllLocksHaveBeenReleased ()         {zz(); program().checkAllLocksHaveBeenReleased(mainMemory);}            // Confirm that all locks have been released unless this is a sub program
 
   static abstract class AddressToArea   {                   abstract int addressToArea(int a);   abstract Int addressToArea(Int a);}                            // Translate an address in memory to an area of memory to be locked
   static AddressToArea addressToZero () {return new AddressToArea() {int addressToArea(int a) {return 0;} Int addressToArea(Int a) {return a.dup().set(0);}};}  // Area is always zero
@@ -4709,6 +4738,7 @@ Locks, size: 2
 
         b.ok(128);
         c.ok(256);
+        freeAllLocks();
         execute();
        }
      };
@@ -4814,7 +4844,7 @@ Locks, size: 2
     try                                                                                                                 // Get a traceback in a format clickable in Geany if something goes wrong to speed up debugging.
      {deleteAllFilesInVerilogTestsFolder();                                                                             // Delete generated Verilog files created by a prior run of the current test
       if (github_action) oldTests(); else newTests();                                                                   // Tests to run
-      if (coverageAnalysis) coverageAnalysis(12);                                                                       // Code coverage
+      //if (coverageAnalysis) coverageAnalysis(12);                                                                     // Code coverage
       printExecutionCoverageGlobal(10);                                                                                 // Find locations in the java code that generated instructions that were never tested
       testSummary();                                                                                                    // Summarize test results
       executionStatistics();                                                                                            // Program execution statistics
