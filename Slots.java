@@ -938,19 +938,20 @@ class Slots extends Program                                                     
 
       new If (p.lt(s))                                                                                                  // The nearest free slot is lower than nearest found key slot
        {void Then()
-         {final Runnable lower = new Runnable()                                                                         // The key should be inserted below the found key
+         {final Int S = new Int("Slot");                                                                                // Slot to insert into
+          final Runnable lower = new Runnable()                                                                         // The key should be inserted below the found key
            {public void run()
              {new If (s.Sub(p).eq(1))                                                                                   // Previous slot is free so no movement required
                {void Then()                                                                                             // Insert key immediately below nearest found key slot in an already empty slot
                  {final Bint L = usedSlotsToKeys.prevOne(p);                                                            // Previous used slot
                   final Int  l = new Int();                                                                             // Previous used slot
                   new If (L.notValid()) {void Then() {l.set(0);} void Else() {l.set(L).inc();}};                        // Last zero
-                  setSlotAndKey(P.set(l.add(p).down()), K.i(), Key);                                                    // Insert key in the middle zero
+                  S.set(l.add(p).down());                                                                               // Insert key in the middle zero
                  }
                 void Else()                                                                                             // Previous free slot has intervening occupied slots
                  {//Improvements Distribute block across any adjacent zeros
                   shiftDownOne (p.Inc(), s.Sub(p).dec());                                                               // Shift block starting one slot above lower free slot and ending one slot below nearest found key slot
-                  setSlotAndKey(P.set(s.Dec()), K.i(), Key);                                                            // Insert key immediately below nearest found key slot in a slot freed by moving the previous block down one step
+                  S.set(s.Dec());                                                                                       // Insert key immediately below nearest found key slot in a slot freed by moving the previous block down one step
                  }
                };
              }
@@ -959,7 +960,8 @@ class Slots extends Program                                                     
           final Runnable upper = new Runnable()                                                                         // The key should be inserted above the found key
            {public void run()
              {shiftDownOne(s, s.Sub(p));                                                                                // Shift block one slot up from nearest lower free slot and the nearest found key slot down one step
-              setSlotAndKey(P.set(s), K.i(), Key);                                                                      // Insert key in nearest found key slot
+              //setSlotAndKey(P.set(s), K.i(), Key);                                                                    // Insert key in nearest found key slot
+              S.set(s);                                                                                                 // Insert key in nearest found key slot
              }
            };
 
@@ -971,13 +973,15 @@ class Slots extends Program                                                     
               void Else() {upper.run();}                                                                                // Insert above nearest found key slot
              };
            }
+          setSlotAndKey(P.set(S), K.i(), Key);                                                                          // Set key in indicated slot
          }
 
         void Else()                                                                                                     // The nearest free slot is higher than nearest found key slot
-         {final Runnable lower = new Runnable()                                                                         // The key should be inserted below the found key
+         {final Int S = new Int("Slot");                                                                                // Slot to insert into
+          final Runnable lower = new Runnable()                                                                         // The key should be inserted below the found key
            {public void run()
              {shiftUpOne   (s, p.Sub(s));                                                                               // Shift nearest found key and its following neighbors up one step
-              setSlotAndKey(P.set(s), K.i(), Key);                                                                      // Insert key in nearest found key slot
+              S.set(s);                                                                                                 // Insert key in nearest found key slot
              }
            };
 
@@ -988,12 +992,12 @@ class Slots extends Program                                                     
                  {final Bint U = usedSlotsToKeys.nextOne(p);                                                            // Next used slot
                   final Int  u = new Int();                                                                             // Next used slot
                   new If (U.notValid()) {void Then() {u.set(numberOfSlotsToKeys());} void Else() {u.set(U);}};          // Last zero
-                  setSlotAndKey(P.set(u.add(p).down()), K.i(), Key);                                                    // Insert key in the middle zero
+                  S.set(u.add(p).down());                                                                               // Insert key in the middle zero
                  }
                 void Else()                                                                                             // Next free slot has intervening occupied slots
                  {final Int k = s.Inc();                                                                                // Insert at this index
                   shiftUpOne   (k, p.Sub(s).dec());                                                                     // Shift block above nearest found key slot
-                  setSlotAndKey(P.set(k), K.i(), Key);                                                                  // Insert key immediately above nearest found key slot in a slot freed by moving the block above up one step
+                  S.set(k);                                                                                             // Insert key immediately above nearest found key slot in a slot freed by moving the block above up one step
                  }
                };
              }
@@ -1007,6 +1011,7 @@ class Slots extends Program                                                     
               void Else() {lower.run();}
              };
            }
+          setSlotAndKey(P.set(S), K.i(), Key);                                                                          // Insert key immediately above nearest found key slot in a slot freed by moving the block above up one step
          }
        };
 
