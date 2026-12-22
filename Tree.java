@@ -4367,7 +4367,7 @@ Leaf   at:  12 size:   2, count:   2
     if (runTest(10)) test_find();
     if (runTest(11)) test_traverse();
     if (runTest(12)) test_csFind();
-    if (runTest(13)) test_csInsertAscending();                                                                          // 993,232 / 932,958 / 872,638 / 799,838 / 778,544 / 757,250 / 742,013 / 726,776
+    if (runTest(13)) test_csInsertAscending();                                                                          // 993,232 / 932,958 / 872,638 / 799,838 / 778,544 / 757,250 / 742,013 / 726,776 / 699,182
     if (runTest(14)) test_csInsertDescending();
     if (runTest(15)) test_csInsertRandom();
     if (runTest(16)) test_csDeleteAscending();
@@ -4456,7 +4456,7 @@ increasing concurrency. Any remaining excess locks are then released at the end 
     try                                                                                                                 // Get a traceback in a format clickable in Geany if something goes wrong to speed up debugging.
      {deleteAllFilesInVerilogTestsFolder();                                                                             // Delete generated Verilog files created by a prior run of the current test
       if (github_action) oldTests(); else newTests();                                                                   // Tests to run
-      //if (coverageAnalysis) coverageAnalysis(12);                                                                     // Coverage analysis
+      if (coverageAnalysis && github_action) coverageAnalysis(12);                                                      // Coverage analysis
       //say(subPrint());
       printExecutionCoverageGlobal(4);                                                                                  // Find locations in the java code that generated instructions that were never tested
       testSummary();                                                                                                    // Summarize test results
