@@ -4384,7 +4384,7 @@ increasing concurrency. Any remaining excess locks are then released at the end 
 
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
-    test_csInsertRandom();
+    test_csDeleteAscending();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
