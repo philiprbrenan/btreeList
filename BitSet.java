@@ -560,9 +560,7 @@ public class BitSet extends Program                                             
 
     new For(logBitSize())                                                                                               // Traverse down through the tree to the root
      {void body(Int I, Bit C)
-       {
-new I() {void a() {say("CCCC1111", p); } boolean trace() {return false;}};
-        final Int q = p.Inc();                                                                                          // Next bit over
+       {final Int q = p.Inc();                                                                                          // Next bit over
         new If (q.le(limitUpperOne(p)))                                                                                 // Found adjacent bit set to one to the right of the path up from the start bit
          {void Then()
            {new If (getBitNC(q))
