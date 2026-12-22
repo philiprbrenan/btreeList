@@ -1206,12 +1206,6 @@ public class Test                                                               
     return;
    }
 
-//static StringBuilder say (StringBuilder s, Object...O)                                                                // Say something into a string builder
-// {final StringBuilder b = saySb(O);                                                                                   // Print as a series of white space separated items
-//  s.append(b);
-//  return s;
-// }
-
   static void err (Object...O)                                                                                          // Say something and provide an error trace.
    {say(O);
     System.err.println(traceBack());
