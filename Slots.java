@@ -561,7 +561,7 @@ class Slots extends Program                                                     
        }
      };
 
-    redistribute(left, Right);                                                                                         // Redistribute the left and right slots.  A for loop is used so that the redistribution code is only generated once rather twice - once for each side
+    redistribute(left, Right);                                                                                          // Redistribute the left and right slots.  A for loop is used so that the redistribution code is only generated once rather twice - once for each side
 
     return sk;                                                                                                          // Return splitting key
    }
@@ -589,7 +589,7 @@ class Slots extends Program                                                     
        }
      };
 
-    redistribute(Left, right);                                                                                         // Redistribute the left and right slots.  A for loop is used so that the redistribution code is only generated once rather twice - once for each side
+    redistribute(Left, right);                                                                                          // Redistribute the left and right slots.  A for loop is used so that the redistribution code is only generated once rather twice - once for each side
 
     return sk;                                                                                                          // Return splitting key
    }
@@ -2322,7 +2322,7 @@ usedKeys :    X   X   X   X   X   X   X   X
 keys     :   11  12  13  15  16  17  18  14
 """);
         final Slots t = new Slots(new Build().numberOfKeys(N).immediate(Ex).slots(s));                                  // Create a new set of slots sharing the code space and memory of the specified slots
-        t.relocationBase(new Int(s.size()));                                                                          // Relocate this set of slots to the specified address
+        t.relocationBase(new Int(s.size()));                                                                            // Relocate this set of slots to the specified address
         t.insert(new Int(11));
         s.splitRightEven(t).ok(14);
         //stop(s);
@@ -2381,7 +2381,7 @@ usedKeys :    X   X   X   X   X   X   X   X
 keys     :   11  12  13  15  16  17  18  14
 """);
         final Slots l = new Slots(new Build().numberOfKeys(N).immediate(Ex).slots(r));
-        l.relocationBase(new Int(r.size()));                                                                          // Relocate this set of slots to the specified address
+        l.relocationBase(new Int(r.size()));                                                                            // Relocate this set of slots to the specified address
         l.insert(new Int(11)); l.compactSlotsRight();
         r.splitLeftEven(l).ok(14);
         //stop(l);
@@ -2439,7 +2439,7 @@ usedKeys :    X   X   X   X   X   X   X
 keys     :   11  12  13  15  16  17  14
 """);
         final Slots t = new Slots(new Build().numberOfKeys(N).immediate(Ex).slots(s));
-        t.relocationBase(new Int(s.size()));                                                                          // Relocate this set of slots to the specified address
+        t.relocationBase(new Int(s.size()));                                                                            // Relocate this set of slots to the specified address
         t.insert(new Int(11));
         s.splitRightOdd(t).ok(6);
         //stop(s);
@@ -2497,7 +2497,7 @@ usedKeys :    X   X   X   X   X   X   X
 keys     :   11  12  13  15  16  17  14
 """);
         final Slots l = new Slots(new Build().numberOfKeys(N).immediate(Ex).slots(r));
-        l.relocationBase(new Int(r.size()));                                                                          // Relocate this set of slots to the specified address
+        l.relocationBase(new Int(r.size()));                                                                            // Relocate this set of slots to the specified address
         l.insert(new Int(11)); l.compactSlotsRight();
         r.splitLeftOdd(l).ok(6);
         //stop(t);
