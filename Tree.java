@@ -407,8 +407,7 @@ class Tree extends Program                                                      
    }
 
   StringBuilder dumpTree ()                                                                                             // Dump the tree
-   {subStart("Tree.dumpTree");
-    final StringBuilder s = new StringBuilder();
+   {final StringBuilder s = new StringBuilder();
     final Int           f = usedChain.count();
 
     new I()                                                                                                             // Dump the tree statistics
@@ -440,7 +439,6 @@ class Tree extends Program                                                      
          };
        }
      };
-    subFinish();
     return s;
    }
 
@@ -540,8 +538,7 @@ class Tree extends Program                                                      
     final  Int  data = new  Int ("data");                                                                               // Data associated with first key
 
     FirstEntry  ()                                                                                                      // Locate the first entry in the tree
-     {subStart("Tree.FirstEntry");
-      final Int p = root().dup();                                                                                       // Start at root
+     {final Int p = root().dup();                                                                                       // Start at root
 
       new For(mnl())                                                                                                    // Step down from branch to branch
        {void body(Int Index, Bit Continue)
@@ -567,17 +564,13 @@ class Tree extends Program                                                      
        };
 
       if (immediate() && !leaf.valid().b()) stop("Find fell off the end of tree after this many searches:", mnl());
-      subFinish("Tree.FirstEntry");
      }
 
     public String toString ()                                                                                           // Print the find results
      {immediateModeCheck();
-      subStart("Tree.FirstEntry.toString");
-
       final StringBuilder s = new StringBuilder("First Entry: ");
       if (leaf.valid().b()) s.append(f("Leaf : %2d, key : %2d, data : %2d", leaf.i(), key.i(), data.i()));
       s.append("\n");
-      subFinish();
       return ""+s;
      }
    }
@@ -588,8 +581,7 @@ class Tree extends Program                                                      
     final  Int  data = new  Int ("data");                                                                               // Data associated with last key
 
     LastEntry  ()                                                                                                       // Locate the last entry in the tree
-     {subStart("Tree.LastEntry");
-      final Int p = root().dup();                                                                                       // Start at root
+     {final Int p = root().dup();                                                                                       // Start at root
 
       new For(mnl())                                                                                                    // Step down from branch to branch
        {void body(Int Index, Bit Continue)
@@ -616,17 +608,13 @@ class Tree extends Program                                                      
        };
 
       if (immediate && !leaf.valid().b()) stop("Find fell off the end of tree after this many searches:", mnl());
-      subFinish();
      }
 
     public String toString ()                                                                                           // Print the find results
      {immediateModeCheck();
-      subStart("Tree.LastEntry.toString");
-
       final StringBuilder s = new StringBuilder("Last Entry: ");
       if (leaf.valid().b()) s.append(f("Leaf : %2d, key : %2d, data : %2d", leaf.i(), key.i(), data.i()));
       s.append("\n");
-      subFinish();
       return ""+s;
      }
    }
@@ -637,8 +625,7 @@ class Tree extends Program                                                      
     final  Int  data = new  Int ("data");                                                                               // Data associated with last key
 
     NextEntry  (Int Key)                                                                                                // Locate the last entry in the tree
-     {subStart("Tree.NextEntry");
-      final FindLeafForNextKey f = new FindLeafForNextKey(Key);                                                         // Start at root
+     {final FindLeafForNextKey f = new FindLeafForNextKey(Key);                                                         // Start at root
       final Leaf               l = leaf(f.leaf);
       final Leaf.FindLeafKeyGe n = l.new FindLeafKeyGe(f.key);                                                          // Find next key greater than or equal to the specified search key
       leaf.set(f.leaf);
@@ -648,13 +635,10 @@ class Tree extends Program                                                      
           data.set(n.data);                                                                                             // Data associated with key
          }
        };
-      subFinish();
      }
 
     public String toString ()                                                                                           // Print the find results
      {immediateModeCheck();
-      subStart("Tree.NextEntry.toString");
-
       final StringBuilder s = new StringBuilder("Next Entry: ");
       if (leaf.valid().b())
        {s.append(f("Leaf : %2d", leaf.ii()));
@@ -662,7 +646,6 @@ class Tree extends Program                                                      
        }
       else s.append(" no leaf found");
       s.append("\n");
-      subFinish();
       return ""+s;
      }
    }
@@ -699,8 +682,7 @@ class Tree extends Program                                                      
     final  Int leaf = new Int("leaf index");                                                                            // Leaf that should contain the key. There will always be such a leaf as the tree starts off as a empty leaf. The leaf will be locked
 
     private FindLeafForKey (Int Key)                                                                                    // Find the specified key in a leaf in the tree
-     {subStart("Tree."+title());
-      final Int  p = new  Int("position in tree").set(root());                                                          // Start at root
+     {final Int  p = new  Int("position in tree").set(root());                                                          // Start at root
       final Bint q = new Bint("Previous branch");
       key.set(Key);                                                                                                     // Record the search key for posterity
       new For(mnl())                                                                                                    // Step down from branch to branch
@@ -720,16 +702,12 @@ class Tree extends Program                                                      
            };
          }
        };
-
-      subFinish();
      }
 
     public String toString ()                                                                                           // Print the find results
      {immediateModeCheck();
-      subStart("Tree."+title()+".toString");
       final StringBuilder s = new StringBuilder(title()+" : "+printKey()+", "+leaf.valid().b()+"\n");
       s.append(leaf(leaf).print());
-      subFinish();
       return ""+s;
      }
 
@@ -744,8 +722,7 @@ class Tree extends Program                                                      
    }
 
   private void FindBranchAndUpdateKey(Int Key)                                                                          // Find the branch in the tree that mentions the specified key. If such a branch exists update the key with the latest largest key in the sub tree, or remove this entry from the branch of the sub tree is empty
-   {subStart("Tree.findBranch");
-    final Int p = root().dup();                                                                                         // Start at root
+   {final Int p = root().dup();                                                                                         // Start at root
 
     new For(mnl())                                                                                                      // Step down from branch to branch
      {void body(Int Index, Bit Continue)
@@ -771,8 +748,6 @@ class Tree extends Program                                                      
          };
        }
      };
-
-    subFinish();
    }
 
   private final class MaximumKey                                                                                        // Maximum key under a specified branch
@@ -780,8 +755,7 @@ class Tree extends Program                                                      
     final Bint maxKey = new Bint("maximum key");                                                                        // Maximum key
 
     private MaximumKey (Int Branch)                                                                                     // Maximum key under a specified branch
-     {subStart("Tree.MaximumKey");
-      branch.set(Branch);
+     {branch.set(Branch);
       final Int p = branch.dup();                                                                                       // Start at branch
 
       new For(mnl())                                                                                                    // Step down from branch to branch
@@ -799,7 +773,6 @@ class Tree extends Program                                                      
            };
          }
        };
-      subFinish();
      }
 
     public String toString ()                                                                                           // Print maximum key if it exists
@@ -820,8 +793,7 @@ class Tree extends Program                                                      
     final Memory.Ref  path = mergePath.new Ref();                                                                       // Branches along path
 
     private Path(Int Key)                                                                                               // Locate the path to the leaf that should contain the key and lock all nodes from the root to the leaf
-     {subStart("Tree.Path");
-      final Int p = root().dup();                                                                                       // Start at root
+     {final Int p = root().dup();                                                                                       // Start at root
       final Bit valid = new Bit().clear();                                                                              // Whether a leaf was reached
 
       key .set(Key);                                                                                                    // Record search key
@@ -849,16 +821,13 @@ class Tree extends Program                                                      
          }
        };
       if (immediate() && !valid.b()) stop("Find fell off the end of tree after this many searches:", mnl());
-      subFinish();
      }
 
     private Int  getPath (Int Index)            {return path.getInt(Index);}                                            // Get an element from the path
     private void putPath (Int Index, Int Value) {       path.putInt(Index, Value);}                                     // Write an element into the path
 
     private void splitPoint ()                                                                                          // Locate the split point: the uppermost full branch directly connected to the leaf by intervening full branches which will have to be split from the top back down to the parent of the leaf to permit the splitting of a full leaf. The branches that are to be split will remain locked, the remainder will be unlocked.  The locked branchs will be unlocked after splitting down or merging up has been completed.
-     {subStart("Tree.splitPoint");
-
-      final Int u = new Int();                                                                                          // Location of split point
+     {final Int u = new Int();                                                                                          // Location of split point
       new For(start, step)                                                                                              // Steap along the path from the current start position
        {void body(Int Index, Bit Continue)                                                                              // Step up from leaf to root
          {final Int p = step.Sub(Index).add(start).dec();                                                               // Position on path
@@ -872,13 +841,10 @@ class Tree extends Program                                                      
            };
          }
        };
-      subFinish();
      }
 
     private void splitDown ()                                                                                           // Split from the splitting top most splitting branch if such a branch exists
-     {subStart("Tree.splitDown");
-
-      new If (split)                                                                                                    // The top most branch to split
+     {new If (split)                                                                                                    // The top most branch to split
        {void Then()
          {new If (getPath(split.i()).eq(0))                                                                             // Split the root branch
            {void Then()
@@ -911,13 +877,10 @@ class Tree extends Program                                                      
            };
          }
        };
-      subFinish();
      }
 
     private void mergeUp ()                                                                                             // Merge up from the leaf to the splitting point
-     {subStart("Tree.mergeUp");
-
-      final Leaf l = leaf(leaf);                                                                                        // Start at the leaf
+     {final Leaf l = leaf(leaf);                                                                                        // Start at the leaf
 
       new If (l.emptyRemote())                                                                                          // Leaf is now empty and so can be removed along with its empty parents from the tree
        {void Then()
@@ -971,12 +934,10 @@ class Tree extends Program                                                      
        };
 
       squashRoot();                                                                                                     // Reduce the height of the tree if possible
-      subFinish();
      }
 
     String printPath ()                                                                                                 // Print the path
      {immediateModeCheck();
-      subStart("Tree.print.path");
       final StringBuilder s = new StringBuilder("Path:\n");
 
       s.append("key      : "+key  +"\n");                                                                               // Search key
@@ -996,7 +957,6 @@ class Tree extends Program                                                      
        };
 
       s.append(" "+leaf+" "+split+"\n");
-      subFinish();
       return ""+s;
      }
    }
@@ -1040,19 +1000,16 @@ class Tree extends Program                                                      
 //D1 Public Methods                                                                                                     // Public methods for find, insert, delete etc.
 
   public Bint find (Int Key)                                                                                            // Find the data associated with the specified key in the tree
-   {subStart("Tree.find");
-    final FindLeafForKey   l = new FindLeafForKey(Key);                                                                 // Find leaf that should contain the key
+   {final FindLeafForKey   l = new FindLeafForKey(Key);                                                                 // Find leaf that should contain the key
     final Leaf             L = leaf(l.leaf);                                                                            // Load leaf
     final Leaf.FindLeafKey f = L.new FindLeafKey(Key);                                                                  // Search for key in leaf
     final Bint          data = new Bint();                                                                              // Data associated with key if the key is present in the tree
     new If (f.slot) {void Then() {data.set(f.data); freeAllLocksExcept(l.leaf);} void Else() {freeAllLocks();}};        // Free all the locks unless the find succeeded in which case all except the leaf containing the key
-    subFinish();
     return data;                                                                                                        // Will be set to invalid unless the key was found in which case it will contain the data associated with the key
    }
 
   public void insert (Int Key, Int Data)                                                                                // Insert a key, data pair into the tree
-   {subStart("Tree.insert");
-    new If (isRootLeaf())
+   {new If (isRootLeaf())
      {void Then()                                                                                                       // New right hand leaf
        {final Leaf             R = leaf(root());                                                                        // Try to insert key into root leaf
         final Leaf.FindLeafKey f = R.new FindLeafKey(Key);                                                              // Perhaps the key is already present in the leaf root tree
@@ -1108,12 +1065,10 @@ class Tree extends Program                                                      
          };
        }
      };
-    subFinish();                                                                                                        // Free all locks acquired during insert
    }
 
   private void insertFullLeaf(Int Key, Int Data)                                                                        // Insert a key, data pair into the tree when tis known that the root is a branch and the target leaf is full and the key does not exist in the leaf
-   {subStart("Tree.insertFullLeaf");
-    final Path p = new Path(Key);                                                                                       // Path from root to full leaf
+   {final Path p = new Path(Key);                                                                                       // Path from root to full leaf
     p.splitPoint();                                                                                                     // The lowest branch in the tree that is full and has a non full parent
     p.splitDown();                                                                                                      // Split the branches down to the leaf as they are all full
 
@@ -1143,12 +1098,10 @@ class Tree extends Program                                                      
     p.mergeUp();                                                                                                        // Merge nodes on either side of the path going up from the leaf to towards the root
 
     freeAllLocksExcept(i);                                                                                              // Free all memory areas except the leaf inserted into
-    subFinish();
    }
 
   public Bint delete (Int Key)                                                                                          // Delete a key from the tree and return the associated data if the key was present in the tree
-   {subStart("Tree.delete");
-    final Bint data = new Bint("data");                                                                                 // Data associated with key if the key is present in the tree
+   {final Bint data = new Bint("data");                                                                                 // Data associated with key if the key is present in the tree
 
     new If (isRootLeaf())
      {void Then()                                                                                                       // The root is a leaf
@@ -1178,7 +1131,6 @@ class Tree extends Program                                                      
        }
      };
     freeAllLocks();                                                                                                     // Free all locks acquired during delete
-    subFinish();
     return data;                                                                                                        // Data associated with key if valid else no such key
    }
 
@@ -1193,9 +1145,7 @@ class Tree extends Program                                                      
     final Int    splitKey;                                                                                              // The key at which the branch was split
 
     SplitRootBranch ()                                                                                                  // Split the root assuming that it is a branch
-     {subStart("Tree.splitRootBranch");
-
-      final Branch R = root = branch(root());                                                                           // The root
+     {final Branch R = root = branch(root());                                                                           // The root
       if (immediate() && isRootLeaf()   .b()) stop("Cannot split the root as a branch because it is not a branch");     // Check that it is a branch
       if (immediate() && R.full().Flip().b()) stop("Cannot split the root because it is not full");                     // Check that the root is full
 
@@ -1212,8 +1162,6 @@ class Tree extends Program                                                      
 
       R.levelRemote(l.levelRemote().inc());                                                                             // Level of root is no one more than that of the branches below
       heightInc();                                                                                                      // Increase height of tree
-
-      subFinish();
      }
    }
 
@@ -1242,20 +1190,16 @@ class Tree extends Program                                                      
    }
 
   private void mergeLeftLeafIntoRightSibling (Branch Parent, Int LeftSlot, Leaf Left, Leaf Right)                       // Merge the specified left leaf sibling into its right sibling if possible.  The left sibling is specified by the index of its slot in the specified parent, the right by a leaf description
-   {subStart("Tree.mergeLeftLeafIntoRightSibling");
-    new If (Right.mergeLeft(Left))                                                                                      // Successfully merged
+   {new If (Right.mergeLeft(Left))                                                                                      // Successfully merged
      {void Then()                                                                                                       // Remove left sibling leaf from parent and free
        {Parent.deleteSlotRemote(LeftSlot);                                                                              // Remove leaf leaf from parent
         free(Left);                                                                                                     // Free leaf
        }
      };
-    subFinish();
    }
 
   private void mergeLeftBranchIntoRightSibling (Branch Parent, Int LeftSlot, Branch Left, Branch Right)                 // Merge the specified left branch sibling into its right sibling if possible separating them with the specified splitting key.  The left sibling is specified by the index of its slot in the specified parent, the right by a leaf description
-   {subStart("Tree.mergeLeftBranchIntoRightSibling");
-
-    final Int k = new Int("k");                                                                                         // The parent key for the left sibling
+   {final Int k = new Int("k");                                                                                         // The parent key for the left sibling
     new RemoteExecution(new Int(Parent.at), computables(LeftSlot, Parent.mainMemoryRef), k)
      {void remoteExecutionBody()
        {k.set(Parent.keyValue(LeftSlot));
@@ -1268,12 +1212,10 @@ class Tree extends Program                                                      
         free(Left);                                                                                                     // Free removed left branch sibling
        }
      };
-    subFinish();
    }
 
   private void mergeLeftIntoRightSibling (Branch Parent, Bint LeftSlot, Bint RightSlot, Int Left, Int Right)            // Merge the specified left sibling into its right sibling if possible.  The left sibling is specified by the index of its slot in the specified parent
-   {subStart("Tree.mergeLeftIntoRightSibling");
-    final Branch P = Parent;
+   {final Branch P = Parent;
     new If (isLeaf(Left))                                                                                               // Parent has leaves for children - check the type of the left child rather than top as we would have to lock and unlock top while left is already locked
      {void Then()                                                                                                       // Merge leaves
        {final Leaf l = leaf(Left );
@@ -1286,7 +1228,6 @@ class Tree extends Program                                                      
         mergeLeftBranchIntoRightSibling(P, LeftSlot.i(), l, r);
        }
      };
-    subFinish();
    }
 
 //D3 Merge Left                                                                                                         // Merge single and double left
@@ -1295,9 +1236,7 @@ class Tree extends Program                                                      
   private Int stepDownTop (Branch Parent)           {return Parent.top();}                                              // Step down through top
 
   private void mergeLeft (Branch Parent, Bint Pos, Merge Merge)                                                         // Merge into the specified sibling, referenced as a slot, from its left hand sibling and remove the left hand sibling if this is possible. The specified position is the slot number of the key relative to which to merge. If the specified position is invalid top is assumed.  Ensure that both nodes in the merge are locked
-   {subStart("Tree.mergeLeft");
-
-    new RemoteExecution(Parent.at, computables(Pos, Parent.mainMemoryRef), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
+   {new RemoteExecution(Parent.at, computables(Pos, Parent.mainMemoryRef), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
      {void remoteExecutionBody()
        {final Bint   L = new Bint();                                                                                    // Left child slot
         Merge.clear();
@@ -1320,14 +1259,10 @@ class Tree extends Program                                                      
          };
        }
      };
-
-    subFinish();
    }
 
   private void mergeLeftLeft (Branch Parent, Bint Pos, Merge Merge)                                                     // Merge into the left hand sibling of the specified sibling from the left hand sibling of the left hand sibling of the specified sibling if this is possible. The specified position is the slot number of the key relative to which to merge. If the specified position is invalid top is assumed.  Ensure that both nodes in the merge are locked
-   {subStart("mergeLeftLeft");
-
-    new RemoteExecution(Parent.at, computables(Pos, Parent.mainMemoryRef), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
+   {new RemoteExecution(Parent.at, computables(Pos, Parent.mainMemoryRef), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
      {void remoteExecutionBody()
        {final Bint R = new Bint();                                                                                      // Right child of merge
         Merge.clear();
@@ -1350,14 +1285,12 @@ class Tree extends Program                                                      
          };
        }
      };
-    subFinish();
    }
 
 //D3 Merge Right                                                                                                        // Merge single and double right
 
   private void mergeRight (Branch Parent, Bint Pos, Merge Merge)                                                        // Merge the specified sibling into its right hand sibling if this is possible. The specified position is the slot number of the key relative to which to merge. Ensure that both nodes in the merge are locked
-   {subStart("Tree.mergeRight");
-    new RemoteExecution(Parent.at, computables(Pos, Parent.mainMemoryRef), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
+   {new RemoteExecution(Parent.at, computables(Pos, Parent.mainMemoryRef), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
      {void remoteExecutionBody()
        {final Bint   L = Pos;
         Merge.clear();
@@ -1375,12 +1308,10 @@ class Tree extends Program                                                      
          };
        }
      };
-    subFinish();
    }
 
   private void mergeRightRight (Branch Parent, Bint Pos, Merge Merge)                                                   // Merge the right hand sibling of the specified sibling with the right hand sibling of the right hand sibling if this is possible. The specified position is the slot number of the key relative to which to merge. Ensure that both nodes in the merge are locked
-   {subStart("Tree.mergeRightRight");
-    new RemoteExecution(Parent.at, computables(Pos, Parent.mainMemoryRef), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
+   {new RemoteExecution(Parent.at, computables(Pos, Parent.mainMemoryRef), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
      {void remoteExecutionBody()
        {final Bint L = new Bint();                                                                                      // Left child of merge
         Merge.clear();
@@ -1404,7 +1335,6 @@ class Tree extends Program                                                      
          };
        }
      };
-    subFinish();
    }
 
 //D2 Traverse the tree                                                                                                  // Traverse the tree in order
@@ -1508,9 +1438,7 @@ class Tree extends Program                                                      
    {final Stack<StringBuilder> P = new Stack<>();
 
     Print (boolean Context)                                                                                             // Print the tree optionally supplying the context of each branch and leaf
-     {subStart("Tree.Print");
-
-      new TraverseTree()
+     {new TraverseTree()
        {@Override void leaf(int Index, int Depth, int Parent, int Slot, Stack<Integer> Keys)                            // Process a leaf
          {final StringJoiner k = new StringJoiner(",");
           for(Integer i: Keys) k.add(""+i);
@@ -1554,7 +1482,6 @@ class Tree extends Program                                                      
            }
          }
        };
-      subFinish();
      }
 
     private void pad (int level)                                                                                        // Pad the strings at each level of the tree so we have a vertical face to continue with - a bit like Marc Brunel's tunneling shield
