@@ -7,7 +7,7 @@
 // If remote within remote works replace original versions with *Remote versions
 // Reduce memory used by InstructionMatches
 // How many variables are actually used on the servers versus the client?
-// Remove subStart as we seem to have overcome the size of tracebacks problem by using a partial shading
+//                                          Remove subStart as we seem to have overcome the size of tracebacks problem by using a partial shading
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
@@ -1449,8 +1449,7 @@ public class Program extends Test                                               
     String dumpVerilogMemoryInDecimalName () {return "dumpDecimal_"+id;}                                                // Name of the Verilog routine to dump this memory in decimal
 
     Memory copy (Memory SourceMemory, Int SourceOffset, Int TargetOffset, int Width)                                    // Copy from the specified memory into the current one. Example: copy one left into another during split
-     {subStart("Program.Memory.copy");
-      if (readOnly) stop("Target memory is read only and so cannot be copied into");
+     {if (readOnly) stop("Target memory is read only and so cannot be copied into");
       final Memory S = SourceMemory;                                                                                    // Source memory
       final Int    v = new Int("value of memory");                                                                      // Value being transferred between memories
       new ForCount(Width)                                                                                               // Copy the specified number of bytes from the source memory to the target memory
@@ -1470,47 +1469,38 @@ public class Program extends Test                                               
            };
          }
        };
-      subFinish();
       return this;
      }
 
     Memory clear ()                                                                                                     // Clear memory in Java. Example: clear the merge path in Tree
-     {subStart("Program.Memory.clear(I)");
-      if (readOnly) stop("Target memory is read only and so cannot be cleared");
+     {if (readOnly) stop("Target memory is read only and so cannot be cleared");
       new ForCount (size()) {void  body(Int Index) {putInt(Index, Zero);}};
-      subFinish();
       return this;
      }
 
     Memory clear (Int Start, int Width)                                                                                 // Clear memory range in Java
-     {subStart("Program.Memory.clear(II)");
-      if (readOnly) stop("Target memory is read only and so cannot be cleared even in part");
+     {if (readOnly) stop("Target memory is read only and so cannot be cleared even in part");
       new ForCount (Start, Start.Add(Width)) {void body(Int Index) {putInt(Index, Zero);}};
-      subFinish();
       return this;
      }
 
     Memory clearRemote ()                                                                                               // Clear memory in Java. Example: clear the merge path in Tree
-     {subStart("Program.Memory.clear(I)");
-      if (readOnly) stop("Target memory is read only and so cannot be cleared");
+     {if (readOnly) stop("Target memory is read only and so cannot be cleared");
       new RemoteExecution(Zero, computables())
        {void remoteExecutionBody()
          {new ForCount (size()) {void  body(Int Index) {putInt(Index, Zero);}};
          }
        };
-      subFinish();
       return this;
      }
 
     Memory clearRemote (Int Start, int Width)                                                                           // Clear memory range in Java
-     {subStart("Program.Memory.clear(II)");
-      if (readOnly) stop("Target memory is read only and so cannot be cleared even in part");
+     {if (readOnly) stop("Target memory is read only and so cannot be cleared even in part");
       new RemoteExecution(Zero, computables(Start))
        {void remoteExecutionBody()
          {new ForCount (Start, Start.Add(Width)) {void body(Int Index) {putInt(Index, Zero);}};
          }
        };
-      subFinish();
       return this;
      }
 
@@ -2073,7 +2063,6 @@ endmodule
 
     I (boolean NoJump)                                                                                                  // Add this instruction to the code for the process
      {ai();                                                                                                             // Prevent addition of new instructions and allocations while compiling this instruction
-      subInc();                                                                                                         // Count the number of instructions associated with each method
       noJump = NoJump;                                                                                                  // Ability to jump
       final Program P = program();                                                                                      // Program we are executing in
       if (immediate())                                                                                                  // Execute instruction immediately via interpretation if in immediate execution mode
@@ -2493,44 +2482,6 @@ cd {f}; yosys -q {y}                                                            
 //D2 Instruction counts                                                                                                 // Count the number of instructions in each subroutine minus the instructions supplied by called subroutines
 
   int codeSize () {return program().code.size();}                                                                       // Number of instructions in current program
-
-  static void subStart (String Name)
-   {subs.push(Name);
-    subsTrace = joinStrings(subs, "\n");                                                                                // Trace of active subs to avoid recomputing the trace back each time
-    if (!instructionCounts.containsKey(Name)) instructionCounts.put(Name, new Counter());                               // Initialize instruction count for this subroutine
-   }
-
-  static void subInc ()                                                                                                 // Increment the number of instructions associated with a method
-   {if (subs.size() > 0)
-     {final String n = subs.lastElement();
-      instructionCounts.get(n).count++;
-     }
-   }
-
-  static void subFinish () {subFinish(null);}                                                                           // Finish a subroutine definition without a name check
-  static void subFinish (String Name)                                                                                   // Finish a subroutine definition with a name check
-   {if (subs.size() == 0) stop("No matching subStart()");
-    final String name = subs.pop();                                                                                     // Name of last start
-    if (Name != null && !name.equalsIgnoreCase(Name)) stop("Opening name does not match closing name:", name, Name);    // Check names if requested
-    subsTrace = subs.size() == 0 ? null : joinStrings(subs, "\n");                                                      // Trace of active subs to avoid recomputing the trace back each time
-   }
-
-  static String subPrint()                                                                                              // Print instruction counts
-   {final StringBuilder s = new StringBuilder();
-
-    final List<Map.Entry<String, Counter>> sorted = new ArrayList<>(instructionCounts.entrySet());                      // Make a list of the map entries
-    sorted.sort((a, b) -> Integer.compare(a.getValue().count, b.getValue().count));                                     // Sort the entries by count, largest first
-    int N = 0;                                                                                                          // Print the entries and calculate the total
-
-    for (Map.Entry<String, Counter> e : sorted)                                                                         // Print with the most called methods first
-     {final int count = e.getValue().count;
-      s.append(f("%,12d  %s\n", count, e.getKey()));
-      N += count;
-     }
-    s.append(f("%,8d  Total\n", N));                                                                                    // Total number of calls
-
-    return ""+s;
-   }
 
   void printReadWriteUsage ()                                                                                           // Print integers with most reads and writes
    {if (suppressIntegerUsageStatistics || ints().size() == 0) return;                                                   // No integers were used
