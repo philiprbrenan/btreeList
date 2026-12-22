@@ -31,20 +31,37 @@ class Slots extends Program                                                     
     Memory.Ref              mainMemoryRef;                                                                              // Program memory to be used
     Program                        parent;                                                                              // Parent program if any
     Build.MemoryPositions memoryPositions;                                                                              // Offsets of fields describing this leaf in memory
+    Integer                    memorySize;                                                                              // Size of memory to acquire - used during testing when the main program is not supplying memory for us to use
     Int                                at;                                                                              // Node containing slots
+    Slots                           slots;                                                                              // Slots being copied or whose code space and memory is being reused
 
     Build    immediate (boolean Immediate) {immediate     = Immediate;    return this;}
     Build numberOfKeys (int  NumberOfKeys) {numberOfKeys  = NumberOfKeys; return this;}
+    Build       slots  (Slots       Slots) {slots         = Slots;        return this;}
     Build       memory (Memory.Ref    Ref) {mainMemoryRef = Ref;          return this;}
+    Build       memory (int          Size) {memorySize    = Size;         return this;}
     Build       parent (Program    Parent) {parent        = Parent;       return this;}
     Build           at (Int            At) {at            = At;           return this;}
+
+    Build () {}                                                                                                         // Normal build
+    Build (Slots Slots)                                                                                                 // Clone a build so it can be modified separately
+     {      immediate = Slots.build.immediate;                                                                          // Immediate execution mode
+         numberOfKeys = Slots.build.numberOfKeys;                                                                       // Default number of references in the slots
+        mainMemoryRef = Slots.build.mainMemoryRef;                                                                      // Program memory to be used
+               parent = Slots.build.parent;                                                                             // Parent program if any
+      memoryPositions = Slots.build.memoryPositions;                                                                    // Offsets of fields describing this leaf in memory
+           memorySize = Slots.build.memorySize;                                                                         // Size of memory to acquire - used during testing when the main program is not supplying memory for us to use
+                   at = Slots.build.at;                                                                                 // Node containing slots
+                slots = Slots;
+     }                                                                                                                  // Normal build
 
     Program.Build build ()                                                                                              // Create a description of the needed containing program
      {subStart("Slots.build()");
       final Program.Build   p = new Program.Build();                                                                    // Description of containing program
       final MemoryPositions s = memoryPositions = new MemoryPositions();                                                // Now we know the size of the slots
-      if (mainMemoryRef == null) p.memory(s.size);
-      if (parent        != null) p.parent(parent);
+      if (mainMemoryRef == null) p.memory(memorySize == null ? s.size : memorySize);                                    // Allocate enough memory for the slots or the requested amount
+      if (parent        != null) p.parent(parent);                                                                      // Parent program if supplied
+      if (slots         != null) p.parent(slots.program());                                                             // Use specified slots as parent program
       p.immediate(immediate);
       subFinish();
       return p;
@@ -73,10 +90,10 @@ class Slots extends Program                                                     
   Slots(Build Build)                                                                                                    // Create the slots
    {super(Build.build());
     build                = Build;                                                                                       // Save build details
-    numberOfKeys         = Build.numberOfKeys;                                                                          // Maximum number of keys
-    size                 = Build.size();                                                                                // Size of memory used to hold a leaf
+    numberOfKeys         = build.numberOfKeys;                                                                          // Maximum number of keys
+    size                 = build.size();                                                                                // Size of memory used to hold a leaf
     final Build.MemoryPositions m = build.memoryPositions;
-    mainMemoryRef        = Build.mainMemoryRef != null ? Build.mainMemoryRef : mainMemory.new Ref();                    // Either a reference to some memory has been supplied or create a reference to some locally allocated memory to contain the bitset
+    mainMemoryRef        = build.mainMemoryRef != null ? build.mainMemoryRef : mainMemory.new Ref(true);                // Either a reference to some memory has been supplied or create a relocatable reference to some locally allocated memory to contain the slots and their associated bits sets
     refSlotsToKeys       = mainMemoryRef;                                                                               // Slots order the keys which are stored unordered.  Using one level of indirection to the keys speeds up insertions by allowing the narrower slot references to be moved rather than the wider keys
     refKeysToSlots       = mainMemoryRef.step(m.posKeysToSlots);                                                        // Slots order the keys which are stored unordered.  Using one level of indirection to the keys speeds up insertions by allowing the narrower slot references to be moved rather than the wider keys
     refUsedSlotsToKeys   = mainMemoryRef.step(m.posUsedSlotsToKeys);                                                    // Slots in use
@@ -84,16 +101,41 @@ class Slots extends Program                                                     
     refKeys              = mainMemoryRef.step(m.posKeys);                                                               // Keys used in btree held unordered in this array but ordered by the slot references to them
     usedSlotsToKeys      = new BitSet(m.us.memory(refUsedSlotsToKeys).parent(parentProgram));                           // Create bitsets to reference the program and memory used by this program
     usedKeys             = new BitSet(m.ur.memory(refUsedKeys)       .parent(parentProgram));                           // Bitset showing keys in use
-    NumberOfKeys         = new Int("numberOfKeys",        numberOfKeys);                                                // Number of slots to keys as an integer constant
+    NumberOfKeys         = new Int("numberOfKeys",        numberOfKeys);                                                // Number of keys as an integer constant
     NumberOfSlotsToKeys  = new Int("numberOfSlotsToKeys", numberOfSlotsToKeys());                                       // Number of slots to keys as an integer constant
-    at                   = build.at;                                                                                    // Node containing slots
+    at                   = build.at;                                                                                    // Memory area containing slots
+    if (build.slots != null) mainMemory.units = build.slots.mainMemory.units;                                           // Use memory of referenced slots
     slotsCode();                                                                                                        // Generate machine code if any assembler code has been supplied
+   }
+
+  Slots(Build Build, Int Address)                                                                                       // Create a relocatable set of slots based on the current set of slots
+   {super(Build.build());
+    build                = Build;                                                                                       // Save build details
+    numberOfKeys         = build.numberOfKeys;                                                                          // Maximum number of keys
+    size                 = build.size();                                                                                // Size of memory used to hold a leaf
+    final Build.MemoryPositions m = build.memoryPositions;
+    mainMemoryRef        = mainMemory.new Ref(true);                                                                    // A new memory chain within the existing memory based at a different integer variable which can  be set independently
+    refSlotsToKeys       = mainMemoryRef;                                                                               // Slots order the keys which are stored unordered.  Using one level of indirection to the keys speeds up insertions by allowing the narrower slot references to be moved rather than the wider keys
+    refKeysToSlots       = mainMemoryRef.step(m.posKeysToSlots);                                                        // Slots order the keys which are stored unordered.  Using one level of indirection to the keys speeds up insertions by allowing the narrower slot references to be moved rather than the wider keys
+    refUsedSlotsToKeys   = mainMemoryRef.step(m.posUsedSlotsToKeys);                                                    // Slots in use
+    refUsedKeys          = mainMemoryRef.step(m.posusedKeys);                                                           // References in use.  There are fewer references than slots to make insertions faster
+    refKeys              = mainMemoryRef.step(m.posKeys);                                                               // Keys used in btree held unordered in this array but ordered by the slot references to them
+    usedSlotsToKeys      = new BitSet(m.us.memory(refUsedSlotsToKeys).parent(parentProgram));                           // Create bitsets to reference the program and memory used by this program
+    usedKeys             = new BitSet(m.ur.memory(refUsedKeys)       .parent(parentProgram));                           // Bitset showing keys in use
+    NumberOfKeys         = new Int("numberOfKeys",        numberOfKeys);                                                // Number of keys as an integer constant
+    NumberOfSlotsToKeys  = new Int("numberOfSlotsToKeys", numberOfSlotsToKeys());                                       // Number of slots to keys as an integer constant
+    at                   = build.at;                                                                                    // Memory area containing slots
+    mainMemoryRef.base.set(Address);                                                                                    // Relocate this slots description to the specified address
    }
 
   Slots initializeMemory ()                                                                                             // Initialize memory
    {mainMemoryRef.clear(build.size());
     return this;
    }
+
+  int size() {return build.size();}                                                                                     // Size of slots in memory units
+  Int relocationBase ()            {                                 return mainMemoryRef.base;}                        // The variable at the base of the memory references used to define a relocatable set of slots
+  Int relocationBase (Int Address) {mainMemoryRef.base.set(Address); return mainMemoryRef.base;}                        // Relocate a set of relocatable slots to a specified location in memory
 
   protected void slotsCode () {}                                                                                        // Override this method to provide code for testing the slots
 
@@ -557,8 +599,19 @@ class Slots extends Program                                                     
        }
      };
 
-    left .redistributeRemote();                                                                                         // Redistribute source and target slots if requested
-    Right.redistributeRemote();
+    new ForCount(new Int(2))                                                                                            // Redistribute the left and right slots.  A for loop is used so thet the redistribition code is only generated once rather twice - once for each side
+     {void body(Int Index)
+       {final Int p = new Int("side");
+        new If (Index.eq(0))
+         {void Then() {p.set(left .relocationBase());}                                                                  // Redistribute the left side
+          void Else() {p.set(Right.relocationBase());}                                                                  // Redistribute the right side
+         };
+
+        final Slots s = new Slots(new Build(left).parent(left.program()).memory(left.mainMemory.new Ref(true)), p);     // Create a relocatable set of slots referencing the memory of the main program and set the base address of these slots to that of the selected set of slots
+
+        s.redistributeRemote();                                                                                         // Redistribute source and target slots if requested
+       }
+     };
     subFinish();
     return sk;                                                                                                          // Return splitting key
    }
@@ -910,7 +963,7 @@ class Slots extends Program                                                     
      }
 
     Int insert (Int Key)                                                                                                // Insert a key into the slots in light of the find result and return the slot chosen. The slots are assumed to be not empty.
-     {final Int  P = new Int();                                                                                         // The slot into which the key was inserted
+     {final Int  P = new Int("Slot");                                                                                   // The slot into which the key was inserted
       final Find f = this;                                                                                              // Find nearest existing key in slots
       final Bint K = usedKeys.firstZero().dup();                                                                        // Position for key in key slots
       final Int  s = new Int(f.slot.i());                                                                               // Nearest existing key slot
@@ -938,20 +991,19 @@ class Slots extends Program                                                     
 
       new If (p.lt(s))                                                                                                  // The nearest free slot is lower than nearest found key slot
        {void Then()
-         {final Int S = new Int("Slot");                                                                                // Slot to insert into
-          final Runnable lower = new Runnable()                                                                         // The key should be inserted below the found key
+         {final Runnable lower = new Runnable()                                                                         // The key should be inserted below the found key
            {public void run()
              {new If (s.Sub(p).eq(1))                                                                                   // Previous slot is free so no movement required
                {void Then()                                                                                             // Insert key immediately below nearest found key slot in an already empty slot
                  {final Bint L = usedSlotsToKeys.prevOne(p);                                                            // Previous used slot
                   final Int  l = new Int();                                                                             // Previous used slot
                   new If (L.notValid()) {void Then() {l.set(0);} void Else() {l.set(L).inc();}};                        // Last zero
-                  S.set(l.add(p).down());                                                                               // Insert key in the middle zero
+                  P.set(l.add(p).down());                                                                               // Insert key in the middle zero
                  }
                 void Else()                                                                                             // Previous free slot has intervening occupied slots
                  {//Improvements Distribute block across any adjacent zeros
                   shiftDownOne (p.Inc(), s.Sub(p).dec());                                                               // Shift block starting one slot above lower free slot and ending one slot below nearest found key slot
-                  S.set(s.Dec());                                                                                       // Insert key immediately below nearest found key slot in a slot freed by moving the previous block down one step
+                  P.set(s.Dec());                                                                                       // Insert key immediately below nearest found key slot in a slot freed by moving the previous block down one step
                  }
                };
              }
@@ -961,7 +1013,7 @@ class Slots extends Program                                                     
            {public void run()
              {shiftDownOne(s, s.Sub(p));                                                                                // Shift block one slot up from nearest lower free slot and the nearest found key slot down one step
               //setSlotAndKey(P.set(s), K.i(), Key);                                                                    // Insert key in nearest found key slot
-              S.set(s);                                                                                                 // Insert key in nearest found key slot
+              P.set(s);                                                                                                 // Insert key in nearest found key slot
              }
            };
 
@@ -973,7 +1025,6 @@ class Slots extends Program                                                     
               void Else() {upper.run();}                                                                                // Insert above nearest found key slot
              };
            }
-          setSlotAndKey(P.set(S), K.i(), Key);                                                                          // Set key in indicated slot
          }
 
         void Else()                                                                                                     // The nearest free slot is higher than nearest found key slot
@@ -981,7 +1032,7 @@ class Slots extends Program                                                     
           final Runnable lower = new Runnable()                                                                         // The key should be inserted below the found key
            {public void run()
              {shiftUpOne   (s, p.Sub(s));                                                                               // Shift nearest found key and its following neighbors up one step
-              S.set(s);                                                                                                 // Insert key in nearest found key slot
+              P.set(s);                                                                                                 // Insert key in nearest found key slot
              }
            };
 
@@ -992,12 +1043,12 @@ class Slots extends Program                                                     
                  {final Bint U = usedSlotsToKeys.nextOne(p);                                                            // Next used slot
                   final Int  u = new Int();                                                                             // Next used slot
                   new If (U.notValid()) {void Then() {u.set(numberOfSlotsToKeys());} void Else() {u.set(U);}};          // Last zero
-                  S.set(u.add(p).down());                                                                               // Insert key in the middle zero
+                  P.set(u.add(p).down());                                                                               // Insert key in the middle zero
                  }
                 void Else()                                                                                             // Next free slot has intervening occupied slots
                  {final Int k = s.Inc();                                                                                // Insert at this index
                   shiftUpOne   (k, p.Sub(s).dec());                                                                     // Shift block above nearest found key slot
-                  S.set(k);                                                                                             // Insert key immediately above nearest found key slot in a slot freed by moving the block above up one step
+                  P.set(k);                                                                                             // Insert key immediately above nearest found key slot in a slot freed by moving the block above up one step
                  }
                };
              }
@@ -1011,9 +1062,10 @@ class Slots extends Program                                                     
               void Else() {lower.run();}
              };
            }
-          setSlotAndKey(P.set(S), K.i(), Key);                                                                          // Insert key immediately above nearest found key slot in a slot freed by moving the block above up one step
          }
        };
+
+      setSlotAndKey(P, K.i(), Key);                                                                                     // Set key in indicated slot
 
       return new Int(new Int.Constant(), "P", P);                                                                       // Slot into which the key was inserted
      }
@@ -2322,7 +2374,7 @@ keys     :   11  12  13  15  16  17  18  14
   static void test_splitRightEven(boolean Ex)
    {sayCurrentTestName();
     final int N = 8;
-    final Slots s = new Slots(new Build().numberOfKeys(N).immediate(Ex))
+    final Slots s = new Slots(new Build().numberOfKeys(N).immediate(Ex).memory(1024))                                   // Plenty of memory for two sets of slots
      {protected void slotsCode()
        {insert(new Int(11));
         insert(new Int(12));
@@ -2343,7 +2395,8 @@ usedSlots:    .   .   X   .   X   .   X   X   X   .   X   .   X   .   X   .
 usedKeys :    X   X   X   X   X   X   X   X
 keys     :   11  12  13  15  16  17  18  14
 """);
-        final Slots t = new Slots(new Build().numberOfKeys(N).immediate(Ex).parent(s));
+        final Slots t = new Slots(new Build().numberOfKeys(N).immediate(Ex).slots(s));                                  // Create a new set of slots sharing the code space and memory of the specified slots
+        t.relocationBase(new Int(s.size()));                                                                          // Relocate this set of slots to the specified address
         t.insert(new Int(11));
         s.splitRightEven(t).ok(14);
         //stop(s);
@@ -2772,7 +2825,7 @@ keys     :    0   0   0   0
     if (runTest(14)) test_findRight();
     if (runTest(15)) test_insert();
     if (runTest(16)) test_insert2();
-    if (runTest(17)) test_splitRightEven();
+    if (runTest(17)) test_splitRightEven();                                                                             // 423,883
     if (runTest(18)) test_splitLeftEven();
     if (runTest(29)) test_splitRightOdd();
     if (runTest(20)) test_splitLeftOdd();
@@ -2784,8 +2837,6 @@ keys     :    0   0   0   0
 
   static void newTests()                                                                                                // Tests being worked on
    {oldTests();
-    //test_find();
-    //test_findRight();
    }
 
 // perl -M"MakeWithPerl" -e"MakeWithPerl::makeWithPerl" -I/home/phil/perl/cpan/MakeWithPerl/lib -- --run  "/home/phil/btreeList/Slots.java" --javaHome "/home/phil/btreeList"
@@ -2794,7 +2845,7 @@ keys     :    0   0   0   0
     try                                                                                                                 // Get a traceback in a format clickable in Geany if something goes wrong to speed up debugging.
      {deleteAllFilesInVerilogTestsFolder();                                                                             // Delete generated Verilog files created by a prior run of the current test
       if (github_action) oldTests(); else newTests();                                                                   // Tests to run
-      if (coverageAnalysis) coverageAnalysis(12);                                                                       // Coverage analysis
+      //if (coverageAnalysis) coverageAnalysis(12);                                                                     // Coverage analysis
       printExecutionCoverageGlobal(4);                                                                                  // Find locations in the java code that generated instructions that were never tested
       testSummary();                                                                                                    // Summarize test results
       executionStatistics();                                                                                            // Program execution statistics
