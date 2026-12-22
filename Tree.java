@@ -902,7 +902,7 @@ class Tree extends Program                                                      
                   step.dec();                                                                                           // Path is now shorter
                  }
                 void Else()
-                 {b.stepDownAndDeleteRemote(key);                                                                      // The empty stalk terminates in the body of a branch so we can remove it
+                 {b.stepDownAndDeleteRemote(key);                                                                       // The empty stalk terminates in the body of a branch so we can remove it
                  }
                };
              }
