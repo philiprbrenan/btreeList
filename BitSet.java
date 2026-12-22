@@ -141,8 +141,7 @@ public class BitSet extends Program                                             
   public void   set (Int Index) {set(Index, true );}                                                                    // Set bit and corresponding path bits from the indexed bit to the root of the bit tree
 
   public void   set (Int Index, boolean Value)                                                                          // Set a bit to a constant value known at compile time
-   {subStart("Bitset.setTrue");
-    if (immediate())                                                                                                    // Check index is in range
+   {if (immediate())                                                                                                    // Check index is in range
      {if (Index.i() <        0) stop("Index less than zero: ", Index);
       if (Index.i() >= bitSize) stop("Index larger than bitset size:", Index, bitSize);
      }
@@ -164,7 +163,6 @@ public class BitSet extends Program                                             
         if (Value) setZeroPath(Index); else clearZeroPath(Index);                                                       // Set or clear bits along the path from the indexed bit to the root of the zeros tree
        }
      };
-    subFinish();
    }
 
   Bit       getBit (Int Index)  {if (immediate()) checkInActual(Index); return getBitNC(Index);}                        // Get a bit from the bit set
@@ -175,28 +173,22 @@ public class BitSet extends Program                                             
   private void  clearBitNC (Int Index)  {setBitNC(Index, false);}                                                       // Clear a bit value without checking index
 
   void    setBitNC (Int Index, boolean B)                                                                               // Set a bit to a value known at compile time
-   {subStart     ("Bitset.setBitNC_IB");
-    memoryRef.putBit(Index, new Bit(B));                                                                                // Save target boolean into memory
-    subFinish();
+   {memoryRef.putBit(Index, new Bit(B));                                                                                // Save target boolean into memory
    }
 
   void setOnePath (Int Index)                                                                                           // Set bits along the path from the indexed bit to the root of the ones tree
-   {subStart("Bitset.setOnePath");
-    final Int p = parentOne(Index).dup();                                                                               // Position in ones tree
+   {final Int p = parentOne(Index).dup();                                                                               // Position in ones tree
     new For(logBitSize())                                                                                               // Set bits along the path to the root of the ones tree
      {void body(Int Index, Bit Continue)
        {new If (getBitNC(p).flip())                                                                                     // Is the bit not already set
          {void Then() {setBitNC(p); p.set(parentOne(p)); Continue.set(); }                                              // Stop creating the path once we have arrived at a tree bit that is correctly set: as there are no changes at this level the upper levels must be ok too
          };
        }
-      //boolean fast () {return true;}
      };
-    subFinish();
    }
 
   void clearOnePath (Int Index)                                                                                         // Clear bits along the path to the root of the ones tree if both children are zero
-   {subStart("Bitset.clearOnePath");
-    final Int p = parentOne(Index).dup();                                                                               // Position in ones tree
+   {final Int p = parentOne(Index).dup();                                                                               // Position in ones tree
     new For(logBitSize())
      {void body(Int Index, Bit Continue)
        {new If (getBitNC(p))                                                                                            // Bit might need to be cleared
@@ -212,14 +204,11 @@ public class BitSet extends Program                                             
            }
          };
        }
-      //boolean fast () {return true;}
      };
-    subFinish();
    }
 
   private void setZeroPath (Int Index)                                                                                  // There is a one in the actual bits below this position in the zeros tree
-   {subStart("Bitset.setZeroPath");
-    final Int p = parentZero(Index).dup();                                                                              // Parent position in zeros tree
+   {final Int p = parentZero(Index).dup();                                                                              // Parent position in zeros tree
     final Int q = childLowZero(p).dup();                                                                                // Children in actual bits
     new If (getBitNC(q))                                                                                                // Both actual bits are one so the parent must be zero indicating no zeros
      {void Then()
@@ -243,27 +232,22 @@ public class BitSet extends Program                                             
                    }
                  };
                }
-              //boolean fast () {return true;}
              };
            }
          };
        }
      };
-    subFinish();
    }
 
   private void clearZeroPath (Int Index)                                                                                // There is a zero in the actual bits under this position in the zeros tree
-   {subStart("Bitset.clearZeroPath");
-    final Int p = parentZero(Index).dup();                                                                              // Position in zeros tree
+   {final Int p = parentZero(Index).dup();                                                                              // Position in zeros tree
     new For(logBitSize())
      {void body(Int Index, Bit Continue)
        {new If (getBitNC(p))                                                                                            // The bit is not already set
          {void Then() {clearBitNC(p); p.set(parentZero(p)); Continue.set();}                                            // Stop creating the path once we have arrived at a zeros tree bit that is correctly set: as there are no changes at this level the upper levels must be ok too
          };
        }
-      //boolean fast () {return true;}
      };
-    subFinish();
    }
 
 //D1 Powers and Positions                                                                                               // Positions of each bit in each layer in the ones and zeros trees
@@ -333,14 +317,14 @@ public class BitSet extends Program                                             
   private int       base_one ()        {return posOne (0);}                                                             // Start of the ones tree
 
   private final boolean F = false;                                                                                      // No need to load the target value as we are going to overwrite it so we only need to address it
-  private Int       pos_zero (Int P) {subStart("Bitset.pos_zero");       final Int r = new Int("pos_zero" );         P.S(); new I() {void a() {jt(r, posZero        [P.sourceInt()]);} String v() {return vt(r, pzArray );}}; r.TW(); subFinish(); return new Int(new Int.Constant(), "pos_zero",         r);} // Position in the current row in the zeros tree
-  private Int        pos_one (Int P) {subStart("Bitset.pos_one");        final Int r = new Int("pos_one"  );         P.S(); new I() {void a() {jt(r, posOne         [P.sourceInt()]);} String v() {return vt(r, poArray );}}; r.TW(); subFinish(); return new Int(new Int.Constant(), "pos_one",          r);} //N Position in the current row in the ones tree
-  private Int  limitUpperOne (Int P) {subStart("Bitset.limitUpperOne");  final Int r = new Int("one  upper limit" ); P.S(); new I() {void a() {jt(r, limitsUpperOne [P.sourceInt()]);} String v() {return vt(r, luoArray);}}; r.TW(); subFinish(); return new Int(new Int.Constant(), "one  upper limit", r);} // Upper limit of the current row in the ones tree
-  private Int limitUpperZero (Int P) {subStart("Bitset.limitUpperZero"); final Int r = new Int("zero upper limit");  P.S(); new I() {void a() {jt(r, limitsUpperZero[P.sourceInt()]);} String v() {return vt(r, luzArray);}}; r.TW(); subFinish(); return new Int(new Int.Constant(), "zero upper limit", r);} // Upper limit of the current row in the zeros tree
-  private Int  limitLowerOne (Int P) {subStart("Bitset.limitLowerOne");  final Int r = new Int("one  lower limit" ); P.S(); new I() {void a() {jt(r, limitsLowerOne [P.sourceInt()]);} String v() {return vt(r, lloArray);}}; r.TW(); subFinish(); return new Int(new Int.Constant(), "one  lower limit", r);} // Lower limit of the current row in the ones tree
-  private Int limitLowerZero (Int P) {subStart("Bitset.limitLowerZero"); final Int r = new Int("zero lower limit");  P.S(); new I() {void a() {jt(r, limitsLowerZero[P.sourceInt()]);} String v() {return vt(r, llzArray);}}; r.TW(); subFinish(); return new Int(new Int.Constant(), "zero lower limit", r);} //N Lower limit of the current row in the zeros tree
-  private Int      heightOne (Int P) {subStart("Bitset.heightOne");      final Int r = new Int("one  height" );      P.S(); new I() {void a() {jt(r, heightOne      [P.sourceInt()]);} String v() {return vt(r, hoArray );}}; r.TW(); subFinish(); return new Int(new Int.Constant(), "one  height",      r);} // Height of the specified position in the ones tree
-  private Int     heightZero (Int P) {subStart("Bitset.heightZero");     final Int r = new Int("zero height");       P.S(); new I() {void a() {jt(r, heightZero     [P.sourceInt()]);} String v() {return vt(r, hzArray );}}; r.TW(); subFinish(); return new Int(new Int.Constant(), "zero height",      r);} // Height of the specified position in the zeros tree
+  private Int       pos_zero (Int P) {final Int r = new Int("pos_zero" );         P.S(); new I() {void a() {jt(r, posZero        [P.sourceInt()]);} String v() {return vt(r, pzArray );}}; r.TW(); return new Int(new Int.Constant(), "pos_zero",         r);} // Position in the current row in the zeros tree
+  private Int        pos_one (Int P) {final Int r = new Int("pos_one"  );         P.S(); new I() {void a() {jt(r, posOne         [P.sourceInt()]);} String v() {return vt(r, poArray );}}; r.TW(); return new Int(new Int.Constant(), "pos_one",          r);} //N Position in the current row in the ones tree
+  private Int  limitUpperOne (Int P) {final Int r = new Int("one  upper limit" ); P.S(); new I() {void a() {jt(r, limitsUpperOne [P.sourceInt()]);} String v() {return vt(r, luoArray);}}; r.TW(); return new Int(new Int.Constant(), "one  upper limit", r);} // Upper limit of the current row in the ones tree
+  private Int limitUpperZero (Int P) {final Int r = new Int("zero upper limit");  P.S(); new I() {void a() {jt(r, limitsUpperZero[P.sourceInt()]);} String v() {return vt(r, luzArray);}}; r.TW(); return new Int(new Int.Constant(), "zero upper limit", r);} // Upper limit of the current row in the zeros tree
+  private Int  limitLowerOne (Int P) {final Int r = new Int("one  lower limit" ); P.S(); new I() {void a() {jt(r, limitsLowerOne [P.sourceInt()]);} String v() {return vt(r, lloArray);}}; r.TW(); return new Int(new Int.Constant(), "one  lower limit", r);} // Lower limit of the current row in the ones tree
+  private Int limitLowerZero (Int P) {final Int r = new Int("zero lower limit");  P.S(); new I() {void a() {jt(r, limitsLowerZero[P.sourceInt()]);} String v() {return vt(r, llzArray);}}; r.TW(); return new Int(new Int.Constant(), "zero lower limit", r);} //N Lower limit of the current row in the zeros tree
+  private Int      heightOne (Int P) {final Int r = new Int("one  height" );      P.S(); new I() {void a() {jt(r, heightOne      [P.sourceInt()]);} String v() {return vt(r, hoArray );}}; r.TW(); return new Int(new Int.Constant(), "one  height",      r);} // Height of the specified position in the ones tree
+  private Int     heightZero (Int P) {final Int r = new Int("zero height");       P.S(); new I() {void a() {jt(r, heightZero     [P.sourceInt()]);} String v() {return vt(r, hzArray );}}; r.TW(); return new Int(new Int.Constant(), "zero height",      r);} // Height of the specified position in the zeros tree
 
   private void   jt (Int R, int I)    {R.targetInt(I); R.setValid(); jTrace(f("%8d "+R.name, currentPc()));}            // Java trace of array lookups
   private String vt (Int R, String V) {return V +                    vTrace(  "%8d "+R.name, "pc"        );}            // Verilog trace of array lookup - cannot get the looked up value yet because of non blocking assign
@@ -411,8 +395,7 @@ public class BitSet extends Program                                             
    }
 
   Int lowOne (Int Pos)                                                                                                  // Find the lowest bit position with a one in it below the indicated subtree in the ones tree
-   {subStart("Bitset.lowOne");
-    checkInActualOrOnes(Pos);
+   {checkInActualOrOnes(Pos);
     if (immediate() && getBitNC(Pos).flip().b()) stop("Cannot go low from Pos:", Pos, this);                            // We can only step down from a one in the ones tree
     final Int p = new Int("p", Pos);                                                                                    // Position in ones tree
     new ForCount(heightOne(Pos))                                                                                        // Step down through the ones tree to reach the actual bits
@@ -424,13 +407,11 @@ public class BitSet extends Program                                             
          };
        }
      };
-    subFinish();
     return new Int(new Int.Constant(), "p", p);
    }
 
   Int highOne (Int Pos)                                                                                                 // Find the highest bit position with a one in it below the indicated subtree in the ones tree
-   {subStart("Bitset.highOne");
-    checkInActualOrOnes(Pos);
+   {checkInActualOrOnes(Pos);
     if (immediate() && getBitNC(Pos).flip().b()) stop("Cannot go high from Pos:",   Pos, this);                         // We can only step down from a one in the ones tree
     final Int p = new Int("p", Pos);                                                                                    // Position in ones tree
     new ForCount(heightOne(Pos))                                                                                        // Step down through the ones tree to reach the actual bits
@@ -442,13 +423,11 @@ public class BitSet extends Program                                             
          };
        }
      };
-    subFinish();
     return new Int(new Int.Constant(), "p", p);
    }
 
   private Int lowZero (Int Pos)                                                                                         // Find the lowest bit position with a zero in it below the indicated subtree in the zeros tree
-   {subStart("Bitset.lowZero");
-    checkInActualOrZeros(Pos);
+   {checkInActualOrZeros(Pos);
     if (immediate() && getBitNC(Pos).b()) stop("Cannot go low from Pos:", Pos, this);                                   // We can only step down from a zero in the zeros tree
     final Int p = new Int("p", Pos);                                                                                    // Position in zeros tree
     new ForCount (heightZero(Pos))                                                                                      // Step down through the zeros tree to reach the actual bits
@@ -460,13 +439,11 @@ public class BitSet extends Program                                             
          };
        }
      };
-    subFinish();
     return new Int(new Int.Constant(), "p", p);
    }
 
   private Int highZero (Int Pos)                                                                                        // Find the highest bit position with a zero in it below the indicated subtree in the zeros tree
-   {subStart("Bitset.highZero");
-    checkInActualOrZeros(Pos);
+   {checkInActualOrZeros(Pos);
     if (immediate() && getBitNC(Pos).b()) stop("Cannot go high from Pos:", Pos, this);                                  // We can only step down from a zero in the zeros tree
     final Int p = new Int("p", Pos);                                                                                    // Position in zeros tree
     new ForCount (heightZero(Pos))                                                                                      // Step down through the zeros tree to reach the actual bits
@@ -478,25 +455,20 @@ public class BitSet extends Program                                             
          };
        }
      };
-    subFinish();
     return new Int(new Int.Constant(), "p", p);
    }
 
   Bit canGoLeftToOne (Int Pos)                                                                                          // Whether we can go left from the current position
-   {subStart("Bitset.canGoLeft");
-    checkInOnesTree(Pos);
+   {checkInOnesTree(Pos);
     if (immediate() && getBitNC(Pos).flip().b()) stop("Cannot go low from Pos:", Pos, this);                            // We can only step down from a one in the ones tree
     final Bit r = new Bit(new Bit.Constant(), "r", getBitNC(childLowOne(Pos)));
-    subFinish();
     return r;
    }
 
   Bit canGoRightToOne (Int Pos)                                                                                         // Whether we can go right from the current position
-   {subStart("Bitset.canGoRight");
-    checkInOnesTree(Pos);
+   {checkInOnesTree(Pos);
     if (immediate() && getBitNC(Pos).flip().b()) stop("Cannot go low from Pos:",  Pos, this);                           // We can only step down from a one in the ones tree
     final Bit r = new Bit(new Bit.Constant(), "r", getBitNC(childHighOne(Pos)));
-    subFinish();
     return r;
    }
 
@@ -524,32 +496,27 @@ public class BitSet extends Program                                             
 //D1 Locate Ones                                                                                                        // Find the first, last, next, previous bit set to one
 
   public Bint firstOne ()                                                                                               // Find the index of the first set bit
-   {subStart("Bitset.firstOne");
-    final Int  p = Zero;                                                                                                // Offset of first bit
+   {final Int  p = Zero;                                                                                                // Offset of first bit
     final Bint r = new Bint();                                                                                          // Result
     new If (getBit(p))                                                                                                  // Try the first bit of the bitset
      {void Then() {r.set(p);          }                                                                                 // First bit of bitset is set
       void Else() {r.copy(nextOne(p));}                                                                                 // Find the next set bit if there is one. Use copy because the result might be invalid showing that there is no first one
      };
-    subFinish();
     return r;                                                                                                           // Result is valid if found
    }
 
   public Bint lastOne ()                                                                                                // Find the index of the last set bit
-   {subStart("Bitset.lastOne");
-    final Int  p = size1;                                                                                               // Offset of last bit
+   {final Int  p = size1;                                                                                               // Offset of last bit
     final Bint r = new Bint();                                                                                          // Result
     new If (getBit(p))
      {void Then() {r.set(p);}
       void Else() {r.copy(prevOne(p));}                                                                                 // Use copy because the result might be invalid showing that there is no last one
      };
-    subFinish();
     return r;                                                                                                           // Result is valid if found
    }
 
   public Bint nextOne (Int Start)                                                                                       // Find the index of the next set bit above the specified start bit. This is the most heavily used routine by far
-   {subStart("Bitset.nextOne");
-    checkInActual(Start);
+   {checkInActual(Start);
     if (immediate()) checkInActual(Start);
     final Bint Next = new Bint("Next");                                                                                 // Next one if any
     final Int  p    = new Int("p").set(Start);                                                                          // Start position
@@ -584,13 +551,11 @@ public class BitSet extends Program                                             
          }
        };
      }
-    subFinish();
     return Next;                                                                                                        // Result is valid if found
    }
 
   public Bint prevOne (Int Start)                                                                                       // Find the index of the previous set bit below the specified bit
-   {subStart("Bitset.nextOne");
-    if (immediate()) checkInActual(Start);
+   {if (immediate()) checkInActual(Start);
     final Bint Prev = new Bint();                                                                                       // Invalid indicates not found
     final Int p     = new Int(Start);                                                                                   // Start position
 
@@ -611,39 +576,33 @@ public class BitSet extends Program                                             
          };
        }
      };
-    subFinish();
     return Prev;                                                                                                        // Result is valid if found
    }
 
 //D1 Locate Zeros                                                                                                       // Find the first, last, next, previous bit set to zero
 
   public Bint firstZero ()                                                                                              // Find the index of the first clear bit
-   {subStart("Bitset.firstZero");
-    final Int  p = Zero;
+   {final Int  p = Zero;
     final Bint r = new Bint();                                                                                          // Result
     new If (getBit(p))
      {void Then() {r.copy(nextZero(p));}                                                                                // Use copy because the result might be invalid showing that there is no first zero
       void Else() {r.set(p);          }
      };
-    subFinish();
     return r;                                                                                                           // Result is valid if found
    }
 
   public Bint lastZero ()                                                                                               // Find the index of the last clear bit
-   {subStart("Bitset.lastZero");
-    final Int  p = size1;
+   {final Int  p = size1;
     final Bint r = new Bint();                                                                                          // Result
     new If (getBit(p))
      {void Then() {r.copy(prevZero(p));}                                                                                // Use copy because the result might be invalid showing that there is no last zero
       void Else() {r.set(p);           }
      };
-    subFinish();
     return r;                                                                                                           // Result is valid if found
    }
 
   public Bint nextZero (Int Start)                                                                                      // Find the index of the next clear bit above the specified bit
-   {subStart("Bitset.nextZero");
-    checkInActual(Start);
+   {checkInActual(Start);
 
     if (immediate()) checkInActual(Start);
     final Bint Next = new Bint();                                                                                       // Invalid indicates not found
@@ -695,13 +654,11 @@ public class BitSet extends Program                                             
          }
        };
      }
-    subFinish();
     return Next;                                                                                                        // Result is valid if found
    }
 
   public Bint prevZero (Int Start)                                                                                      // Find the index of the previous clear bit below the specified bit
-   {subStart("Bitset.prevZero");
-    checkInActual(Start);
+   {checkInActual(Start);
     if (immediate()) checkInActual(Start);
     final Bint Prev = new Bint();                                                                                       // Location of previous zero or invalid if there is not one
     final Int  p    = new Int(Start);                                                                                   // Start position in body of bitset
@@ -731,7 +688,6 @@ public class BitSet extends Program                                             
          };
        }
      };
-    subFinish();
     return Prev;
    }
 
@@ -743,8 +699,7 @@ public class BitSet extends Program                                             
   public Bit empty () {return new Bit(firstOne ().notValid());}                                                         // Whether the bitset is empty
 
   public Bit twoOrMoreOnes ()                                                                                           //N Whether there two or more ones in the bitset
-   {subStart("Bitset.twoOrMoreOnes");
-    final Bit r = new Bit().clear();                                                                                    // Assume contrary
+   {final Bit r = new Bit().clear();                                                                                    // Assume contrary
     final Int p = topOne();                                                                                             // Start at top of ones tree
 
     new If (getBitNC(p))                                                                                                // The root has a one so the bit set is not empty
@@ -771,15 +726,13 @@ public class BitSet extends Program                                             
          };
        }
      };
-    subFinish();
     return new Bit(new Bit.Constant(), "r", r);                                                                         // Whether the bitset has two or more ones
    }
 
 //D2 Counts                                                                                                             // The number of bits set to zero or one in the bitset. Superseded by Slots.count as it is believed that the extra cost of maintaining the count is offset by faster access to the current count. However, the count is not being maintained at the bitset level to avoid duplicating effort.  It might be better to transfer the counting logic to Bitset from Slots with the possibility of making it optional when a count is not required
 
   public Int countAllOnes ()                                                                                            // Count ones in bitset
-   {subStart("Bitset.countAllOnes");
-    final Int  c = new Int("c").set(0);                                                                                 // Count
+   {final Int  c = new Int("c").set(0);                                                                                 // Count
     final Bint p = firstOne().dup();                                                                                    // Position in bitset starting at first one
     new For(size())                                                                                                     // Step from one to one
      {void body(Int Index, Bit Continue)
@@ -797,13 +750,11 @@ public class BitSet extends Program                                             
          };
        }
      };
-    subFinish();
     return new Int(new Int.Constant(), "c", c);                                                                         // Return count
    };
 
   public Int countAllZeros ()                                                                                           // Count zeros in bitset
-   {subStart("Bitset.countAllZeros");
-    final Int  c = new Int("c").set(0);                                                                                 // Count
+   {final Int  c = new Int("c").set(0);                                                                                 // Count
     final Bint p = firstZero().dup();
     new For(size())
      {void body(Int Index, Bit Continue)
@@ -820,17 +771,14 @@ public class BitSet extends Program                                             
            }
          };
        }
-      // boolean fast () {return true;}
      };
-    subFinish();
     return new Int(new Int.Constant(), "c", c);                                                                         // Return count
    };
 
 //D1 Print                                                                                                              // Print the bit set
 
   public String toString ()                                                                                             // Print bit set so we can visualize it. This will not be available on the chip so we use normal Java
-   {subStart("Bitset.toString");
-    final StringBuilder s = new StringBuilder();
+   {final StringBuilder s = new StringBuilder();
     int p = 0, r = bitSize;
 
     s.append("BitSet          ");                                                                                       // Title
@@ -864,7 +812,6 @@ public class BitSet extends Program                                             
       if (r == 0) break;                                                                                                // Reached the leaves
      }
 
-    subFinish();
     return ""+s;
    }
 
@@ -876,10 +823,8 @@ public class BitSet extends Program                                             
 
   static BitSet testBits(boolean Ex, int N) {return testBits(Ex, N, false);}                                            // Create test bitset.
   static BitSet testBits(boolean Ex, int N, boolean Count)                                                              // Create test bitset.
-   {subStart("BitSet.testBits");
-    final Build build = new Build().bitSize(N).immediate(Ex);                                                           // Describe bitset
+   {final Build build = new Build().bitSize(N).immediate(Ex);                                                           // Describe bitset
     final BitSet    b = new BitSet(build);                                                                              // Create a bit set
-    subFinish();
     return b;                                                                                                           // Return test bitset.
    }
 
