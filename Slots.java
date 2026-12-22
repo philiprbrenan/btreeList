@@ -43,23 +43,11 @@ class Slots extends Program                                                     
     Build       parent (Program    Parent) {parent        = Parent;       return this;}
     Build           at (Int            At) {at            = At;           return this;}
 
-    Build () {}                                                                                                         // Normal build
-    Build (Slots Slots)                                                                                                 // Clone a build so it can be modified separately
-     {      immediate = Slots.build.immediate;                                                                          // Immediate execution mode
-         numberOfKeys = Slots.build.numberOfKeys;                                                                       // Default number of references in the slots
-        mainMemoryRef = Slots.build.mainMemoryRef;                                                                      // Program memory to be used
-               parent = Slots.build.parent;                                                                             // Parent program if any
-      memoryPositions = Slots.build.memoryPositions;                                                                    // Offsets of fields describing this leaf in memory
-           memorySize = Slots.build.memorySize;                                                                         // Size of memory to acquire - used during testing when the main program is not supplying memory for us to use
-                   at = Slots.build.at;                                                                                 // Node containing slots
-                slots = Slots;
-     }                                                                                                                  // Normal build
-
     Program.Build build ()                                                                                              // Create a description of the needed containing program
      {subStart("Slots.build()");
       final Program.Build   p = new Program.Build();                                                                    // Description of containing program
       final MemoryPositions s = memoryPositions = new MemoryPositions();                                                // Now we know the size of the slots
-      if (mainMemoryRef == null) p.memory(memorySize == null ? s.size : memorySize);                                    // Allocate enough memory for the slots or the requested amount
+      if (mainMemoryRef == null) p.memory(memorySize == null ? s.size : memorySize);                                    // Allocate default memory for the slots or the requested amount
       if (parent        != null) p.parent(parent);                                                                      // Parent program if supplied
       if (slots         != null) p.parent(slots.program());                                                             // Use specified slots as parent program
       p.immediate(immediate);
@@ -103,18 +91,18 @@ class Slots extends Program                                                     
     usedKeys             = new BitSet(m.ur.memory(refUsedKeys)       .parent(parentProgram));                           // Bitset showing keys in use
     NumberOfKeys         = new Int("numberOfKeys",        numberOfKeys);                                                // Number of keys as an integer constant
     NumberOfSlotsToKeys  = new Int("numberOfSlotsToKeys", numberOfSlotsToKeys());                                       // Number of slots to keys as an integer constant
-    at                   = build.at;                                                                                    // Memory area containing slots
+    at                   = new Int("at").set(build.at == null ? new Int(0) : build.at);                                 // Memory area containing slots if present
     if (build.slots != null) mainMemory.units = build.slots.mainMemory.units;                                           // Use memory of referenced slots
     slotsCode();                                                                                                        // Generate machine code if any assembler code has been supplied
    }
 
-  Slots(Build Build, Int Address)                                                                                       // Create a relocatable set of slots based on the current set of slots
-   {super(Build.build());
-    build                = Build;                                                                                       // Save build details
+  Slots(Slots Slots, Int Address)                                                                                       // Create a relocatable set of slots based on the current set of slots
+   {super(Slots.build.slots(Slots).parent(Slots.program()).memory(Slots.mainMemoryRef).build());                        // Modify the original build to create a relocatable set of slots - this is only used for testing so overwriting the build is acceptable compared to the complexity of other solutions
+    build                = Slots.build;                                                                                 // Save build details
     numberOfKeys         = build.numberOfKeys;                                                                          // Maximum number of keys
     size                 = build.size();                                                                                // Size of memory used to hold a leaf
     final Build.MemoryPositions m = build.memoryPositions;
-    mainMemoryRef        = mainMemory.new Ref(true);                                                                    // A new memory chain within the existing memory based at a different integer variable which can  be set independently
+    mainMemoryRef        = mainMemory.new Ref(false);                                                                   // A new relocatable memory chain within the existing memory based at a different integer variable which can be set independently
     refSlotsToKeys       = mainMemoryRef;                                                                               // Slots order the keys which are stored unordered.  Using one level of indirection to the keys speeds up insertions by allowing the narrower slot references to be moved rather than the wider keys
     refKeysToSlots       = mainMemoryRef.step(m.posKeysToSlots);                                                        // Slots order the keys which are stored unordered.  Using one level of indirection to the keys speeds up insertions by allowing the narrower slot references to be moved rather than the wider keys
     refUsedSlotsToKeys   = mainMemoryRef.step(m.posUsedSlotsToKeys);                                                    // Slots in use
@@ -124,7 +112,7 @@ class Slots extends Program                                                     
     usedKeys             = new BitSet(m.ur.memory(refUsedKeys)       .parent(parentProgram));                           // Bitset showing keys in use
     NumberOfKeys         = new Int("numberOfKeys",        numberOfKeys);                                                // Number of keys as an integer constant
     NumberOfSlotsToKeys  = new Int("numberOfSlotsToKeys", numberOfSlotsToKeys());                                       // Number of slots to keys as an integer constant
-    at                   = build.at;                                                                                    // Memory area containing slots
+    at                   = new Int("at").set(build.at == null ? new Int(0) : build.at);                                 // Memory area containing slots if present
     mainMemoryRef.base.set(Address);                                                                                    // Relocate this slots description to the specified address
    }
 
@@ -602,13 +590,15 @@ class Slots extends Program                                                     
     new ForCount(new Int(2))                                                                                            // Redistribute the left and right slots.  A for loop is used so thet the redistribition code is only generated once rather twice - once for each side
      {void body(Int Index)
        {final Int p = new Int("side");
+        final Int a = new Int("at");
         new If (Index.eq(0))
-         {void Then() {p.set(left .relocationBase());}                                                                  // Redistribute the left side
-          void Else() {p.set(Right.relocationBase());}                                                                  // Redistribute the right side
+         {void Then() {p.set(left .relocationBase()); a.set(left .at);}                                                 // Redistribute the left side
+          void Else() {p.set(Right.relocationBase()); a.set(Right.at);}                                                 // Redistribute the right side
          };
 
-        final Slots s = new Slots(new Build(left).parent(left.program()).memory(left.mainMemory.new Ref(true)), p);     // Create a relocatable set of slots referencing the memory of the main program and set the base address of these slots to that of the selected set of slots
-
+//      final Slots s = new Slots(new Build(left).parent(left.program()).memory(left.mainMemory.new Ref(true)), p);     // Create a relocatable set of slots referencing the memory of the main program and set the base address of these slots to that of the selected set of slots
+        final Slots s = new Slots(left, p);     // Create a relocatable set of slots referencing the memory of the main program and set the base address of these slots to that of the selected set of slots
+        s.at.set(a);                                                                                                    // Set memory area associated with these slots
         s.redistributeRemote();                                                                                         // Redistribute source and target slots if requested
        }
      };
@@ -2837,6 +2827,7 @@ keys     :    0   0   0   0
 
   static void newTests()                                                                                                // Tests being worked on
    {oldTests();
+    test_splitRightEven();
    }
 
 // perl -M"MakeWithPerl" -e"MakeWithPerl::makeWithPerl" -I/home/phil/perl/cpan/MakeWithPerl/lib -- --run  "/home/phil/btreeList/Slots.java" --javaHome "/home/phil/btreeList"
