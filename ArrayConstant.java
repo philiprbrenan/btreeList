@@ -13,7 +13,7 @@ public class ArrayConstant extends Test                                         
   final int []        array;                                                                                            // Array to convert
   final int          logLen;                                                                                            // Number of address bits required to index the array
 
-  ArrayConstant (int [] Array)                                                                                          // Start with one block for each array element then repeatedly merge adjacent blocks having the same value do their value can bs= selected with one less bit from the index
+  ArrayConstant (int [] Array)                                                                                          // Start with one block for each array element then repeatedly merge adjacent blocks having the same value so their value can be selected with one less bit from the index
    {array = Array;
     validate(array);
     logLen = logTwo(Array.length);
