@@ -305,7 +305,7 @@ public class BitSet extends Program                                             
    } // Translate from Zeros tree to Ones tree
   private Int      oneToZero (Int Pos) {final Int r = new Int(); new If (Pos.lt(bitSize)) {void Then() {r.set(Pos);} void Else() {r.set(Pos.Add(bitSize1));}}; return new Int(new Int.Constant(), "r", r);} // Translate from Ones tree to Zeros tree
 
-  Int   childHighOne (Int Pos)         {return new Int(new Int.Constant(), "childHighOne", childLowOne(Pos).Inc());}           // Step to the corresponding child high bit index from this parent bit index
+  Int   childHighOne (Int Pos)         {return new Int(new Int.Constant(), "childHighOne", childLowOne(Pos).Inc());}          // Step to the corresponding child high bit index from this parent bit index
   Int    childLowOne (Int Pos)         {return new Int(new Int.Constant(), "childLowOne",  Pos.Dec().up().sub(top_one()));}    // Step to the corresponding child low  bit index from this parent bit index
   private Int      parentOne (Int Pos) {return new Int(new Int.Constant(), "parentOne",    Pos.Add(top_one()).add(2).down());} // Step to the corresponding parent bit index for this child bit index
 
