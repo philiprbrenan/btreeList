@@ -953,7 +953,7 @@ Leaf           size:   8, count:   8
     try                                                                                                                 // Get a traceback in a format clickable in Geany if something goes wrong to speed up debugging.
      {deleteAllFilesInVerilogTestsFolder();                                                                             // Delete generated Verilog files created by a prior run of the current test
       if (github_action) oldTests(); else newTests();                                                                   // Tests to run
-      if (coverageAnalysis) coverageAnalysis(12);                                                                       // Coverage analysis
+      if (coverageAnalysis && github_action) coverageAnalysis(12);                                                      // Coverage analysis
       testSummary();                                                                                                    // Summarize test results
       System.exit(testsFailed);
      }
