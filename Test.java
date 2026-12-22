@@ -1206,11 +1206,11 @@ public class Test                                                               
     return;
    }
 
-  static StringBuilder say (StringBuilder s, Object...O)                                                                // Say something into a string builder
-   {final StringBuilder b = saySb(O);                                                                                   // Print as a series of white space separated items
-    s.append(b);
-    return s;
-   }
+//static StringBuilder say (StringBuilder s, Object...O)                                                                // Say something into a string builder
+// {final StringBuilder b = saySb(O);                                                                                   // Print as a series of white space separated items
+//  s.append(b);
+//  return s;
+// }
 
   static void err (Object...O)                                                                                          // Say something and provide an error trace.
    {say(O);
@@ -1281,8 +1281,8 @@ public class Test                                                               
    }
 
   static boolean ok (String got, String expected, int Margin)                                                           // Confirm two strings match beyond the margin or show the first line of differences
-   {final String G = got, E = expected;
-    final int lg = G.length(), le = E.length();
+   {final String        G = got, E = expected;
+    final int          lg = G.length(), le = E.length();
     final StringBuilder b = new StringBuilder();
 
     boolean matchesLen = true, matches = true;
