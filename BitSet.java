@@ -2152,7 +2152,7 @@ Zero:
     try                                                                                                                 // Protected execution block.
      {deleteAllFilesInVerilogTestsFolder();                                                                             // Delete generated Verilog files created by a prior run of the current test
       if (github_action) oldTests(); else newTests();                                                                   // Select tests.
-      if (coverageAnalysis) coverageAnalysis(12);                                                                       // Optional coverage analysis.
+      if (coverageAnalysis && github_action) coverageAnalysis(12);                                                      // Optional coverage analysis.
       //printExecutionCoverageGlobal(4);                                                                                // Find locations in the java code that generated instructions that were never tested
       executionStatistics();
       testSummary();                                                                                                    // Summarize test results.
