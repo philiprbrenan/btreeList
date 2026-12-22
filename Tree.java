@@ -3,7 +3,6 @@
 // Philip R Brenan at appaapps dot com, Appa Apps Ltd Inc., 2026
 //----------------------------------------------------------------------------------------------------------------------
 // Optimize merges by merging into the most full node from the least full node
-// Factor_out insert in the following
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
@@ -1130,7 +1129,7 @@ class Tree extends Program                                                      
     new If (d.slot) {void Then() {s.copy(d.slot);}};                                                                    // If the leaf was reached by stepping through top then insert the new left leaf high
 
     P.insert(sk, l.at, s);                                                                                              // Insert new left leaf below the key in the indicated slot
-// Factor_out insert in the following
+
     final Int i = new Int("Leaf to insert");                                                                            // The leaf to insert into
     final Int u = new Int("Leaf to unlock");                                                                            // The leaf to unlock
 
@@ -1826,7 +1825,7 @@ Height        :    1
          };
 
         //stop(mainMemoryMd5Sum(), printTree(), showTree());
-        ok(()->mainMemoryMd5Sum(), "55e2c5b149502f26acdf6d14631b3899");
+        ok(()->mainMemoryMd5Sum(), "2322f0dc9544ab9a65e8e300d24322c3");
 
         //stop(printTree());
         if (Ex) ok(printTree(), """
@@ -1929,7 +1928,7 @@ Height        :    1
          };
 
         //stop(mainMemoryMd5Sum(), printTree(), showTree());
-        ok(()->mainMemoryMd5Sum(), "31997b4c910dd11b0368476670823408");
+        ok(()->mainMemoryMd5Sum(), "3531d261f12854c8f0c995f8314c29be");
 
         //stop(printTree());
         if (Ex) ok(printTree(), """
@@ -2014,38 +2013,38 @@ Height        :    1
 
         //stop(m);
         ok(()->m, """
-f6d0897b165ed74e5b03ba0dfffd209c
-05958e8f78cdefd82734b3ced75b5a2b
-069392c765f0ba945dd6488fa2de039d
-782586abb5962c60348da51c74612ced
-3b3bc12d620e486ff74b433b2718a42a
-30fb84b15ce485069cafe8020a9a6542
-624782211f2181c85fc1b9a4c2163c9e
-2506564e728ad19578f3db9b9533b8da
-7a50654e7057ad99d3ca81f86c9a45d0
-f2bd1dfef3e965220a0f63cb69db2469
-bf17de2bde03bb7dcc0685ae1bcd12bd
-2302e87e5e7216ae30fedfd1f8cf7d7d
-d32a0c06121f3b5167af3c3bd096003a
-fcc74dd165c783776cec4d86b0f07724
-b6df2acc5af09611afe4c1107368c554
-4d21f362743ef0c4e9bb3e974b12739b
-7af6d987330a99b7ed1b83764087c7bb
-afe65fdd1b404a79d0ba23edaa9129c6
-88c4b34478d1dbd8fbc163d72405b5c0
-7733c5e488022acc27352964567c30bc
-28551ffa5c3a66a0a9187d5f6e8c68fd
-ad6cfabbdf7a4743ac5b1272cdbd4df1
-d4ed856b06a1a6c16f70de44803056f9
-17214e0a048a0dc8254e5e9289f3c083
-61b1fdae053a6a5fc38f04f498dfe3f0
-f1e5e71dc4af4ff19fd9a58a13397e48
-66dbe98b48d02e1d14ce22eb70e1c20b
-d50dea0ad0ec629de383107bae42d42d
-a6355a453a2386cc3f6ced8fb52f8e40
-1b4b826c9b9f8ecdc597e417f8e61932
-5be0844ac173c7fd78caca1b853254a3
-6899dfe7a1c042eff9f0b3a4526f35cd
+5a7ef7ee20cac93b8eb4825963d38044
+464ca7d867b13652f85d8b960ac86c18
+828bef6dd5c724957d3d469b0484fd44
+bf4347ac6983f2620d9fc220f3f9d74a
+09869cd093e18f6a486467cecb1fd747
+741fdcda5b92c3788197c31703a0f0b7
+5b52261a1e75776f5366459e0ca476b9
+b9e58d97d92263ffd32f0999896810f8
+22b555d4e86cc96fd3bb644a5c5a7ce1
+b8234c4a528cc3e9bcc5c7bc3f87bc2c
+7d6c3ca41b17b61af0c8534e1a2f7d39
+73cb54c13b344257aaa47c30f5ba94a7
+c0ede52b55f429abf4cb66d6f038741a
+b28b05cb69d137f37ca272e577df0952
+1be5e5255e890fe07e80a30295f4c056
+6100fe930b6f95c299cdf58f5f2ca7d7
+dfd8cd765c4e146b983aa644d29870c8
+fae9382b57a597b0f878a409c8d4f8cb
+23196cc30372c85760f227c0e6abea0b
+3139a4c664b0748f1f7d583f46771d68
+09ac1bcbac90bc84868b0831079aebe1
+aa9a05ddddbe919bb284d8e22e47f860
+d94bc6141e851e59b09de0c0f39ae688
+d5cec0d134bd03346dbb7b52d6acc184
+3f4f0f1036904b2cbed55799e906b264
+2f60af5ae867189977072ab0ae3c6dc7
+cae36c949e8ac3d6abf0425a36348ae8
+1e259fc5829aa320a81e98aba85d53dc
+b2dc8a0ce3a565f63bc020ab774bb032
+78f07b78b4ef3cec367700d53fe11658
+b2922fa89c6b8a35e46593cfd9ac1021
+0eefe381fba8fb02c66052ea828eca6e
 """);
 
         //stop(s);
@@ -2579,19 +2578,19 @@ bf035c4e58efd775d91c482b91ee26e9
 
         //stop(m);
         ok(()->m, """
-04d075dd945473fdd85c8b82d77e8f2c
-574d2df5053c5d0add646bfa64609cb6
-e20ec32b9b275da8d453e8a62889751a
-6bce0e64a53e093855d430e766500c90
-283199babfcd04e2ca8026d9448e32a7
-8a69b38e8ed29026b51bf6dee2d5c9fb
-35a09c4593c4923dcb4c8a3c4aab065e
-9ef329ff58d411fa474c25bb20170ad2
-9122a82dbf0a14cc7af7db51155b73b0
-0022310df2fc65646b9908f311fdfb98
-a5c1c2ac98517f8a8b8a518a7a1e4f50
-d3780b8824f42457857b821cf05ff509
-d085279a746f1c3004f2a699f126913a
+853f4457ea6b3794346a16ae51fa6079
+1e8e59f22a1ca29f8682969d9e0069d8
+a3da7628bb4f983a3293e0f25dcab214
+3e0f4deb2502d659d14ce3ae2afcbc88
+5a1b719d539762e334c303969712c743
+48b1a6dad8da99c008e0bb917af563a8
+25b2eb722086727ee8faf66109c0345c
+19bcd9855b344e0fe534d9758e0d0faf
+0a4d709e1eebc69d8c14f1380f3667e8
+f8bad6f85f1f8635c51d636dd60d1a7f
+4ee10ceb0ea58ef32553710497a4cb30
+3ef94bfc936898ff117c8d42bc345d66
+db1fdef1f1043e46e798dc374aa77894
 c990aa519ecf05cc74f86fd0a4f0f673
 11ac1e0e8eb63a233b6a098458cdaaba
 d0f116e4ee7bef2e356c64498d25d6fc
@@ -3024,7 +3023,7 @@ Leaf   at:  12 size:   2, count:   2
        };
      }
 
-    new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(saveFile))
+    if (true) new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(saveFile))
      {protected void treeCode()
        {final Bint d = find(new Int(0));
         d.valid().ok(false);
@@ -3055,7 +3054,8 @@ Leaf   at:  12 size:   2, count:   2
          }
        };
      }
-    new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(saveFile))
+
+    if (true) new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(saveFile))
      {protected void treeCode()
        {new ForCount(One, new Int(N+1))
          {void body(Int Index)
@@ -3069,6 +3069,7 @@ Leaf   at:  12 size:   2, count:   2
         execute();
        }
      };
+
     new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(!true).immediate(!false).memoryFile(resultsFile))
      {protected void treeCode()
        {if (N == 4) ok(printTree(), """
@@ -3134,7 +3135,7 @@ Leaf   at:  12 size:   2, count:   2
        };
      }
 
-    new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(saveFile))
+    if (true) new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(saveFile))
      {protected void treeCode()
        {new ForCount(One, new Int(N+1))
          {void body(Int Index)
@@ -3214,7 +3215,8 @@ Leaf   at:  12 size:   2, count:   2
          }
        };
      }
-    new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(saveFile))
+
+    if (true) new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(saveFile))
      {protected void treeCode()
        {final VerilogArrays.Array a = verilogArrays().new Array("loadRandomKeys", random_32);                           // Create an array of the random keys to be deleted so that the array is accessible from Verilog
 
@@ -3254,10 +3256,17 @@ Leaf   at:  12 size:   2, count:   2
                          (16,0,0)                                              (16,0,2) 4                                                                                                (17,0,1)                                            (17,0,2)                          (17,0,4) 5                                       |
                          [25,0]2                                               [20,2]2                                                                                                   [23,1]2                                             [27,2]2                           [18,4]2                                          |
         0001                              0005              0006                                 0010                              0013             0015              0016                                0020              0021                              0025                               0029            0030           |
-        (25,16,2) 1                       (20,16,2)         (20,16,4) 12                         (4,16,0) 3                        (23,17,1)        (23,17,2)         (23,17,4) 14                        (27,17,2)         (27,17,4) 8                       (18,17,2) 9                        (5,17,0)        (5,17,2) 2     |
-        [6,2]1                            [15,2]1           [26,4]1                              [21,0]1                           [24,1]1          [7,2]1            [10,4]1                             [13,2]1           [28,4]1                           [11,2]1                            [22,0]1         [19,2]1        |
+        (25,16,0) 1                       (20,16,2)         (20,16,4) 12                         (4,16,0) 3                        (23,17,1)        (23,17,2)         (23,17,4) 14                        (27,17,2)         (27,17,4) 8                       (18,17,2) 9                        (5,17,0)        (5,17,2) 2     |
+        [6,0]1                            [15,2]1           [26,4]1                              [21,0]1                           [24,1]1          [7,2]1            [10,4]1                             [13,2]1           [28,4]1                           [11,2]1                            [22,0]1         [19,2]1        |
 1                  2,3           4,5               6                    7,8              9,10              11,12          13                14,15            16                   17,18          19,20             21                  22,23         24,25               26,27           28,29           30                31,32|
-(6,25,2)           (1,25)        (15,20,2)         (26,20,4)            (12,20)          (21,4,0)          (3,4)          (24,23,1)         (7,23,2)         (10,23,4)            (14,23)        (13,27,2)         (28,27,4)           (8,27)        (11,18,2)           (9,18)          (22,5,0)        (19,5,2)          (2,5)|
+(6,25,0)           (1,25)        (15,20,2)         (26,20,4)            (12,20)          (21,4,0)          (3,4)          (24,23,1)         (7,23,2)         (10,23,4)            (14,23)        (13,27,2)         (28,27,4)           (8,27)        (11,18,2)           (9,18)          (22,5,0)        (19,5,2)          (2,5)|
+""");
+        //stop(showTree());
+        ok(showTree(), """
+                                            0012                                                                                            |
+        0003               0008                                           0018                    0023              0027                    |
+ 0001          0005 0006           0010           0013     0015  0016              0020  0021              0025              0029  0030     |
+1    2,3    4,5    6    7,8    9,10    11,12    13    14,15    16    17,18    19,20    21    22,23    24,25    26,27    28,29    30    31,32|
 """);
        }
      };
@@ -3299,7 +3308,7 @@ Leaf   at:  12 size:   2, count:   2
      }
 
 
-    new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(F+0))
+    if (true) new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(F+0))
      {protected void treeCode()
        {dumpMainMemory(f, new Int("FileNo").set(0));
         new ForCount(One, new Int("FileNo").set(N+1))
@@ -3691,7 +3700,7 @@ Leaf   at:  12 size:   2, count:   2
      }
 
 
-    new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(F+0))
+    if (true) new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(F+0))
      {protected void treeCode()
        {dumpMainMemory(f, new Int("FileNo").set(0));
         new ForCount(One, new Int("FileNo").set(N+1))
@@ -4081,7 +4090,7 @@ Leaf   at:  12 size:   2, count:   2
      }
 
 
-    new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(F+0))
+    if (true) new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(true).immediate(false).memoryFile(F+0))
      {protected void treeCode()
        {dumpMainMemory(f, new Int("FileNo").set(0));
 
@@ -4367,7 +4376,7 @@ Leaf   at:  12 size:   2, count:   2
     if (runTest(10)) test_find();
     if (runTest(11)) test_traverse();
     if (runTest(12)) test_csFind();
-    if (runTest(13)) test_csInsertAscending();                                                                          // 993,232 / 932,958 / 872,638 / 799,838 / 778,544 / 757,250 / 742,013 / 726,776 / 699,182
+    if (runTest(13)) test_csInsertAscending();                                                                          // 993,232 / 932,958 / 872,638 / 799,838 / 778,544 / 757,250 / 742,013 / 726,776 / 699,182 / 665,924
     if (runTest(14)) test_csInsertDescending();
     if (runTest(15)) test_csInsertRandom();
     if (runTest(16)) test_csDeleteAscending();
@@ -4448,7 +4457,7 @@ increasing concurrency. Any remaining excess locks are then released at the end 
 
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
-    test_csInsertAscending();
+    test_csInsertRandom();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
