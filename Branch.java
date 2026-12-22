@@ -381,12 +381,10 @@ class Branch extends Program implements Program.Locatable                       
    }
 
   Int insertEmpty (Int Key, Int Data)                                                                                   // Insert a key, data pair into a branch known to be empty
-   {subStart("Branch.insertEmpty");
-    if (immediate() && !slots.empty().b()) stop("Branch must be empty, but it is not");                                 // Check that the branch is empty
+   {if (immediate() && !slots.empty().b()) stop("Branch must be empty, but it is not");                                 // Check that the branch is empty
     final Int r = new Int();                                                                                            // The slot containing the inserted key
     r.set(slots.insertEmptyRemote(Key));                                                                                // Insert immediately in the center
     dataRemote(Zero, Data);                                                                                             // Place data in first key slot
-    subFinish();
     return r;                                                                                                           // Return the slot in the branch in which the key, data pair was actually inserted
    }
 
@@ -395,54 +393,44 @@ class Branch extends Program implements Program.Locatable                       
 //D2 Compact                                                                                                            // Compact a branch to the left or right
 
   private void compactLeft ()                                                                                           // Compact a branch to the left
-   {subStart("Branch.compactLeft");
-    slots.compactSlotsLeftRemote();                                                                                     // Compact the slots to match
+   {slots.compactSlotsLeftRemote();                                                                                     // Compact the slots to match
     final Slots.CompactData sd = slots.new CompactData() {void update() {data(target, data(source));}};                 // Compact data to match
     slots.compactKeysLeftRemote(sd);                                                                                    // Compact the slots to match
-    subFinish();
    }
 
   private void compactRight ()                                                                                          // Compact a branch to the right
-   {subStart("Branch.compactRight");
-    slots.compactSlotsRightRemote();                                                                                    // Compact the slots to match
+   {slots.compactSlotsRightRemote();                                                                                    // Compact the slots to match
     final Slots.CompactData sd = slots.new CompactData() {void update() {data(target, data(source));}};                 // Compact data to match
     slots.compactKeysRightRemote(sd);                                                                                   // Compact the slots to match
-    subFinish();
    }
 
 //D2 Split                                                                                                              // Split a full branch into two branches
 
   private Int splittingKey ()                                                                                           // Splitting key for a branch assuming that the branch has been compacted to the right
-   {subStart("Branch.splittingKey");
-    if (immediate() && full().flip().b()) stop("Branch not full");                                                      // The branch must be full
+   {if (immediate() && full().flip().b()) stop("Branch not full");                                                      // The branch must be full
     final Int r = new Int(new Int.Constant(), "r", slots.getSlotToKeyValue(count().down()));
-    subFinish();
     return r;
    }
 
   Int splitRight (Branch Right)                                                                                         // Split a full branch rightwards into a supplied branch and return the splitting key
-   {subStart("Branch.splitRight");
-    if (immediate() && count().i() < 2) stop("Branch must have at least two children before it can be split");          // The branch must have sufficient entries
+   {if (immediate() && count().i() < 2) stop("Branch must have at least two children before it can be split");          // The branch must have sufficient entries
     final Branch L = this, R = Right;
     R.refData.copy(L.refData, L.build.dataUnits());                                                                     // Copy data - the positions of the keys is not changed by a split so the original key,data positions are still in effect after the copy
     final Int sk = L.slots.splitRightOdd(R.slots);                                                                      // Split the slots and get the index of the splitting key
     R.topRemote(L.topRemote());                                                                                         // Right top becomes left top
     L.topRemote(L.dataRemote(sk));                                                                                      // Left top is data from splitting key
     R.refLevel.copy(L.refLevel, 1);                                                                                     // Copy the level of the left branch into the level of the right branch
-    subFinish();
     return new Int(new Int.Constant(), "Splitting Key", L.getKeyRemote(sk));                                            // Splitting key
    }
 
   Int splitLeft (Branch Left)                                                                                           // Split a full branch leftwards into a supplied branch and return the splitting key
-   {subStart("Branch.splitLeft");
-    if (immediate() && count().i() < 2) stop("Branch must have at least two children before it can be split");          // The branch must have sufficient entries
+   {if (immediate() && count().i() < 2) stop("Branch must have at least two children before it can be split");          // The branch must have sufficient entries
     final Branch L = Left, R = this;
     L.refData.copy(R.refData, R.build.dataUnits());                                                                     // Copy data - the positions of the keys is not changed by a split so the original key,data positions are still in effect after the copy
     final Int sk = R.slots.splitLeftOdd(L.slots);                                                                       // Split the slots and get the index of the splitting key
     L.topRemote(R.dataRemote(sk));                                                                                      // Left top is data from splitting key
     final Int r = new Int(new Int.Constant(), "Splitting Key", R.getKeyRemote(sk));                                     // Splitting key
     L.refLevel.copy(R.refLevel, 1);                                                                                     // Copy the level of the right branch into the level of the left branch
-    subFinish();
     return r;                                                                                                           // Splitting key
    }
 
@@ -451,18 +439,15 @@ class Branch extends Program implements Program.Locatable                       
   Int mergeLimit () {return MaxSize;}                                                                                   // Combined branch size limit for a merge
 
   private void copyMergeData (Branch Source, Int Start, Int End)                                                        // Copy the data values directly in the specified key range from the specified source and place them in the exact same position in the target
-   {subStart("Branch.copyMergeData");
-    new ForCount (Start, End)
+   {new ForCount (Start, End)
      {void body(Int Index)
        {dataRemote(Index, Source.dataRemote(Index));                                                                    // The keys have been compacted left and right so we can copy them from the source position into the same position in the target without collisions
        }
      };
-    subFinish();
    }
 
   Bit mergeRight (Branch Right, Int Sk)                                                                                 // Merge the specified branch into the right of this branch separating the two by the specified splitting key
-   {subStart("Branch.mergeRight");
-    final Branch left = this;
+   {final Branch left = this;
     final Int      lc = new Int(new Int.Constant(), "left count",  left .countRemote());
     final Int      rc = new Int(new Int.Constant(), "right count", Right.countRemote());
     final Bit       r = new Bit().clear();
@@ -486,13 +471,11 @@ class Branch extends Program implements Program.Locatable                       
         ls.mergeFromRightOdd(Rs, Sk);                                                                                   // Merge the slots
        }
      };
-    subFinish();
     return new Bit(new Bit.Constant(), "r", r);
    }
 
   Bit mergeLeft (Branch Left, Int Sk)                                                                                   // Merge the specified branch into the left of this branch separating the two by the specified splitting key
-   {subStart("Branch.mergeLeft");
-    final Branch right = this;
+   {final Branch right = this;
     final Int       lc = new Int(new Int.Constant(), "left count",  Left .countRemote());
     final Int       rc = new Int(new Int.Constant(), "right count", right.countRemote());
     final Bit        r = new Bit().clear();
@@ -515,7 +498,6 @@ class Branch extends Program implements Program.Locatable                       
         rs.mergeFromLeftOdd(Ls, Sk);                                                                                    // Merge the slots
        }
      };
-    subFinish();
     return new Bit(new Bit.Constant(), "r", r);
    }
 
@@ -528,8 +510,7 @@ class Branch extends Program implements Program.Locatable                       
    }
 
   void iterate (Iterator Iterator)                                                                                      // Iterate over a branch
-   {subStart("Branch.iterate");
-    final Bint f = slots.firstSlot().dup();                                                                             // First slot in branch
+   {final Bint f = slots.firstSlot().dup();                                                                             // First slot in branch
     new If (f)
      {void Then()
        {new For(MaxSize)
@@ -542,15 +523,12 @@ class Branch extends Program implements Program.Locatable                       
          };
        }
      };
-    subFinish();
    }
 
 //D1 Print                                                                                                              // Print the branch
 
   StringBuilder print ()                                                                                                // Print the branch
-   {subStart("Branch.print");
-
-    final StringBuilder s = new StringBuilder();
+   {final StringBuilder s = new StringBuilder();
     new I() {void a() {s.setLength(0); s.append(f("Branch")); } boolean trace() {return false;}};
 
     final Int i = getLocation();                                                                                        // Index in memory if present
@@ -580,7 +558,6 @@ class Branch extends Program implements Program.Locatable                       
        }
       boolean trace () {return false;}
      };
-    subFinish();
     return s;
    }
 
