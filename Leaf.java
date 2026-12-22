@@ -397,9 +397,7 @@ class Leaf extends Program implements Program.Locatable                         
 //D1 Print                                                                                                              // Print the leaf
 
   StringBuilder print ()                                                                                                // Print a leaf
-   {subStart("Leaf.print");
-
-    final StringBuilder s = new StringBuilder();
+   {final StringBuilder s = new StringBuilder();
     new I() {void a() {s.setLength(0); s.append(f("Leaf  "));}  boolean trace() {return false;}};
     final Int i = getLocation();
 
@@ -431,7 +429,6 @@ class Leaf extends Program implements Program.Locatable                         
       boolean trace() {return false;}
      };
 
-    subFinish();
     return s;
    }
 
