@@ -39,7 +39,7 @@ public class Program extends Test                                               
   final boolean                               checkLocks = true;                                                        // Check that memory has been locked before accessing it.  Implied by client server mode.
   final static int                        verilogTimeOut = 4000;                                                        // Time out a Icarus Verilog run after this many seconds if running locally
   final int                deltaInstructionTraceLocation = 2000;                                                        // Definition of near for instructions
-  final int                     instructionTraceLocation = 85;                                                          // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
+  final int                     instructionTraceLocation = 417307;                                                      // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
 
   final static FileNames                   verilogFolder = new FileNames().verilog();                                   // Verilog folder contains temporary files which hold the generated Verilog and related files
   final static FileNames              verilogTestsFolder = verilogFolder.tests();                                       // Verilog tests
@@ -761,9 +761,9 @@ public class Program extends Test                                               
     final int       fastId;                                                                                             // Unique id for fast integer
     long             areas = 0;                                                                                         // The area within the first 64 areas whose data has contributed to this integer
 
-    Int ()           {ai(); fast = false; fastId = -1; del(0);          ints().push(this); constant = false;}           // Constructors without name. Invalidate the integer. The invalidation is done in such a way as to make the instruction trace sequences for Java and Verilog match. Recall that the Verilog integers do not carry a valid flag with them as this would be a waste of resources given that the correctness of the algorithm has already been established by successfully executing the tests associated with the Java version . The integers used in the Java version do carry a valid flag which has been helpful in validating the correctness of this implementation of the btree algorithm before handing it off to Verilog.
-    Int (int I)      {ai(); fast = false; fastId = -1; i = I; v = true; ints().push(this); constant = true; }           // Set the new integer to a known value at this point in the code
-    Int (Int I)      {ai(); fast = false; fastId = -1; ie(Ops.set, I);  ints().push(this); constant = false;}           // Set the new integer to a specified value at this point in the code
+    Int ()           {ai(); fast = false; fastId = -1; del(0);          ints().push(this); constant = false; if (id == 16) err("mystery variable");}           // Constructors without name. Invalidate the integer. The invalidation is done in such a way as to make the instruction trace sequences for Java and Verilog match. Recall that the Verilog integers do not carry a valid flag with them as this would be a waste of resources given that the correctness of the algorithm has already been established by successfully executing the tests associated with the Java version . The integers used in the Java version do carry a valid flag which has been helpful in validating the correctness of this implementation of the btree algorithm before handing it off to Verilog.
+    Int (int I)      {ai(); fast = false; fastId = -1; i = I; v = true; ints().push(this); constant = true;  if (id == 16) err("mystery variable");}           // Set the new integer to a known value at this point in the code
+    Int (Int I)      {ai(); fast = false; fastId = -1; ie(Ops.set, I);  ints().push(this); constant = false; if (id == 16) err("mystery variable");}           // Set the new integer to a specified value at this point in the code
 
     Int (String Name)        {this();  name = Name; out = top;}                                                         // Constructor with name supplied. Output register if it is at the top
     Int (String Name, int I) {this(I); name = Name; in  = top;}                                                         // Input wire if we know its value at the start and it is at the top
@@ -2365,10 +2365,11 @@ cd {f}; yosys -q {y}                                                            
     if (i != null)
      {m.append("\nReferenced at instruction:\n"+i.instructionNumber+"\n");                                              // Variable referenced here
       if (i.traceBack != null)
-       {m.append(i.traceBack+"\n====\n");
+       {m.append(i.traceBack);
        }
       else m.append("Set instructionTraceLocation to the previous instruction number and rerun\n");                     // Variable referenced here
      }
+    m.append("\n====\n");
     stop(m);                                                                                                            // Stop with message
    }
 
