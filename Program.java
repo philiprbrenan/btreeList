@@ -40,7 +40,7 @@ public class Program extends Test                                               
   final boolean                               checkLocks = true;                                                        // Check that memory has been locked before accessing it.  Implied by client server mode.
   final static int                        verilogTimeOut = 4000;                                                        // Time out a Icarus Verilog run after this many seconds if running locally
   final int                deltaInstructionTraceLocation = 2000;                                                        // Definition of near for instructions
-  final int                     instructionTraceLocation = 189580;                                                      // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
+  final int                     instructionTraceLocation = 18653;                                                       // Trace instructions near this instruction regardless of the setting of "suppressInstructionTracing"
 
   final static FileNames                   verilogFolder = new FileNames().verilog();                                   // Verilog folder contains temporary files which hold the generated Verilog and related files
   final static FileNames              verilogTestsFolder = verilogFolder.tests();                                       // Verilog tests
