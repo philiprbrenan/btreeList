@@ -423,7 +423,6 @@ public class BitSet extends Program                                             
           void Else() {p.inc();}
          };
        }
-      // boolean fast() {return true;}
      };
     subFinish();
     return new Int(new Int.Constant(), "p", p);
@@ -442,7 +441,6 @@ public class BitSet extends Program                                             
           void Else() {p.dec();}
          };
        }
-      // boolean fast() {return true;}
      };
     subFinish();
     return new Int(new Int.Constant(), "p", p);
@@ -461,7 +459,6 @@ public class BitSet extends Program                                             
           void Else() {p.set(p);}
          };
        }
-      // boolean fast() {return true;}
      };
     subFinish();
     return new Int(new Int.Constant(), "p", p);
@@ -480,7 +477,6 @@ public class BitSet extends Program                                             
           void Else() {p.set(p);}
          };
        }
-      // boolean fast() {return true;}
      };
     subFinish();
     return new Int(new Int.Constant(), "p", p);
@@ -575,7 +571,6 @@ public class BitSet extends Program                                             
            }
          };
        }
-      // boolean fast() {return true;}
      };
 
     if (!powerOfTwo)                                                                                                    // Check result is in range if the requested bitset has a size that is not a power of two
@@ -615,7 +610,6 @@ public class BitSet extends Program                                             
            }
          };
        }
-      // boolean fast() {return true;}
      };
     subFinish();
     return Prev;                                                                                                        // Result is valid if found
@@ -679,7 +673,6 @@ public class BitSet extends Program                                             
                    }
                  };
                }
-              // boolean fast() {return true;}
              };
            }
           void Else()
