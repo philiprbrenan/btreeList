@@ -44,14 +44,12 @@ class Slots extends Program                                                     
     Build           at (Int            At) {at            = At;           return this;}
 
     Program.Build build ()                                                                                              // Create a description of the needed containing program
-     {subStart("Slots.build()");
-      final Program.Build   p = new Program.Build();                                                                    // Description of containing program
+     {final Program.Build   p = new Program.Build();                                                                    // Description of containing program
       final MemoryPositions s = memoryPositions = new MemoryPositions();                                                // Now we know the size of the slots
       if (mainMemoryRef == null) p.memory(memorySize == null ? s.size : memorySize);                                    // Allocate default memory for the slots or the requested amount
       if (parent        != null) p.parent(parent);                                                                      // Parent program if supplied
       if (slots         != null) p.parent(slots.program());                                                             // Use specified slots as parent program
       p.immediate(immediate);
-      subFinish();
       return p;
      }
 
@@ -130,34 +128,26 @@ class Slots extends Program                                                     
 //D2 Internal                                                                                                           // Low level internal operations on slots
 
   void putSlotToKeys (Int Index, Int Key)                                                                               // Set a slot to key reference and the corresponding back reference
-   {subStart("Slots.putSlotToKeys");
-    refSlotsToKeys.putInt(Index, Key);                                                                                  // Set forward  reference
+   {refSlotsToKeys.putInt(Index, Key);                                                                                  // Set forward  reference
     refKeysToSlots.putInt(Key, Index);                                                                                  // Set backward reference
     usedSlotsToKeys.set(Index, true);                                                                                   // Set bit showing this slot reference is active
-    subFinish();
    }
 
   void delSlotToKeys (Int Index)                                                                                        // Delete a slot
-   {subStart("Slots.delSlotToKeys");
-    final Int K = getSlotToKeyIndex(Index);                                                                             // Slot to key index
+   {final Int K = getSlotToKeyIndex(Index);                                                                             // Slot to key index
               refSlotsToKeys.putInt(Index, Zero);                                                                       // Zero forward reference
     refKeysToSlots.putInt(K,               Zero);                                                                       // Zero backward reference
     usedSlotsToKeys.set  (Index,          false);                                                                       // Make this slot reference inactive
-    subFinish();
    }
 
   void putKey (Int Index, Int Key)                                                                                      // Set a key
-   {subStart("Slots.putKey");
-    putKeyValue( Index, Key);
+   {putKeyValue( Index, Key);
     usedKeys.set(Index, true);
-    subFinish();
    }
 
   void delKey (Int Index)                                                                                               // Clear a key
-   {subStart("Slots.delKey");
-    putKeyValue(Index, Zero);                                                                                           // Clear the key by zeroing it - this is not strictly necessary - it does make tests neater
+   {putKeyValue(Index, Zero);                                                                                           // Clear the key by zeroing it - this is not strictly necessary - it does make tests neater
     usedKeys.set(Index, false);
-    subFinish();
    }
 
   Bit     getSlotToKeysInUse (Int Index)    {return usedSlotsToKeys.getBit(Index);}                                     // Check whether a slot is in use
@@ -269,8 +259,7 @@ class Slots extends Program                                                     
    }
 
   Int locateNearestFreeSlotToKey (Int Position, Bit FavorLow)                                                           // Absolute position of the nearest free slot to the indicated position.  There will always be one as there are always more slots than keys. Prev will be true if the previous free slot is closest, else false if the next free slot is closest.
-   {subStart("Slots.locateNearestFreeSlotToKey");
-    final Slots slots = this;                                                                                           // Slots to search
+   {final Slots slots = this;                                                                                           // Slots to search
     final Int       r = new Int("radius").set(0);                                                                       // Search radius
     new If (getSlotToKeysInUse(Position))                                                                               // The slot is in use as expected
      {void Then()
@@ -314,18 +303,15 @@ class Slots extends Program                                                     
        {if (immediate()) stop("Slot required to be in use but is not in use:", Position, slots);
        }
      };
-    subFinish();
     return new Int(new Int.Constant(), "radius", r);
    }
 
   Int locateNearestFreeSlotToKey (Int Position) {return locateNearestFreeSlotToKey(Position, new Bit().clear());}       // Locate the nearest free slot favoring a higher slot over a lower one if they are both the same  distance away
 
   Int allocKey ()                                                                                                       // Allocate a key
-   {subStart("Slots.allocKey");
-    final Bint I = locateFirstUnusedKey();
+   {final Bint I = locateFirstUnusedKey();
     I.elseStop("No room for key");                                                                                      // No more keys slots available
     new If (I) {void Then() {usedKeys.set(I.i());}};                                                                    // Show that the key as having been allocated
-    subFinish();
     return new Int(new Int.Constant(), "allocation", I.i());
    }
 
@@ -349,8 +335,7 @@ class Slots extends Program                                                     
    }
 
   private void moveSlot (Bint T, Bint S, Bit Continue)                                                                  // Move a slot from source to target
-   {subStart("Slots.moveSlot(BBb");
-    new If (S)
+   {new If (S)
      {void Then()
        {final Int q = getSlotToKeyIndex(S.i());
         delSlotToKeys(S.i());
@@ -358,26 +343,21 @@ class Slots extends Program                                                     
         Continue.set(true);                                                                                             // Continue moving slots
        }
      };
-    subFinish();
    }
 
   private void moveSlot (Int T, Int S)                                                                                  // Move a slot from the specified source position to the specified target position
-   {subStart("Slots.moveSlot(II)");
-    final Int k = getSlotToKeyIndex(S);                                                                                 // Index of key being moved
+   {final Int k = getSlotToKeyIndex(S);                                                                                 // Index of key being moved
     final Int K = getKeyValue(k);                                                                                       // Value of key being moved
     delSlotAndKey(S);                                                                                                   // Remove source
     setSlotAndKey(T, k, K);                                                                                             // Reinsert source at target
-    subFinish();
    }
 
   void moveKey (Bint T, Bint S, Bit Continue)                                                                           // Move a key from the source position to the target position
-   {subStart("Slots.moveKey");
-    final Int s = getKeyToSlotIndex(S.i());                                                                             // The slot referencing the key
+   {final Int s = getKeyToSlotIndex(S.i());                                                                             // The slot referencing the key
     final Int q = getKeyValue(S.i());                                                                                   // The value of the key
     delSlotAndKey(s);                                                                                                   // Delete the slot and its associated key
     setSlotAndKey(s, T.i(), q);                                                                                         // Reinsert the key
     Continue.set(true);                                                                                                 // Continue moving keys
-    subFinish();
    }
 
   void copy (Slots Source) {mainMemoryRef.copy(Source.mainMemoryRef, build.size());}                                    // Copy source into this
@@ -387,8 +367,7 @@ class Slots extends Program                                                     
 //D4 Compact                                                                                                            // Compact slots to the left or right
 
   void compactSlotsLeft ()                                                                                              // Compact the slots to the left hand side
-   {subStart("Slots.compactSlotsLeft");
-    final Slots slots = this;
+   {final Slots slots = this;
     new If (empty().flip())                                                                                             // Compact slots
      {void Then() {}                                                                                                    // Nothing to compact as empty
        {new For(NumberOfKeys)                                                                                           // No need to make any more than this number of moves
@@ -400,22 +379,18 @@ class Slots extends Program                                                     
          };
        }
      };
-    subFinish();
    }
 
   void compactSlotsLeftRemote ()                                                                                        // Compact the slots to the left hand side
-   {subStart("Slots.compactSlotsLeft");
-    new RemoteExecution(at, computables(mainMemoryRef))
+   {new RemoteExecution(at, computables(mainMemoryRef))
      {void remoteExecutionBody()
        {compactSlotsLeft();
        }
      };
-    subFinish();
    }
 
   void compactSlotsRight ()                                                                                             // Compact the slots to the right hand side
-   {subStart("Slots.compactSlotsRight");
-    new If (empty().flip())                                                                                             // Compact slots
+   {new If (empty().flip())                                                                                             // Compact slots
      {void Then() {}                                                                                                    // Nothing to compact as empty
        {new For(NumberOfKeys)                                                                                           // No need to make any more than this number of moves
          {void body(Int Index, Bit Continue)
@@ -426,17 +401,14 @@ class Slots extends Program                                                     
          };
        }
      };
-    subFinish();
    }
 
   void compactSlotsRightRemote ()                                                                                       // Compact the slots to the right hand side
-   {subStart("Slots.compactSlotsRight");
-    new RemoteExecution(at, computables(mainMemoryRef))
+   {new RemoteExecution(at, computables(mainMemoryRef))
      {void remoteExecutionBody()
        {compactSlotsRight();
        }
      };
-    subFinish();
    }
 
   abstract class CompactData                                                                                            // Compact the data associated with a set of slots to match the keys
@@ -448,8 +420,7 @@ class Slots extends Program                                                     
 
   void compactKeysLeft () {compactKeysLeft(null);}                                                                      // Compact the keys to the left using as few moves as possible
   void compactKeysLeft (CompactData CompactData)                                                                        // Compact the keys to the left using as few moves as possible while allowing the caller to observe the moves made
-   {subStart("Slots.compactKeysLeft");
-    final Slots slots = this;
+   {final Slots slots = this;
     new If (empty().flip())                                                                                             // Keys cannot be compacted if the slots are full or empty
      {void Then()
        {new If (full().flip())                                                                                          // Keys cannot be compacted if the slots are full or empty
@@ -473,22 +444,18 @@ class Slots extends Program                                                     
          };
        }
      };
-    subFinish();
    }
   void compactKeysLeftRemote (CompactData CompactData)                                                                  // Compact the keys to the left using as few moves as possible while allowing the caller to observe the moves made
-   {subStart("Slots.compactKeysLeft");
-    new RemoteExecution(at, computables(mainMemoryRef))
+   {new RemoteExecution(at, computables(mainMemoryRef))
      {void remoteExecutionBody()
        {compactKeysLeft(CompactData);
        }
      };
-    subFinish();
    }
 
   void compactKeysRight () {compactKeysRight(null);}                                                                    // Compact the keys to the right using as few moves as possible
   void compactKeysRight (CompactData CompactData)                                                                       // Compact the keys to the right using as few moves as possible while allowing the caller to observe the moves made
-   {subStart("Slots.compactKeysRight");
-    final Slots slots = this;
+   {final Slots slots = this;
     new If (empty().flip())                                                                                             // Keys cannot be compacted if the slots are full or empty
      {void Then()
        {new If (full().flip())                                                                                          // Keys cannot be compacted if the slots are full or empty
@@ -512,21 +479,17 @@ class Slots extends Program                                                     
          };
        }
      };
-    subFinish();
    }
   void compactKeysRightRemote (CompactData CompactData)                                                                 // Compact the keys to the right using as few moves as possible while allowing the caller to observe the moves made
-   {subStart("Slots.compactKeysRight");
-    new RemoteExecution(at, computables(mainMemoryRef))
+   {new RemoteExecution(at, computables(mainMemoryRef))
      {void remoteExecutionBody()
        {compactKeysRight(CompactData);                                                                                  // Keys cannot be compacted if the slots are full or empty
        }
      };
-    subFinish();
    }
 
   void redistribute ()                                                                                                  // Improve insert performance by making the slots sparse while leaving the keys in their current positions
-   {subStart("Slots.redistribute");
-    new If (empty().flip())                                                                                             // Something to redistribute
+   {new If (empty().flip())                                                                                             // Something to redistribute
      {void Then()                                                                                                       // Redistribute
        {final Int         N = NumberOfSlotsToKeys;                                                                      // Maximum number of slots
         final Int         R = NumberOfKeys;                                                                             // Maximum number of keys
@@ -547,17 +510,14 @@ class Slots extends Program                                                     
          };
        }
      };
-    subFinish();
    }
 
   void redistributeRemote ()                                                                                            // Improve insert performance by making the slots sparse while leaving the keys in their current positions
-   {subStart("Slots.redistribute");
-    new RemoteExecution(at, computables(mainMemoryRef))
+   {new RemoteExecution(at, computables(mainMemoryRef))
      {void remoteExecutionBody()
        {redistribute();
        }
      };
-    subFinish();
    }
 
 //D4 Split                                                                                                              // Split full slots into left and right hand pieces. An even split splits the slots into two equal parts. An odd split removes the middle key and splits the remainder into two equal parts,  This is a nice symmetry in narrow slot sets but it is probably irrelevant in wide slot sets.
@@ -565,9 +525,7 @@ class Slots extends Program                                                     
 //D5 Even                                                                                                               // Splitting an even number of slots
 
   void redistribute (Slots Left, Slots Right)                                                                           // Redistribute the right and left hand sides of a split
-   {subStart("Slots.redistribute");
-
-    new ForCount(new Int(2))                                                                                            // Redistribute the left and right slots.  A for loop is used so thet the redistribition code is only generated once rather twice - once for each side
+   {new ForCount(new Int(2))                                                                                            // Redistribute the left and right slots.  A for loop is used so thet the redistribition code is only generated once rather twice - once for each side
      {void body(Int Index)
        {final Int p = new Int("side");
         final Int a = new Int("at");
@@ -579,12 +537,10 @@ class Slots extends Program                                                     
         new Slots(Left, p, a).redistributeRemote();                                                                     // Create a relocatable set of slots referencing the memory of the main program and set the base address of these slots to that of the selected set of slots
        }
      };
-    subFinish();
    }
 
   Int splitRightEven (Slots Right)                                                                                      // Split a full set of slots that contains an even number of entries then redistribute the slots. Return the splitting key
-   {subStart("Slots.splitRightEven");
-    final Int N = countRemote();                                                                                        // Number of keys in use
+   {final Int N = countRemote();                                                                                        // Number of keys in use
     final Int M = N.Down();                                                                                             // Mid point
     if (immediate() && N.i() < 2) stop("Even slot set must have at least two entries to be split right");               // Minimum splittable size
 
@@ -607,13 +563,11 @@ class Slots extends Program                                                     
 
     redistribute(left, Right);                                                                                         // Redistribute the left and right slots.  A for loop is used so that the redistribution code is only generated once rather twice - once for each side
 
-    subFinish();
     return sk;                                                                                                          // Return splitting key
    }
 
   Int splitLeftEven (Slots Left)                                                                                        // Split a full set of slots that contains an even number of entries, redistribute the slots. Return the splitting key
-   {subStart("Slots.splitLeftEven");
-    final Int N = countRemote();                                                                                        // Number of keys is use
+   {final Int N = countRemote();                                                                                        // Number of keys is use
     final Int M = N.Down();                                                                                             // Mid point
     if (immediate() && N.i() < 2) stop("Even slot set must have at least two entries to be split left");                // Minimum splittable size
 
@@ -637,15 +591,13 @@ class Slots extends Program                                                     
 
     redistribute(Left, right);                                                                                         // Redistribute the left and right slots.  A for loop is used so that the redistribution code is only generated once rather twice - once for each side
 
-    subFinish();
     return sk;                                                                                                          // Return splitting key
    }
 
 //D5 Odd                                                                                                                // Splitting an odd number of slots
 
   Int splitRightOdd (Slots Right)                                                                                       // Split a full set of slots that contains an odd number of entries redistributing the slots in the source and target slots. Return the index of the splitting key
-   {subStart("Slots.splitRightOdd");
-    final Int N = new Int(new Int.Constant(), "count",             countRemote());                                      // Number of keys is use
+   {final Int N = new Int(new Int.Constant(), "count",             countRemote());                                      // Number of keys is use
     final Int M = new Int(new Int.Constant(), "midPoint",          N.Down());                                           // Mid point
     final Int R = new Int(new Int.Constant(), "right range start", M.Inc());                                            // Start of right range
     if (immediate() && N.i() < 3) stop("Odd slot set must have at least three keys to be split right");                 // Minimum splittable size
@@ -656,9 +608,6 @@ class Slots extends Program                                                     
 
     final Int sk = new Int(new Int.Constant(), "splitting key index", left.getSlotToKeyIndexRemote(M));                 // Get the index of the splitting key. The actual key can be recovered from the index.
     final Int sK = new Int(new Int.Constant(), "splitting key value", left.getKeyValueRemote(sk)     );                 // Value of the splitting key
-
-//    new ForCount(R)    {void body(Int Index) {Right.delete(Index);}};                                                 // Clear lower half of target right slots
-//    new ForCount(M, N) {void body(Int Index) {left .delete(Index);}};                                                 // Clear upper half of left slots
 
     new RemoteExecution(Right.at, computables(R, Right.mainMemoryRef))
      {void remoteExecutionBody()
@@ -674,15 +623,13 @@ class Slots extends Program                                                     
 
     left.putKeyValueRemote(sk, sK);                                                                                     // Leave splitting key in position so that the returned splitting key index can still refer to it, but the slot has been marked as free so it is only valid until it is overwritten
 
-    redistribute(left, Right);                                                                                         // Redistribute the left and right slots.  A for loop is used so that the redistribution code is only generated once rather twice - once for each side
+    redistribute(left, Right);                                                                                          // Redistribute the left and right slots.  A for loop is used so that the redistribution code is only generated once rather twice - once for each side
 
-    subFinish();
     return sk;                                                                                                          // Return the index of the splitting key
    }
 
   Int splitLeftOdd (Slots Left)                                                                                         // Split a full set of slots that contains an odd number of entries optionally redistributing the slots in the source and target slots. Return the index of the splitting key
-   {subStart("Slots.splitLeftOdd");
-    final Int N = new Int(new Int.Constant(), "count",             countRemote());                                      // Number of keys is use
+   {final Int N = new Int(new Int.Constant(), "count",             countRemote());                                      // Number of keys is use
     final Int M = new Int(new Int.Constant(), "midPoint",          N.Down());                                           // Mid point
     final Int R = new Int(new Int.Constant(), "right range start", M.Inc());                                            // Start of right range
     if (immediate() && N.i() < 3) stop("Odd slot set must have at least three keys to be split left");                  // Minimum splittable size
@@ -694,9 +641,7 @@ class Slots extends Program                                                     
     final Int sk = new Int(new Int.Constant(), "splitting key index", right.getSlotToKeyIndexRemote(M));                // Get the index of the splitting key. The actual key can be recovered from the index.
     final Int sK = new Int(new Int.Constant(), "splitting key value", right.getKeyValueRemote(sk));                     // Value of the splitting key
 
-//    new ForCount(R)     {void body(Int Index) {right.delete(Index);}};                                                // Clear lower half of target right slots
     right.putKeyValueRemote(sk, sK);                                                                                    // Leave splitting key in position so that the returned splitting key index can still refer to it, but the slot has been marked as free so it is only valid until it is overwritten
-//    new ForCount(M, N)  {void body(Int Index) {Left .delete(Index);}};                                                // Clear upper half of left slots
 
     new RemoteExecution(right.at, computables(R, right.mainMemoryRef))
      {void remoteExecutionBody()
@@ -712,9 +657,7 @@ class Slots extends Program                                                     
        }
      };
 
-    redistribute(Left, right);                                                                                         // Redistribute the left and right slots.  A for loop is used so that the redistribution code is only generated once rather twice - once for each side
-
-    subFinish();
+    redistribute(Left, right);                                                                                          // Redistribute the left and right slots.  A for loop is used so that the redistribution code is only generated once rather twice - once for each side
     return sk;                                                                                                          // Return the index of the splitting key
    }
 
@@ -724,8 +667,7 @@ class Slots extends Program                                                     
 
   Bit mergeFromRightEven (Slots Right) {return mergeFromRightEven(Right, null);}                                        //N Merge the specified slots from the right without observing the results
   Bit mergeFromRightEven (Slots Right, CompactData CompactData)                                                         //N Merge the specified slots from the right
-   {subStart("Slots.mergeFromRightEven");
-    final Slots left = this;                                                                                            // Identify left hand side
+   {final Slots left = this;                                                                                            // Identify left hand side
     final Int      N = NumberOfSlotsToKeys;                                                                             // Number of slots to keys as a constant
     final Int     lc = left .countRemote();                                                                             // Count on left
     final Int     rc = Right.countRemote();                                                                             // Count on right
@@ -749,14 +691,12 @@ class Slots extends Program                                                     
         Right.redistributeRemote();                                                                                     // Redistribute right
        }
      };
-    subFinish();
     return new Bit(new Bit.Constant(), "r", r);
    }
 
   Bit mergeFromLeftEven (Slots Left) {return mergeFromLeftEven(Left, null);}                                            // Merge the specified slots from the right
   Bit mergeFromLeftEven (Slots Left, CompactData CompactData)                                                           // Merge the specified slots from the right
-   {subStart("Slots.mergeFromLeftEven");
-    final Slots right = this;
+   {final Slots right = this;
     final Int       N = NumberOfSlotsToKeys;                                                                            // Number of slots to keys as a constant
     final Int      rc = right.countRemote();
     final Int      lc = Left .countRemote();
@@ -780,7 +720,6 @@ class Slots extends Program                                                     
         right.redistributeRemote();                                                                                     // Redistribute right
        }
      };
-    subFinish();
     return new Bit(new Bit.Constant(), "r", r);
    }
 
@@ -788,8 +727,7 @@ class Slots extends Program                                                     
 
   Bit mergeFromRightOdd (Slots Right, Int Sk) {return mergeFromRightOdd(Right, Sk, null);}                              //N Merge the specified slots from the right without observing the key compaction process
   Bit mergeFromRightOdd (Slots Right, Int Sk, CompactData CompactData)                                                  //N Merge the specified slots from the right observing the key compaction process
-   {subStart("Slots.mergeFromRightOdd");
-    final Slots left = this;
+   {final Slots left = this;
     final Int      N = NumberOfSlotsToKeys;                                                                             // Number of slots to keys as a constant
     final Int     lc = left .countRemote();                                                                             // Count on left
     final Int     rc = Right.countRemote();                                                                             // Count on right
@@ -815,14 +753,12 @@ class Slots extends Program                                                     
         Right.redistributeRemote();                                                                                     // Redistribute right
        }
      };
-    subFinish();
     return new Bit(new Bit.Constant(), "r", r);
    }
 
   Bit mergeFromLeftOdd (Slots Left, Int Sk) {return mergeFromLeftOdd(Left, Sk, null);}                                  // Merge the specified slots from the right without observing the key compaction process
   Bit mergeFromLeftOdd (Slots Left, Int Sk, CompactData CompactData)                                                    // Merge the specified slots from the right observing the key compaction process
-   {subStart("Slots.mergeFromLeftOdd");
-    final Slots right = this;
+   {final Slots right = this;
     final Int       N = NumberOfSlotsToKeys;                                                                            // Number of slots to keys as a constant
     final Int      rc = right.countRemote();
     final Int      lc = Left .countRemote();
@@ -848,27 +784,23 @@ class Slots extends Program                                                     
         right.redistributeRemote();                                                                                     // Redistribute right
        }
      };
-    subFinish();
     return new Bit(new Bit.Constant(), "r", r);
    }
 
 //D4 Shift                                                                                                              // Shift the slots to the left/down one position or up/right one position
 
   void shiftUpOne (Int Position, Int Width)                                                                             // Shift up the specified slots by one position to create a free space at the specified position
-   {subStart("Slots.shiftUpOne");
-    new ForCount(Width)                                                                                                 // Move the indicated slots up one position
+   {new ForCount(Width)                                                                                                 // Move the indicated slots up one position
      {void body(Int Index)
        {final Int t = Position.Add(Width).sub(Index);                                                                   // Index of source element to be moved
         final Int s = t.Dec();                                                                                          // Index in slots of target element to be set
         moveSlot(t, s);
        }
      };
-    subFinish();
    }
 
   void shiftDownOne (Int Position, Int Width)                                                                           // Shift down the specified slots by one position to create a free space at the specified position. Position is at the right end of the block to be moved
    {final Slots slots = this;
-    subStart("Slots.shiftDownOne");
     new ForCount(Width)                                                                                                 // Move the indicated slots up one position
      {void body(Int Index)
        {final Int t = Position.Sub(Width).add(Index);                                                                   // Index of source element to be moved
@@ -876,7 +808,6 @@ class Slots extends Program                                                     
         moveSlot(t, s);
        }
      };
-    subFinish();
    }
 
 //D4 Stuck                                                                                                              // The bitset can be made to operate like a fixed size stack - a stuck - as long as only stuck operations are used on it 0 however not needed.
