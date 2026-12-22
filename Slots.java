@@ -91,12 +91,12 @@ class Slots extends Program                                                     
     usedKeys             = new BitSet(m.ur.memory(refUsedKeys)       .parent(parentProgram));                           // Bitset showing keys in use
     NumberOfKeys         = new Int("numberOfKeys",        numberOfKeys);                                                // Number of keys as an integer constant
     NumberOfSlotsToKeys  = new Int("numberOfSlotsToKeys", numberOfSlotsToKeys());                                       // Number of slots to keys as an integer constant
-    at                   = new Int("at").set(build.at == null ? new Int(0) : build.at);                                 // Memory area containing slots if present
-    if (build.slots != null) mainMemory.units = build.slots.mainMemory.units;                                           // Use memory of referenced slots
+    at                   = build.at == null ? new Int("slots at").set(0) : build.at;                                    // Memory area containing slots if present
+    if (build.slots != null) mainMemory.units = build.slots.mainMemory.units;                                           // Use memory of referenced slots if supplied
     slotsCode();                                                                                                        // Generate machine code if any assembler code has been supplied
    }
 
-  Slots(Slots Slots, Int Address)                                                                                       // Create a relocatable set of slots based on the current set of slots
+  Slots(Slots Slots, Int Address, Int At)                                                                               // Create a relocatable set of slots based on the current set of slots
    {super(Slots.build.slots(Slots).parent(Slots.program()).memory(Slots.mainMemoryRef).build());                        // Modify the original build to create a relocatable set of slots - this is only used for testing so overwriting the build is acceptable compared to the complexity of other solutions
     build                = Slots.build;                                                                                 // Save build details
     numberOfKeys         = build.numberOfKeys;                                                                          // Maximum number of keys
@@ -112,7 +112,7 @@ class Slots extends Program                                                     
     usedKeys             = new BitSet(m.ur.memory(refUsedKeys)       .parent(parentProgram));                           // Bitset showing keys in use
     NumberOfKeys         = new Int("numberOfKeys",        numberOfKeys);                                                // Number of keys as an integer constant
     NumberOfSlotsToKeys  = new Int("numberOfSlotsToKeys", numberOfSlotsToKeys());                                       // Number of slots to keys as an integer constant
-    at                   = new Int("at").set(build.at == null ? new Int(0) : build.at);                                 // Memory area containing slots if present
+    at                   = At;                                                                                          // Memory area containing slots if present
     mainMemoryRef.base.set(Address);                                                                                    // Relocate this slots description to the specified address
    }
 
@@ -597,8 +597,7 @@ class Slots extends Program                                                     
          };
 
 //      final Slots s = new Slots(new Build(left).parent(left.program()).memory(left.mainMemory.new Ref(true)), p);     // Create a relocatable set of slots referencing the memory of the main program and set the base address of these slots to that of the selected set of slots
-        final Slots s = new Slots(left, p);     // Create a relocatable set of slots referencing the memory of the main program and set the base address of these slots to that of the selected set of slots
-        s.at.set(a);                                                                                                    // Set memory area associated with these slots
+        final Slots s = new Slots(left, p, a);                                                                          // Create a relocatable set of slots referencing the memory of the main program and set the base address of these slots to that of the selected set of slots
         s.redistributeRemote();                                                                                         // Redistribute source and target slots if requested
        }
      };
