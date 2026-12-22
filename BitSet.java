@@ -555,12 +555,14 @@ public class BitSet extends Program                                             
    {subStart("Bitset.nextOne");
     checkInActual(Start);
     if (immediate()) checkInActual(Start);
-    final Bint Next = new Bint();                                                                                       // Next one if any
-    final Int  p    = new Int(Start);                                                                                   // Start position
+    final Bint Next = new Bint("Next");                                                                                 // Next one if any
+    final Int  p    = new Int("p").set(Start);                                                                          // Start position
 
     new For(logBitSize())                                                                                               // Traverse down through the tree to the root
      {void body(Int I, Bit C)
-       {final Int q = p.Inc();                                                                                          // Next bit over
+       {
+new I() {void a() {say("CCCC1111", p); } boolean trace() {return false;}};
+        final Int q = p.Inc();                                                                                          // Next bit over
         new If (q.le(limitUpperOne(p)))                                                                                 // Found adjacent bit set to one to the right of the path up from the start bit
          {void Then()
            {new If (getBitNC(q))
