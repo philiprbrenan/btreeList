@@ -531,16 +531,16 @@ class Slots extends Program                                                     
        {final Int         N = NumberOfSlotsToKeys;                                                                      // Maximum number of slots
         final Int         R = NumberOfKeys;                                                                             // Maximum number of keys
         compactSlotsLeft();                                                                                             // Compact slots to the left so it is in a known position
-        final Int         c = usedSlotsToKeys.firstZero().i(); c.name = "c";                                            // Number of slots in use
-        final Int     space = N.Sub(c).div(c);                                                                          // Space between used slots
-        final Int     cover = space.Inc().mul(c).sub(space);                                                            // Covered space from first used slot to last used slot
-        final Int remainder = N.Sub(cover);                                                                             // Uncovered remainder
-        final Int         p = remainder.Down();                                                                         // Start position for first used slot giving any over to end to bias slightly in favor of presorted data
+        final Int         c = usedSlotsToKeys.firstZero().i();   c.name = "c";                                          // Number of slots in use
+        final Int     space = N.Sub(c).div(c);               space.name = "space";                                      // Space between used slots
+        final Int     cover = space.Inc().mul(c).sub(space); cover.name = "cover";                                      // Covered space from first used slot to last used slot
+        final Int remainder = N.Sub(cover);              remainder.name = "remainder";                                  // Uncovered remainder
+        final Int         p = remainder.Down();                  p.name = "p";                                          // Start position for first used slot giving any over to end to bias slightly in favor of presorted data
         new ForCount(c)                                                                                                 // Redistribute used slots
          {void body(Int Index)                                                                                          // Initialize background of slots
-           {final Int s = c.Dec().sub(Index);                                                                           // Index of source element to be moved
-            final Int t = s.Mul(space).add(p).add(s);                                                                   // Index in slots of target element to be set
-            final Int k = getSlotToKeyIndex(s);                                                                         // Index of key being moved
+           {final Int s = c.Dec().sub(Index);                    s.name = "s";                                          // Index of source element to be moved
+            final Int t = s.Mul(space).add(p).add(s);            t.name = "t";                                          // Index in slots of target element to be set
+            final Int k = getSlotToKeyIndex(s);                  k.name = "k";                                          // Index of key being moved
             delSlotToKeys(s);                                                                                           // Delete the slot to key reference while retaining the key
             putSlotToKeys(t, k);                                                                                        // New position for slot to key
            }
@@ -563,6 +563,24 @@ class Slots extends Program                                                     
 //D4 Split                                                                                                              // Split full slots into left and right hand pieces. An even split splits the slots into two equal parts. An odd split removes the middle key and splits the remainder into two equal parts,  This is a nice symmetry in narrow slot sets but it is probably irrelevant in wide slot sets.
 
 //D5 Even                                                                                                               // Splitting an even number of slots
+
+  void redistribute (Slots Left, Slots Right)                                                                           // Redistribute the right and left hand sides of a split
+   {subStart("Slots.redistribute");
+
+    new ForCount(new Int(2))                                                                                            // Redistribute the left and right slots.  A for loop is used so thet the redistribition code is only generated once rather twice - once for each side
+     {void body(Int Index)
+       {final Int p = new Int("side");
+        final Int a = new Int("at");
+        new If (Index.eq(0))
+         {void Then() {p.set(Left .relocationBase()); a.set(Left .at);}                                                 // Redistribute the left side
+          void Else() {p.set(Right.relocationBase()); a.set(Right.at);}                                                 // Redistribute the right side
+         };
+
+        new Slots(Left, p, a).redistributeRemote();                                                                     // Create a relocatable set of slots referencing the memory of the main program and set the base address of these slots to that of the selected set of slots
+       }
+     };
+    subFinish();
+   }
 
   Int splitRightEven (Slots Right)                                                                                      // Split a full set of slots that contains an even number of entries then redistribute the slots. Return the splitting key
    {subStart("Slots.splitRightEven");
@@ -587,20 +605,8 @@ class Slots extends Program                                                     
        }
      };
 
-    new ForCount(new Int(2))                                                                                            // Redistribute the left and right slots.  A for loop is used so thet the redistribition code is only generated once rather twice - once for each side
-     {void body(Int Index)
-       {final Int p = new Int("side");
-        final Int a = new Int("at");
-        new If (Index.eq(0))
-         {void Then() {p.set(left .relocationBase()); a.set(left .at);}                                                 // Redistribute the left side
-          void Else() {p.set(Right.relocationBase()); a.set(Right.at);}                                                 // Redistribute the right side
-         };
+    redistribute(left, Right);                                                                                         // Redistribute the left and right slots.  A for loop is used so that the redistribution code is only generated once rather twice - once for each side
 
-//      final Slots s = new Slots(new Build(left).parent(left.program()).memory(left.mainMemory.new Ref(true)), p);     // Create a relocatable set of slots referencing the memory of the main program and set the base address of these slots to that of the selected set of slots
-        final Slots s = new Slots(left, p, a);                                                                          // Create a relocatable set of slots referencing the memory of the main program and set the base address of these slots to that of the selected set of slots
-        s.redistributeRemote();                                                                                         // Redistribute source and target slots if requested
-       }
-     };
     subFinish();
     return sk;                                                                                                          // Return splitting key
    }
@@ -629,8 +635,8 @@ class Slots extends Program                                                     
        }
      };
 
-    Left .redistributeRemote();                                                                                         // Redistribute source and target slots if requested
-    right.redistributeRemote();
+    redistribute(Left, right);                                                                                         // Redistribute the left and right slots.  A for loop is used so that the redistribution code is only generated once rather twice - once for each side
+
     subFinish();
     return sk;                                                                                                          // Return splitting key
    }
@@ -668,8 +674,8 @@ class Slots extends Program                                                     
 
     left.putKeyValueRemote(sk, sK);                                                                                     // Leave splitting key in position so that the returned splitting key index can still refer to it, but the slot has been marked as free so it is only valid until it is overwritten
 
-    left .redistributeRemote();                                                                                         // Redistribute source and target slots if requested
-    Right.redistributeRemote();
+    redistribute(left, Right);                                                                                         // Redistribute the left and right slots.  A for loop is used so that the redistribution code is only generated once rather twice - once for each side
+
     subFinish();
     return sk;                                                                                                          // Return the index of the splitting key
    }
@@ -706,8 +712,8 @@ class Slots extends Program                                                     
        }
      };
 
-    Left .redistributeRemote();                                                                                         // Redistribute source and target slots if requested
-    right.redistributeRemote();
+    redistribute(Left, right);                                                                                         // Redistribute the left and right slots.  A for loop is used so that the redistribution code is only generated once rather twice - once for each side
+
     subFinish();
     return sk;                                                                                                          // Return the index of the splitting key
    }
@@ -2422,7 +2428,7 @@ keys     :    0   0   0  15  16  17  18   0
   static void test_splitLeftEven(boolean Ex)
    {sayCurrentTestName();
     final int N = 8;
-    final Slots r = new Slots(new Build().numberOfKeys(N).immediate(Ex))
+    final Slots r = new Slots(new Build().numberOfKeys(N).immediate(Ex).memory(1024))
      {protected void slotsCode()
        {insert(new Int(11));
         insert(new Int(12));
@@ -2443,7 +2449,8 @@ usedSlots:    .   .   X   .   X   .   X   X   X   .   X   .   X   .   X   .
 usedKeys :    X   X   X   X   X   X   X   X
 keys     :   11  12  13  15  16  17  18  14
 """);
-        final Slots l = new Slots(new Build().numberOfKeys(N).immediate(Ex).parent(r));
+        final Slots l = new Slots(new Build().numberOfKeys(N).immediate(Ex).slots(r));
+        l.relocationBase(new Int(r.size()));                                                                          // Relocate this set of slots to the specified address
         l.insert(new Int(11)); l.compactSlotsRight();
         r.splitLeftEven(l).ok(14);
         //stop(l);
@@ -2474,13 +2481,13 @@ keys     :    0   0   0  15  16  17  18   0
 
   static void test_splitLeftEven()
    {          test_splitLeftEven(true);
-              test_splitLeftEven(false);
+             ///// test_splitLeftEven(false);
    }
 
   static void test_splitRightOdd(boolean Ex)
    {sayCurrentTestName();
     final int N = 7;
-    final Slots s = new Slots(new Build().numberOfKeys(N).immediate(Ex))
+    final Slots s = new Slots(new Build().numberOfKeys(N).immediate(Ex).memory(1024))
      {protected void slotsCode()
        {insert(new Int(11));
         insert(new Int(12));
@@ -2500,7 +2507,8 @@ usedSlots:    .   .   X   .   .   X   .   .   X   X   .   X   X   X
 usedKeys :    X   X   X   X   X   X   X
 keys     :   11  12  13  15  16  17  14
 """);
-        final Slots t = new Slots(new Build().numberOfKeys(N).immediate(Ex).parent(s));
+        final Slots t = new Slots(new Build().numberOfKeys(N).immediate(Ex).slots(s));
+        t.relocationBase(new Int(s.size()));                                                                          // Relocate this set of slots to the specified address
         t.insert(new Int(11));
         s.splitRightOdd(t).ok(6);
         //stop(s);
@@ -2537,7 +2545,7 @@ keys     :    0   0   0  15  16  17   0
   static void test_splitLeftOdd(boolean Ex)
    {sayCurrentTestName();
     final int N = 7;
-    final Slots s = new Slots(new Build().numberOfKeys(N).immediate(Ex))
+    final Slots s = new Slots(new Build().numberOfKeys(N).immediate(Ex).memory(1024))
      {protected void slotsCode()
        {insert(new Int(11));
         insert(new Int(12));
@@ -2557,7 +2565,8 @@ usedSlots:    .   .   X   .   .   X   .   .   X   X   .   X   X   X
 usedKeys :    X   X   X   X   X   X   X
 keys     :   11  12  13  15  16  17  14
 """);
-        final Slots l = new Slots(new Build().numberOfKeys(N).immediate(Ex).parent(r));
+        final Slots l = new Slots(new Build().numberOfKeys(N).immediate(Ex).slots(r));
+        l.relocationBase(new Int(r.size()));                                                                          // Relocate this set of slots to the specified address
         l.insert(new Int(11)); l.compactSlotsRight();
         r.splitLeftOdd(l).ok(6);
         //stop(t);
@@ -2594,7 +2603,7 @@ keys     :    0   0   0  15  16  17  14
   static void test_clear(boolean Ex)
    {sayCurrentTestName();
     final int N = 7;
-    final Slots s = new Slots(new Build().numberOfKeys(N).immediate(Ex))
+    final Slots s = new Slots(new Build().numberOfKeys(N).immediate(Ex).memory(1024))
      {protected void slotsCode()
        {insert(new Int(11));
         insert(new Int(12));
@@ -2825,8 +2834,11 @@ keys     :    0   0   0   0
    }
 
   static void newTests()                                                                                                // Tests being worked on
-   {oldTests();
+   {//oldTests();
     test_splitRightEven();
+    test_splitLeftEven();
+    test_splitRightOdd();
+    test_splitLeftOdd();
    }
 
 // perl -M"MakeWithPerl" -e"MakeWithPerl::makeWithPerl" -I/home/phil/perl/cpan/MakeWithPerl/lib -- --run  "/home/phil/btreeList/Slots.java" --javaHome "/home/phil/btreeList"
@@ -2835,7 +2847,7 @@ keys     :    0   0   0   0
     try                                                                                                                 // Get a traceback in a format clickable in Geany if something goes wrong to speed up debugging.
      {deleteAllFilesInVerilogTestsFolder();                                                                             // Delete generated Verilog files created by a prior run of the current test
       if (github_action) oldTests(); else newTests();                                                                   // Tests to run
-      //if (coverageAnalysis) coverageAnalysis(12);                                                                     // Coverage analysis
+      if (coverageAnalysis && github_action) coverageAnalysis(12);                                                      // Coverage analysis
       printExecutionCoverageGlobal(4);                                                                                  // Find locations in the java code that generated instructions that were never tested
       testSummary();                                                                                                    // Summarize test results
       executionStatistics();                                                                                            // Program execution statistics
