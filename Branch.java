@@ -92,8 +92,8 @@ class Branch extends Program implements Program.Locatable                       
   void                     copy (Branch Source)        {mainMemoryRef.copy(Source.mainMemoryRef, bytesNeeded());}       // Copy one branch into another branch
 //Int                       top ()                     {return refTop  .getInt();}                                      // Get value of top
 //void                      top (Int Top)              {refTop  .putInt(Top);}                                          // Set value of top
-  Int                     level ()                     {return refLevel.getInt();}                                      // Get value of level
-  void                    level (Int Level)            {refLevel.putInt(Level);}                                        // Set value of level
+//Int                     level ()                     {return refLevel.getInt();}                                      // Get value of level
+//void                    level (Int Level)            {refLevel.putInt(Level);}                                        // Set value of level
   Branch                 branch ()                     {return this;}                                                   // This branch
 
   Bint                firstSlot ()                     {return slots.firstSlot();}                                      // First occupied slot
@@ -177,7 +177,7 @@ class Branch extends Program implements Program.Locatable                       
     return c;
    }
 
-  Int levelRemote ()                                                                                                    // Get the level of a remote branch
+  Int level ()                                                                                                    // Get the level of a remote branch
    {final Int l = new Int("level of branch");
     new RemoteExecution(at, computables(mainMemoryRef), l)
      {void remoteExecutionBody()
@@ -187,10 +187,10 @@ class Branch extends Program implements Program.Locatable                       
     return l;
    }
 
-  void levelRemote (Int Level)                                                                                                // Set the level of a remote branch
+  void level (Int Level)                                                                                                // Set the level of a remote branch
    {new RemoteExecution(at, computables(Level, mainMemoryRef))
      {void remoteExecutionBody()
-       {level(Level);
+       {refLevel.putInt(Level);
        }
      };
    }
