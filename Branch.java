@@ -88,7 +88,7 @@ class Branch extends Program implements Program.Locatable                       
   private int              data (int Index)            {return refData.getInt(Index);}                                  // Get data at an index
 //private void             data (Int Index, Int Value) {refData.putInt(Index, Value);}                                  // Set data at the specified index
   int               bytesNeeded ()                     {return build.size();}                                           // Number of bytes needed to contain a branch
-  void                    clear ()                     {mainMemoryRef.clear(bytesNeeded());}                            // Clear memory associated with the branch and mark as a branch to create a new branch in a known state ready for use
+//void                    clear ()                     {mainMemoryRef.clear(bytesNeeded());}                            // Clear memory associated with the branch and mark as a branch to create a new branch in a known state ready for use
   void                     copy (Branch Source)        {mainMemoryRef.copy(Source.mainMemoryRef, bytesNeeded());}       // Copy one branch into another branch
 //Int                       top ()                     {return refTop  .getInt();}                                      // Get value of top
 //void                      top (Int Top)              {refTop  .putInt(Top);}                                          // Set value of top
@@ -219,7 +219,7 @@ class Branch extends Program implements Program.Locatable                       
     };
    }
 
-  void clearRemote ()                                                                                                   // Clear a branch remotely
+  void clear ()                                                                                                   // Clear a branch remotely
    {new RemoteExecution(at, computables(mainMemoryRef))
      {void remoteExecutionBody()
        {mainMemoryRef.clear(bytesNeeded());
@@ -231,17 +231,17 @@ class Branch extends Program implements Program.Locatable                       
 
   Bint                  find (Int Key)   {return getDataFromKey(Key, false);}                                           // Get the data associated with a key
   Bint                delete (Int Key)   {return getDataFromKey(Key, true);}                                            // Get the data associated with a key and delete the key if it exists.  At this point we do not clean up the value corresponding to the key because the determination of whether the value is valid or not is done solely in the slots and, as there is no preferred value to set into the values array to mark it as not in use, it is sufficient to leave the existing value there.
-  void            deleteSlot (Int Slot)  {slots.delete(Slot);}                                                          // Delete a slot in the branch given the index of the slot
+//void            deleteSlot (Int Slot)  {slots.delete(Slot);}                                                          // Delete a slot in the branch given the index of the slot
 
   private Slots.Find findKey (Int Key)   {return slots.new Find(Key);}                                                  // Locate the specified key in the branch
   Int               keyIndex (Int Index) {return slots.getSlotToKeyIndex(Index);}                                       // The index of the key from the index of the slot in the branch
   Int               keyValue (Int Index) {return slots.getSlotToKeyValue(Index);}                                       // The value of the key from the index of the slot in the branch
   private Int         getKey (Int Index) {return slots.getKeyValue(Index);}                                             // The value of the indexed key without stepping through the slots first
 
-  void deleteSlotRemote (Int Slot)                                                                                      // Delete a slot from a branch
+  void deleteSlot (Int Slot)                                                                                      // Delete a slot from a branch
    {new RemoteExecution(at, computables(Slot, mainMemoryRef))
      {void remoteExecutionBody()
-       {deleteSlot (Slot);
+       {slots.delete(Slot);
        }
      };
    }
