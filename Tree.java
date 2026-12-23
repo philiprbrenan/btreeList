@@ -279,10 +279,10 @@ class Tree extends Program                                                      
     return r;
    }
 
-  private Bit   checkTypeLocal (Int Node, BranchOrLeaf Type)                                                            // Check the type of a node locally
-   {final Int t = mainMemory.getInt(nodeAddress(Node));                                                                 // The type of the memory (Leaf or Branch) is held in the first integer of the memory
-    return t.eq(Type.value());
-   }
+//private Bit   checkTypeLocal (Int Node, BranchOrLeaf Type)                                                            // Check the type of a node locally
+// {final Int t = mainMemory.getInt(nodeAddress(Node));                                                                 // The type of the memory (Leaf or Branch) is held in the first integer of the memory
+//  return t.eq(Type.value());
+// }
 
   private void setType (Int Node, BranchOrLeaf Type)                                                                    // Set the type of a node
    {new RemoteExecution(Node, computables(Node))
@@ -295,8 +295,8 @@ class Tree extends Program                                                      
   private Bit isBranch (Int Node) {return checkType(Node, BranchOrLeaf.branch);}                                        // Whether the indexed node a branch
   private Bit   isLeaf (Int Node) {return checkType(Node, BranchOrLeaf.leaf  );}                                        // Whether the indexed node a leaf
 
-  private Bit isBranchLocal (Int Node) {return checkTypeLocal(Node, BranchOrLeaf.branch);}                              // Whether the indexed node a branch
-  private Bit   isLeafLocal (Int Node) {return checkTypeLocal(Node, BranchOrLeaf.leaf  );}                              // Whether the indexed node a leaf
+  private Bit isBranchLocal (Int Node) {return checkType(Node, BranchOrLeaf.branch);}                                   // Whether the indexed node a branch
+  private Bit   isLeafLocal (Int Node) {return checkType(Node, BranchOrLeaf.leaf  );}                                   // Whether the indexed node a leaf
 
   private Leaf leaf (Int Node) {return leaf(Node, true);}                                                               // Index an existing leaf in memory            confirming that it really is a leaf
   private Leaf leaf (Int Node, boolean Check)                                                                           // Index an existing leaf in memory optionally confirming that it really is a leaf
