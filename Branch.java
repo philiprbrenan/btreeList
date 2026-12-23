@@ -219,7 +219,7 @@ class Branch extends Program implements Program.Locatable                       
     };
    }
 
-  void clear ()                                                                                                   // Clear a branch remotely
+  void clear ()                                                                                                         // Clear a branch remotely
    {new RemoteExecution(at, computables(mainMemoryRef))
      {void remoteExecutionBody()
        {mainMemoryRef.clear(bytesNeeded());
@@ -236,9 +236,9 @@ class Branch extends Program implements Program.Locatable                       
   private Slots.Find findKey (Int Key)   {return slots.new Find(Key);}                                                  // Locate the specified key in the branch
   Int               keyIndex (Int Index) {return slots.getSlotToKeyIndex(Index);}                                       // The index of the key from the index of the slot in the branch
   Int               keyValue (Int Index) {return slots.getSlotToKeyValue(Index);}                                       // The value of the key from the index of the slot in the branch
-  private Int         getKey (Int Index) {return slots.getKeyValue(Index);}                                             // The value of the indexed key without stepping through the slots first
+//private Int         getKey (Int Index) {return slots.getKeyValue(Index);}                                             // The value of the indexed key without stepping through the slots first
 
-  void deleteSlot (Int Slot)                                                                                      // Delete a slot from a branch
+  void deleteSlot (Int Slot)                                                                                            // Delete a slot from a branch
    {new RemoteExecution(at, computables(Slot, mainMemoryRef))
      {void remoteExecutionBody()
        {slots.delete(Slot);
@@ -250,7 +250,7 @@ class Branch extends Program implements Program.Locatable                       
    {final Int k = new Int("branch key");                                                                                // Indexed key from branch
     new RemoteExecution(at, computables(Index, mainMemoryRef), k)
      {void remoteExecutionBody()
-       {k.set(getKey(Index));
+       {k.set(slots.getKeyValue(Index));
        }
      };
     return k;                                                                                                           // Return data associated with key
