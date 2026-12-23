@@ -246,7 +246,7 @@ class Branch extends Program implements Program.Locatable                       
      };
    }
 
-  Int getKeyRemote (Int Index)                                                                                          // Get the value of the indexed key
+  Int getKey (Int Index)                                                                                                // Get the value of the indexed key
    {final Int k = new Int("branch key");                                                                                // Indexed key from branch
     new RemoteExecution(at, computables(Index, mainMemoryRef), k)
      {void remoteExecutionBody()
@@ -420,7 +420,7 @@ class Branch extends Program implements Program.Locatable                       
     R.top(L.top());                                                                                                     // Right top becomes left top
     L.top(L.data(sk));                                                                                                  // Left top is data from splitting key
     R.refLevel.copy(L.refLevel, 1);                                                                                     // Copy the level of the left branch into the level of the right branch
-    return new Int(new Int.Constant(), "Splitting Key", L.getKeyRemote(sk));                                            // Splitting key
+    return new Int(new Int.Constant(), "Splitting Key", L.getKey(sk));                                                  // Splitting key
    }
 
   Int splitLeft (Branch Left)                                                                                           // Split a full branch leftwards into a supplied branch and return the splitting key
@@ -429,7 +429,7 @@ class Branch extends Program implements Program.Locatable                       
     L.refData.copy(R.refData, R.build.dataUnits());                                                                     // Copy data - the positions of the keys is not changed by a split so the original key,data positions are still in effect after the copy
     final Int sk = R.slots.splitLeftOdd(L.slots);                                                                       // Split the slots and get the index of the splitting key
     L.top(R.data(sk));                                                                                                  // Left top is data from splitting key
-    final Int r = new Int(new Int.Constant(), "Splitting Key", R.getKeyRemote(sk));                                     // Splitting key
+    final Int r = new Int(new Int.Constant(), "Splitting Key", R.getKey(sk));                                           // Splitting key
     L.refLevel.copy(R.refLevel, 1);                                                                                     // Copy the level of the right branch into the level of the left branch
     return r;                                                                                                           // Splitting key
    }
