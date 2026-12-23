@@ -19,7 +19,7 @@ import java.nio.channels.*;
 //D1 Construct                                                                                                          // Generate the Btree algorithm in Verilog from the equivalent Java code to produce the kernel of "Database on a Chip"
 
 public class Program extends Test                                                                                       // Develop and test a Java program to create a micro-coded cpu in Verilog
- {final static String                     currentProject = "Remove subStart/subFinish etc";                             // How memory is shared between main program and sub program
+ {final static String                     currentProject = "Squash checkTypeRemote";                                    // How memory is shared between main program and sub program
   final static boolean        suppressInstructionTracing = true;                                                        // Write a trace record for each instruction - the dump of program state at the end of the run will be the test of whether the program ran as expected
   final static boolean        suppressLocateInstructions = true;                                                        // Do not add traceback comments to instructions to help locate the point in the Java code at which the Verilog was generated - requires a lot of memory. Required for coverage analysis
   final static boolean                suppressLocateVars = github_action;                                               // Do not add traceback comments to variables to locate their point of definition
@@ -3213,11 +3213,12 @@ endmodule
     RemoteExecution (Int Area, boolean Keep, Computable[]In, Computable...Out)                                          // Execute the code in method "body" on the specified "area" of memory after copying the variables named in "in" from the local variables to the target server. When the computation is complete copy the resulting "out" variables back into the local variables.
      {final RemoteExecution r = inRemoteExecution();
       area = Area;                                                                                                      // Record the variable describing the memory area and hence the server required by this remote execution
-      if (r != null)                                                                                                    // Already executing remotely
-       {if (r.area.id == area.id) {remoteExecutionBody(); return;}                                                      // Same variable describing the remote area already in use so we assume that we are on the the same
-        else stopIn("Already in remote execution for a different area:", r.area, "versus:", area, " started at:", inRemoteExecution(),
-       "\nRemote execution started again at:\n");
-       }
+//      if (r != null)                                                                                                    // Already executing remotely
+//       {if (r.area.id == area.id) {remoteExecutionBody(); return;}                                                      // Same variable describing the remote area already in use so we assume that we are on the the same
+//        else stopIn("Already in remote execution for a different area:", r.area, "versus:", area, " started at:", inRemoteExecution(),
+//       "\nRemote execution started again at:\n");
+//       }
+      if (r != null) {remoteExecutionBody(); return;}                                                                   // Already executing remotely so continue safe in the knowledge that if an access is made outside the memory area it will be detected and prevented
 
       program().inRemoteExecution = this;                                                                               // Transfer parameters to server, execute the code there and return the results
       for(int c = 0; c < In.length;  ++c) if (In [c] == null) stopIn("Null input parameter provided for remote execution at position:", c);
