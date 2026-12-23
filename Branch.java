@@ -86,7 +86,7 @@ class Branch extends Program implements Program.Locatable                       
 //Int                      data (Int Index)            {return refData.getInt(Index);}                                  // Get data at an index
   private Int          slotData (Int Index)            {return data(keyIndex( Index));}                                 // Get data at a slot index
   private int              data (int Index)            {return refData.getInt(Index);}                                  // Get data at an index
-  private void             data (Int Index, Int Value) {refData.putInt(Index, Value);}                                  // Set data at the specified index
+//private void             data (Int Index, Int Value) {refData.putInt(Index, Value);}                                  // Set data at the specified index
   int               bytesNeeded ()                     {return build.size();}                                           // Number of bytes needed to contain a branch
   void                    clear ()                     {mainMemoryRef.clear(bytesNeeded());}                            // Clear memory associated with the branch and mark as a branch to create a new branch in a known state ready for use
   void                     copy (Branch Source)        {mainMemoryRef.copy(Source.mainMemoryRef, bytesNeeded());}       // Copy one branch into another branch
@@ -109,10 +109,10 @@ class Branch extends Program implements Program.Locatable                       
 //void                lockBranch()                     {program(). getLock(at);}                                        // Lock a branch
   void              unlockBranch()                     {program().freeLock(at);}                                        // Unlock a branch
 
-  void dataRemote (Int Index, Int Value)                                                                                // Set the value of a data field which links this branch to the nodes below it
+  void data (Int Index, Int Value)                                                                                // Set the value of a data field which links this branch to the nodes below it
    {new RemoteExecution(at, computables(Index, Value, refSlots.base))
      {void remoteExecutionBody()
-       {data(Index, Value);
+       {refData.putInt(Index, Value);
        }
      };
    }
@@ -359,7 +359,7 @@ class Branch extends Program implements Program.Locatable                       
         final Slots.Find f = slots.new Find().requestBelowNotAbove(BelowSlot.i(), true);                                // Construct the find to indicate how and where to perform the insertion as if we had just done a find
         r.set(f.insertRemote(Key));                                                                                     // Insert knowing the insertion slot in advance
         final Int k = slots.getSlotToKeyIndexRemote(r);
-        dataRemote(k, Data);                                                                                            // Place data in the location that corresponds to the key slot used to complete the insertion
+        data(k, Data);                                                                                                  // Place data in the location that corresponds to the key slot used to complete the insertion
        }
       void Else()                                                                                                       // No below slot supplied so insert in the middle if empty otherwise at the end
        {new If (slots.emptyRemote())                                                                                    // Easy insert as the slots are empty
@@ -372,7 +372,7 @@ class Branch extends Program implements Program.Locatable                       
             final Slots.Find f = slots.new Find().requestBelowNotAbove(l, false);                                       // Construct the find to indicate how and where to perform the insertion as if we had just done a find
             r.set(f.insertRemote(Key));                                                                                 // Insert knowing the insertion slot in advance
             final Int k = slots.getSlotToKeyIndexRemote(r);
-            dataRemote(k, Data);                                                                                        // Place data in the location that corresponds to the key slot used to complete the insertion
+            data(k, Data);                                                                                              // Place data in the location that corresponds to the key slot used to complete the insertion
            }
          };
        }
@@ -384,7 +384,7 @@ class Branch extends Program implements Program.Locatable                       
    {if (immediate() && !slots.empty().b()) stop("Branch must be empty, but it is not");                                 // Check that the branch is empty
     final Int r = new Int();                                                                                            // The slot containing the inserted key
     r.set(slots.insertEmptyRemote(Key));                                                                                // Insert immediately in the center
-    dataRemote(Zero, Data);                                                                                             // Place data in first key slot
+    data(Zero, Data);                                                                                                   // Place data in first key slot
     return r;                                                                                                           // Return the slot in the branch in which the key, data pair was actually inserted
    }
 
@@ -467,7 +467,7 @@ class Branch extends Program implements Program.Locatable                       
         final Int Rt = Right.top();                                                                                     // Right top
         left.copyMergeData(Right, MaxSize.Sub(rc), MaxSize);                                                            // Copy the right data values into the left data values
         left.top(Rt);                                                                                                   // Set right top
-        left.dataRemote(lc, lt);                                                                                        // Place left top in left data values
+        left.data(lc, lt);                                                                                              // Place left top in left data values
         ls.mergeFromRightOdd(Rs, Sk);                                                                                   // Merge the slots
        }
      };
@@ -494,7 +494,7 @@ class Branch extends Program implements Program.Locatable                       
         final Int lt = Left .top();                                                                                     // Left top
         final Int rt = right.top();                                                                                     // Right top
         right.copyMergeData(Left, Zero, lc);                                                                            // Copy the left data values into the right data values
-        right.dataRemote(lc, lt);                                                                                       // Place left top in left data values
+        right.data(lc, lt);                                                                                             // Place left top in left data values
         rs.mergeFromLeftOdd(Ls, Sk);                                                                                    // Merge the slots
        }
      };
