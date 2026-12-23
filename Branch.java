@@ -79,8 +79,8 @@ class Branch extends Program implements Program.Locatable                       
    }
 
   public Int        getLocation ()                     {return at;}                                                     // The location of this node in memory
-  Bit                     empty ()                     {return slots.empty();}                                          // Is the body of the branch empty
-  Bit                      full ()                     {return slots.full ();}                                          // Is the body of the branch full
+//Bit                     empty ()                     {return slots.empty();}                                          // Is the body of the branch empty
+//Bit                      full ()                     {return slots.full ();}                                          // Is the body of the branch full
   Int                     count ()                     {return slots.count();}                                          // Number of key/data pairs in the branch
   int                   maxSize ()                     {return maxSize;}                                                // Number of key/data pairs in the branch
   Int                      data (Int Index)            {return refData.getInt(Index);}                                  // Get data at an index
@@ -145,23 +145,23 @@ class Branch extends Program implements Program.Locatable                       
      };
    }
 
-  Bit emptyRemote ()                                                                                                    // Is a remote branch empty
+  Bit empty ()                                                                                                          // Is a branch empty
    {final Bit e = new Bit("empty branch");
 
     new RemoteExecution(at, computables(refSlots.base), e)
      {void remoteExecutionBody()
-       {e.set(empty());
+       {e.set(slots.empty());
        }
      };
     return e;
    }
 
-  Bit fullRemote ()                                                                                                     // Is a remote branch empty
+  Bit full ()                                                                                                           // Is a branch full
    {final Bit e = new Bit("full branch");
 
     new RemoteExecution(at, computables(refSlots.base), e)
      {void remoteExecutionBody()
-       {e.set(full());
+       {e.set(slots.full());
        }
      };
     return e;
