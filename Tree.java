@@ -768,7 +768,7 @@ class Tree extends Program                                                      
              };
             void Else()                                                                                                 // We have arrived at a leaf - find the maximum element
              {final Leaf l = leaf(p);                                                                                   // On a leaf
-              final Bint x = l.lastKeyRemote();                                                                         // Last key in leaf if there is one
+              final Bint x = l.lastKey();                                                                               // Last key in leaf if there is one
               maxKey.copy(x);                                                                                           // Last key in leaf if there is one
              }
            };
@@ -883,7 +883,7 @@ class Tree extends Program                                                      
     private void mergeUp ()                                                                                             // Merge up from the leaf to the splitting point
      {final Leaf l = leaf(leaf);                                                                                        // Start at the leaf
 
-      new If (l.emptyRemote())                                                                                          // Leaf is now empty and so can be removed along with its empty parents from the tree
+      new If (l.empty())                                                                                                // Leaf is now empty and so can be removed along with its empty parents from the tree
        {void Then()
          {final Int q = new Int("q").set(leaf);                                                                         // Last child
           new For(mnl())                                                                                                // Back up along path
@@ -1017,7 +1017,7 @@ class Tree extends Program                                                      
         new If (f.slot)                                                                                                 // Key exists in leaf root
          {void Then() {f.setData(Data);}                                                                                // Update data associated with key via the indexing slot
           void Else()                                                                                                   // The key does not exist in the root leaf
-           {new If (R.fullRemote())                                                                                     // Is the leaf full
+           {new If (R.full())                                                                                           // Is the leaf full
              {void Then()                                                                                               // Split the root leaf to make room for  the new key
                {final Leaf l = leaf(), r = leaf();                                                                      // Child leaves of root branch
                 l.copy(R);                                                                                              // Duplicate the root
@@ -1057,7 +1057,7 @@ class Tree extends Program                                                      
            {F.setData(Data);                                                                                            // Update data associated with key indexed by the found slot
            }
           void Else()                                                                                                   // Key is not present in the leaf
-           {new If (l.fullRemote())                                                                                     // The target leaf is full
+           {new If (l.full())                                                                                           // The target leaf is full
              {void Then() {insertFullLeaf(Key, Data);}                                                                  // Insert into a tree known to have a branch at the root and probably still has a full target leaf for the key
               void Else() {l.insert(Key, Data);}                                                                        // Insert a new key into a non full leaf
              };
