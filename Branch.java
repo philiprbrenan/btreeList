@@ -491,8 +491,8 @@ class Branch extends Program implements Program.Locatable                       
         Ls.compactKeysLeftRemote( Ld);
         rs.compactKeysRightRemote(rd);
 
-        final Int lt = Left .top();                                                                               // Left top
-        final Int rt = right.top();                                                                               // Right top
+        final Int lt = Left .top();                                                                                     // Left top
+        final Int rt = right.top();                                                                                     // Right top
         right.copyMergeData(Left, Zero, lc);                                                                            // Copy the left data values into the right data values
         right.dataRemote(lc, lt);                                                                                       // Place left top in left data values
         rs.mergeFromLeftOdd(Ls, Sk);                                                                                    // Merge the slots
