@@ -81,19 +81,19 @@ class Branch extends Program implements Program.Locatable                       
   public Int        getLocation ()                     {return at;}                                                     // The location of this node in memory
 //Bit                     empty ()                     {return slots.empty();}                                          // Is the body of the branch empty
 //Bit                      full ()                     {return slots.full ();}                                          // Is the body of the branch full
-  Int                     count ()                     {return slots.count();}                                          // Number of key/data pairs in the branch
+//Int                     count ()                     {return slots.count();}                                          // Number of key/data pairs in the branch
   int                   maxSize ()                     {return maxSize;}                                                // Number of key/data pairs in the branch
-  Int                      data (Int Index)            {return refData.getInt(Index);}                                  // Get data at an index
+//Int                      data (Int Index)            {return refData.getInt(Index);}                                  // Get data at an index
   private Int          slotData (Int Index)            {return data(keyIndex( Index));}                                 // Get data at a slot index
   private int              data (int Index)            {return refData.getInt(Index);}                                  // Get data at an index
   private void             data (Int Index, Int Value) {refData.putInt(Index, Value);}                                  // Set data at the specified index
   int               bytesNeeded ()                     {return build.size();}                                           // Number of bytes needed to contain a branch
   void                    clear ()                     {mainMemoryRef.clear(bytesNeeded());}                            // Clear memory associated with the branch and mark as a branch to create a new branch in a known state ready for use
   void                     copy (Branch Source)        {mainMemoryRef.copy(Source.mainMemoryRef, bytesNeeded());}       // Copy one branch into another branch
-  Int                       top ()                     {return refTop  .getInt();}                                      // Get value of top
-  void                      top (Int Top)              {refTop  .putInt(Top);}                                          // Set value of top
-  Int                     level ()                     {return refLevel.getInt();}                                      // Get value of level
-  void                    level (Int Level)            {refLevel.putInt(Level);}                                        // Set value of level
+//Int                       top ()                     {return refTop  .getInt();}                                      // Get value of top
+//void                      top (Int Top)              {refTop  .putInt(Top);}                                          // Set value of top
+//Int                     level ()                     {return refLevel.getInt();}                                      // Get value of level
+//void                    level (Int Level)            {refLevel.putInt(Level);}                                        // Set value of level
   Branch                 branch ()                     {return this;}                                                   // This branch
 
   Bint                firstSlot ()                     {return slots.firstSlot();}                                      // First occupied slot
@@ -117,27 +117,27 @@ class Branch extends Program implements Program.Locatable                       
      };
    }
 
-  Int dataRemote (Int Index)                                                                                            // Get the index of the indexed child of the specified branch
+  Int data (Int Index)                                                                                            // Get the index of the indexed child of the specified branch
    {final Int d = new Int("data");
     new RemoteExecution(at, computables(Index, mainMemoryRef), d)
      {void remoteExecutionBody()
-       {d.set(data(Index));
+       {d.set(refData.getInt(Index));
        }
      };
     return d;
    }
 
-  Int topRemote ()                                                                                                      // Get value of top for a remote branch
+  Int top ()                                                                                                      // Get value of top for a remote branch
    {final Int t = new Int("top");
     new RemoteExecution(at, computables(refSlots.base), t)
      {void remoteExecutionBody()
-       {t.set(top());
+       {t.set(refTop.getInt());
        }
      };
     return t;
    }
 
-  void topRemote (Int Top)                                                                                              // Get value of top for a remote branch
+  void top (Int Top)                                                                                              // Get value of top for a remote branch
    {new RemoteExecution(at, computables(Top, mainMemoryRef))
      {void remoteExecutionBody()
        {refTop.putInt(Top);
@@ -167,7 +167,7 @@ class Branch extends Program implements Program.Locatable                       
     return e;
    }
 
-  Int countRemote ()                                                                                                    // Count of key, value pairs in a remote branch
+  Int count ()                                                                                                          // Count of key, value pairs in a remote branch
    {final Int c = new Int("count key/value pairs in branch");
     new RemoteExecution(at, computables(refSlots.base), c)
      {void remoteExecutionBody()
@@ -177,22 +177,22 @@ class Branch extends Program implements Program.Locatable                       
     return c;
    }
 
-  void levelRemote (Int Level)                                                                                          // Set the level of a remote branch
-   {new RemoteExecution(at, computables(Level, mainMemoryRef))
-     {void remoteExecutionBody()
-       {level(Level);
-       }
-     };
-   }
-
-  Int levelRemote ()                                                                                                    // Get the level of a remote branch
+  Int level ()                                                                                                    // Get the level of a remote branch
    {final Int l = new Int("level of branch");
     new RemoteExecution(at, computables(mainMemoryRef), l)
      {void remoteExecutionBody()
-       {l.set(level());
+       {l.set(refLevel.getInt());
        }
      };
     return l;
+   }
+
+  void level (Int Level)                                                                                          // Set the level of a remote branch
+   {new RemoteExecution(at, computables(Level, mainMemoryRef))
+     {void remoteExecutionBody()
+       {refLevel.putInt(Level);
+       }
+     };
    }
 
   void levelDecRemote ()                                                                                                // Decrement the level of a remote branch
@@ -417,8 +417,8 @@ class Branch extends Program implements Program.Locatable                       
     final Branch L = this, R = Right;
     R.refData.copy(L.refData, L.build.dataUnits());                                                                     // Copy data - the positions of the keys is not changed by a split so the original key,data positions are still in effect after the copy
     final Int sk = L.slots.splitRightOdd(R.slots);                                                                      // Split the slots and get the index of the splitting key
-    R.topRemote(L.topRemote());                                                                                         // Right top becomes left top
-    L.topRemote(L.dataRemote(sk));                                                                                      // Left top is data from splitting key
+    R.top(L.top());                                                                                                     // Right top becomes left top
+    L.top(L.data(sk));                                                                                                  // Left top is data from splitting key
     R.refLevel.copy(L.refLevel, 1);                                                                                     // Copy the level of the left branch into the level of the right branch
     return new Int(new Int.Constant(), "Splitting Key", L.getKeyRemote(sk));                                            // Splitting key
    }
@@ -428,7 +428,7 @@ class Branch extends Program implements Program.Locatable                       
     final Branch L = Left, R = this;
     L.refData.copy(R.refData, R.build.dataUnits());                                                                     // Copy data - the positions of the keys is not changed by a split so the original key,data positions are still in effect after the copy
     final Int sk = R.slots.splitLeftOdd(L.slots);                                                                       // Split the slots and get the index of the splitting key
-    L.topRemote(R.dataRemote(sk));                                                                                      // Left top is data from splitting key
+    L.top(R.data(sk));                                                                                                  // Left top is data from splitting key
     final Int r = new Int(new Int.Constant(), "Splitting Key", R.getKeyRemote(sk));                                     // Splitting key
     L.refLevel.copy(R.refLevel, 1);                                                                                     // Copy the level of the right branch into the level of the left branch
     return r;                                                                                                           // Splitting key
@@ -441,15 +441,15 @@ class Branch extends Program implements Program.Locatable                       
   private void copyMergeData (Branch Source, Int Start, Int End)                                                        // Copy the data values directly in the specified key range from the specified source and place them in the exact same position in the target
    {new ForCount (Start, End)
      {void body(Int Index)
-       {dataRemote(Index, Source.dataRemote(Index));                                                                    // The keys have been compacted left and right so we can copy them from the source position into the same position in the target without collisions
+       {data(Index, Source.data(Index));                                                                                // The keys have been compacted left and right so we can copy them from the source position into the same position in the target without collisions
        }
      };
    }
 
   Bit mergeRight (Branch Right, Int Sk)                                                                                 // Merge the specified branch into the right of this branch separating the two by the specified splitting key
    {final Branch left = this;
-    final Int      lc = new Int(new Int.Constant(), "left count",  left .countRemote());
-    final Int      rc = new Int(new Int.Constant(), "right count", Right.countRemote());
+    final Int      lc = new Int(new Int.Constant(), "left count",  left .count());
+    final Int      rc = new Int(new Int.Constant(), "right count", Right.count());
     final Bit       r = new Bit().clear();
 
     new If (lc.Add(rc).lt(mergeLimit()))
@@ -463,10 +463,10 @@ class Branch extends Program implements Program.Locatable                       
         ls.compactKeysLeftRemote( ld);
         Rs.compactKeysRightRemote(Rd);
 
-        final Int lt = left .topRemote();                                                                               // Left top
-        final Int Rt = Right.topRemote();                                                                               // Right top
+        final Int lt = left .top();                                                                                     // Left top
+        final Int Rt = Right.top();                                                                                     // Right top
         left.copyMergeData(Right, MaxSize.Sub(rc), MaxSize);                                                            // Copy the right data values into the left data values
-        left.topRemote(Rt);                                                                                             // Set right top
+        left.top(Rt);                                                                                                   // Set right top
         left.dataRemote(lc, lt);                                                                                        // Place left top in left data values
         ls.mergeFromRightOdd(Rs, Sk);                                                                                   // Merge the slots
        }
@@ -476,8 +476,8 @@ class Branch extends Program implements Program.Locatable                       
 
   Bit mergeLeft (Branch Left, Int Sk)                                                                                   // Merge the specified branch into the left of this branch separating the two by the specified splitting key
    {final Branch right = this;
-    final Int       lc = new Int(new Int.Constant(), "left count",  Left .countRemote());
-    final Int       rc = new Int(new Int.Constant(), "right count", right.countRemote());
+    final Int       lc = new Int(new Int.Constant(), "left count",  Left .count());
+    final Int       rc = new Int(new Int.Constant(), "right count", right.count());
     final Bit        r = new Bit().clear();
 
     new If (lc.Add(rc).lt(mergeLimit()))
@@ -491,8 +491,8 @@ class Branch extends Program implements Program.Locatable                       
         Ls.compactKeysLeftRemote( Ld);
         rs.compactKeysRightRemote(rd);
 
-        final Int lt = Left .topRemote();                                                                               // Left top
-        final Int rt = right.topRemote();                                                                               // Right top
+        final Int lt = Left .top();                                                                               // Left top
+        final Int rt = right.top();                                                                               // Right top
         right.copyMergeData(Left, Zero, lc);                                                                            // Copy the left data values into the right data values
         right.dataRemote(lc, lt);                                                                                       // Place left top in left data values
         rs.mergeFromLeftOdd(Ls, Sk);                                                                                    // Merge the slots
