@@ -284,14 +284,14 @@ class Tree extends Program                                                      
     return t.eq(Type.value());
    }
 
-  private void setType (Int Node, BranchOrLeaf Type)                                                                    // Set the type of a node
+  private void setType2 (Int Node, BranchOrLeaf Type)                                                                    // Set the type of a node
    {mainMemory.putInt(nodeAddress(Node), branchOrLeafAsInt(Type));
    }
 
   private void setTypeRemote (Int Node, BranchOrLeaf Type)                                                              // Set the type of a node
    {new RemoteExecution(Node, computables(Node))
     {void remoteExecutionBody()
-      {setType(Node, Type);
+      {setType2(Node, Type);
       }
     };
    }
@@ -317,7 +317,7 @@ class Tree extends Program                                                      
     new RemoteExecution(Node, computables(Node, l.mainMemoryRef))
      {void remoteExecutionBody()
        {l.clear();
-        setType(Node, BranchOrLeaf.leaf);
+        setTypeRemote(Node, BranchOrLeaf.leaf);
        }
      };
 
@@ -337,8 +337,15 @@ class Tree extends Program                                                      
 
   private Branch makeBranch (Int Node)                                                                                  // Describe a branch from the specified node
    {final Branch b = branch(Node, false);
-    b.clearRemote();
-    setTypeRemote(Node, BranchOrLeaf.branch);
+//  b.clearRemote();
+//  setTypeRemote(Node, BranchOrLeaf.branch);
+
+    new RemoteExecution(Node, computables(Node, b.mainMemoryRef))
+     {void remoteExecutionBody()
+       {b.clear();
+        setTypeRemote(Node, BranchOrLeaf.branch);
+       }
+     };
     return b;
    }
 
