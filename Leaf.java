@@ -79,9 +79,9 @@ class Leaf extends Program implements Program.Locatable                         
 
   public Int  getLocation () {return at;}                                                                               // The location of this node in memory
 
-  Bit               empty ()                     {return slots.empty();}                                                // Is the leaf empty
-  Bit                full ()                     {return slots.full ();}                                                // Is the leaf full
-  Int               count ()                     {return slots.count();}                                                // Number of key/data pairs in the leaf
+//Bit               empty ()                     {return slots.empty();}                                                // Is the leaf empty
+//Bit                full ()                     {return slots.full ();}                                                // Is the leaf full
+//Int               count ()                     {return slots.count();}                                                // Number of key/data pairs in the leaf
   int             maxSize ()                     {return maxSize;}                                                      // Number of key/data pairs in the leaf
   private Int        data (Int Index)            {return refData.getInt(Index);}                                        // Get data at a direct index
   private Int    slotData (Int Index)            {return data(keyIndex( Index));}                                       // Get data at a slot index
@@ -97,46 +97,46 @@ class Leaf extends Program implements Program.Locatable                         
   private Bint   prevSlot (Int Pos)              {return slots.prevSlot(Pos);}                                          // Previous occupied slot before the given slot
   private Bint   lastSlot ()                     {return slots.lastSlot();}                                             // Last occupied slot
 
-  Bint            lastKey ()                                                                                            // Last key in leaf if there is one
-   {final Bint i = lastSlot();                                                                                          // Index of slot referencing last key
-    new If (i) {void Then() {i.set(keyValue(i.i()));}};                                                                 // Last key in leaf if there is one
-    return i;
-   }
+//Bint            lastKey ()                                                                                            // Last key in leaf if there is one
+// {final Bint i = lastSlot();                                                                                          // Index of slot referencing last key
+//  new If (i) {void Then() {i.set(keyValue(i.i()));}};                                                                 // Last key in leaf if there is one
+//  return i;
+// }
 
-  Bint      lastKeyRemote ()                                                                                            // Last key in leaf if there is one
+  Bint      lastKey ()                                                                                                  // Last key in leaf if there is one
    {final Bint l = new Bint("Last key");                                                                                // Index of slot referencing last key
     new RemoteExecution(at, computables(mainMemoryRef), l)
      {void remoteExecutionBody()
        {final Bint i = lastSlot();                                                                                      // Index of slot referencing last key
-        new If (i) {void Then() {l.copy(lastKey());}};
+        new If (i) {void Then() {l.set(keyValue(i.i()));}};
        }
      };
     return l;
    }
 
-  Bit emptyRemote ()                                                                                                    // Is a remote leaf empty
+  Bit empty ()                                                                                                    // Is a remote leaf empty
    {final Bit e = new Bit("empty leaf");
 
     new RemoteExecution(at, computables(refSlots.base), e)
      {void remoteExecutionBody()
-       {e.set(empty());
+       {e.set(slots.empty());
        }
      };
     return e;
    }
 
-  Bit fullRemote ()                                                                                                     // Is a remote leaf empty
+  Bit full ()                                                                                                           // Is a leaf empty
    {final Bit e = new Bit("full leaf");
 
     new RemoteExecution(at, computables(refSlots.base), e)
      {void remoteExecutionBody()
-       {e.set(full());
+       {e.set(slots.full());
        }
      };
     return e;
    }
 
-  Int countRemote ()                                                                                                    // Count number of key value pairs in a remote leaf
+  Int count ()                                                                                                          // Count number of key value pairs in a remote leaf
    {final Int c = new Int("count key/value pairs in leaf");
     new RemoteExecution(at, computables(refSlots.base), c)
      {void remoteExecutionBody()
@@ -349,8 +349,8 @@ class Leaf extends Program implements Program.Locatable                         
 
   Bit mergeLeft (Leaf Left)                                                                                             // Merge the leaf into the right of this leaf
    {final Leaf right = this;
-    final Int    lc  = new Int(new Int.Constant(), "left count",  Left .countRemote());
-    final Int    rc  = new Int(new Int.Constant(), "right count", right.countRemote());
+    final Int    lc  = new Int(new Int.Constant(), "left count",  Left .count());
+    final Int    rc  = new Int(new Int.Constant(), "right count", right.count());
     final Bit     r  = new Bit().clear();
 
     new If (lc.Add(rc).le(mergeLimit()))
