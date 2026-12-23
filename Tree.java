@@ -4382,10 +4382,9 @@ concurrently. Instead, an effort is made to unlock areas as soon as it is clear 
 increasing concurrency. Any remaining excess locks are then released at the end of the transaction.
 
 */
-
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
-    test_csDeleteAscending();
+    test_csInsertAscending();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
