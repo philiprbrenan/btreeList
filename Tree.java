@@ -284,16 +284,12 @@ class Tree extends Program                                                      
     return t.eq(Type.value());
    }
 
-  private void setType2 (Int Node, BranchOrLeaf Type)                                                                    // Set the type of a node
-   {mainMemory.putInt(nodeAddress(Node), branchOrLeafAsInt(Type));
-   }
-
-  private void setTypeRemote (Int Node, BranchOrLeaf Type)                                                              // Set the type of a node
+  private void setType (Int Node, BranchOrLeaf Type)                                                                    // Set the type of a node
    {new RemoteExecution(Node, computables(Node))
-    {void remoteExecutionBody()
-      {setType2(Node, Type);
-      }
-    };
+     {void remoteExecutionBody()
+       {mainMemory.putInt(nodeAddress(Node), branchOrLeafAsInt(Type));
+       }
+     };
    }
 
   private Bit isBranch (Int Node) {return checkType(Node, BranchOrLeaf.branch);}                                        // Whether the indexed node a branch
@@ -317,12 +313,12 @@ class Tree extends Program                                                      
     new RemoteExecution(Node, computables(Node, l.mainMemoryRef))
      {void remoteExecutionBody()
        {l.clear();
-        setTypeRemote(Node, BranchOrLeaf.leaf);
+        setType(Node, BranchOrLeaf.leaf);
        }
      };
-
     return l;                                                                                                           // Return locked leaf
    }
+
   private Leaf leaf () {return makeLeaf(allocate());}                                                                   // Create and initialize a leaf description
 
   private Branch branch (Int Node) {return branch(Node, true);}                                                         // Describe an existing branch in memory            confirming that it really is a branch
@@ -337,13 +333,11 @@ class Tree extends Program                                                      
 
   private Branch makeBranch (Int Node)                                                                                  // Describe a branch from the specified node
    {final Branch b = branch(Node, false);
-//  b.clearRemote();
-//  setTypeRemote(Node, BranchOrLeaf.branch);
 
     new RemoteExecution(Node, computables(Node, b.mainMemoryRef))
      {void remoteExecutionBody()
        {b.clear();
-        setTypeRemote(Node, BranchOrLeaf.branch);
+        setType(Node, BranchOrLeaf.branch);
        }
      };
     return b;
