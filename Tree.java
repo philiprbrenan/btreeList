@@ -1155,7 +1155,7 @@ class Tree extends Program                                                      
       l.copy(R);                                                                                                        // Copy the root into the left branch
 
       final Int    k = splitKey = l.splitRight(r);                                                                      // Splitting key
-      R.clearRemote();                                                                                                  // Clear the root
+      R.clear();                                                                                                        // Clear the root
       makeBranch(R.at);                                                                                                 // Mark the root as a branch
 
       R.insertEmpty(k, l.at);                                                                                           // Insert the left branch below the splitting key
@@ -1193,7 +1193,7 @@ class Tree extends Program                                                      
   private void mergeLeftLeafIntoRightSibling (Branch Parent, Int LeftSlot, Leaf Left, Leaf Right)                       // Merge the specified left leaf sibling into its right sibling if possible.  The left sibling is specified by the index of its slot in the specified parent, the right by a leaf description
    {new If (Right.mergeLeft(Left))                                                                                      // Successfully merged
      {void Then()                                                                                                       // Remove left sibling leaf from parent and free
-       {Parent.deleteSlotRemote(LeftSlot);                                                                              // Remove leaf leaf from parent
+       {Parent.deleteSlot(LeftSlot);                                                                                    // Remove leaf leaf from parent
         free(Left);                                                                                                     // Free leaf
        }
      };
@@ -1209,7 +1209,7 @@ class Tree extends Program                                                      
 
     new If (Right.mergeLeft(Left, k))                                                                                   // Successfully merged
      {void Then()                                                                                                       // Remove left sibling branch from parent and free
-       {Parent.deleteSlotRemote(LeftSlot);                                                                              // Remove left sibling branch from parent
+       {Parent.deleteSlot(LeftSlot);                                                                                    // Remove left sibling branch from parent
         free(Left);                                                                                                     // Free removed left branch sibling
        }
      };
