@@ -763,7 +763,7 @@ class Tree extends Program                                                      
        {void body(Int Index, Bit Continue)
          {new If (isBranch(p))                                                                                          // On a branch
            {void Then()
-             {final Int t = branch(p).topRemote();                                                                      // Step through top towards maximum element
+             {final Int t = branch(p).top();                                                                            // Step through top towards maximum element
               p.set(t); Continue.set();                                                                                 // Step down through top to the next branch
              };
             void Else()                                                                                                 // We have arrived at a leaf - find the maximum element
@@ -890,7 +890,7 @@ class Tree extends Program                                                      
            {void body(Int Index, Bit Continue)
              {final Int    B = getPath(step.Dec());                                                                     // Parent branch node index
               final Branch b = branch(B);                                                                               // Parent branch
-              final Int    t = b.topRemote();                                                                           // Top of remote branch
+              final Int    t = b.top();                                                                                 // Top of remote branch
               new If (t.eq(q))                                                                                          // Child is the top of its parent
                {void Then()
                  {new If (b.empty())                                                                                    // Parent is now empty and so can also be removed
@@ -1024,7 +1024,7 @@ class Tree extends Program                                                      
                 final Int    k = l.splitRight(r);                                                                       // Split the root leaf in two at the indicated key
                 final Branch b = makeBranch(root());                                                                    // Make the root into a branch
                 b.insert(k, l.at);                                                                                      // Insert the left leaf
-                b.topRemote(r.at);                                                                                      // The right leaf becomes top of the root branch
+                b.top(r.at);                                                                                            // The right leaf becomes top of the root branch
 
                 final Int i = new Int("Leaf to insert");                                                                // The leaf to insert into
                 final Int u = new Int("Leaf to unlock");                                                                // The leaf to unlock
@@ -1036,7 +1036,7 @@ class Tree extends Program                                                      
 
                 leaf(i).insert(Key, Data); leaf(u).unlockLeaf();                                                        // Insert and unlock
 
-                b.levelRemote(One);                                                                                     // Level of a root branch made by splitting a leaf
+                b.level(One);                                                                                           // Level of a root branch made by splitting a leaf
                 b.unlockBranch();                                                                                       // Unlock the root as we have moved to a leaf and the root is a major source of lock contention
                 heightInc();                                                                                            // The tree is now one level higher as we have split the root leaf
                }
@@ -1159,9 +1159,9 @@ class Tree extends Program                                                      
       makeBranch(R.at);                                                                                                 // Mark the root as a branch
 
       R.insertEmpty(k, l.at);                                                                                           // Insert the left branch below the splitting key
-      R.topRemote(r.at);                                                                                                // Insert right as top of root
+      R.top(r.at);                                                                                                      // Insert right as top of root
 
-      R.levelRemote(l.levelRemote().inc());                                                                             // Level of root is no one more than that of the branches below
+      R.level(l.level().inc());                                                                                         // Level of root is no one more than that of the branches below
       heightInc();                                                                                                      // Increase height of tree
      }
    }
