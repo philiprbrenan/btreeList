@@ -833,7 +833,7 @@ class Tree extends Program                                                      
        {void body(Int Index, Bit Continue)                                                                              // Step up from leaf to root
          {final Int p = step.Sub(Index).add(start).dec();                                                               // Position on path
           final Int b = getPath(p);                                                                                     // Branch index
-          new If (branch(b).fullRemote())                                                                               // On a full branch
+          new If (branch(b).full())                                                                                     // On a full branch
            {void Then() {split.set(p); Continue.set();}                                                                 // Highest full branch so far that will need splitting
             void Else()                                                                                                 // The branch above the highest branch that needs splitting
              {over.set(p);                                                                                              // Branch over highest splitting branch
@@ -893,7 +893,7 @@ class Tree extends Program                                                      
               final Int    t = b.topRemote();                                                                           // Top of remote branch
               new If (t.eq(q))                                                                                          // Child is the top of its parent
                {void Then()
-                 {new If (b.emptyRemote())                                                                              // Parent is now empty and so can also be removed
+                 {new If (b.empty())                                                                                    // Parent is now empty and so can also be removed
                    {void Then()
                      {q.set(B);                                                                                         // Child is branch made empty by removal of top child
                       Continue.set();                                                                                   // Continue up until we get to the top or find a parent with an upper moist child in its body
