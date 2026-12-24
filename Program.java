@@ -3194,11 +3194,6 @@ endmodule
     RemoteExecution (Int Area, boolean Keep, Computable[]In, Computable...Out)                                          // Execute the code in method "body" on the specified "area" of memory after copying the variables named in "in" from the local variables to the target server. When the computation is complete copy the resulting "out" variables back into the local variables.
      {final RemoteExecution r = inRemoteExecution();
       area = Area;                                                                                                      // Record the variable describing the memory area and hence the server required by this remote execution
-//      if (r != null)                                                                                                    // Already executing remotely
-//       {if (r.area.id == area.id) {remoteExecutionBody(); return;}                                                      // Same variable describing the remote area already in use so we assume that we are on the the same
-//        else stopIn("Already in remote execution for a different area:", r.area, "versus:", area, " started at:", inRemoteExecution(),
-//       "\nRemote execution started again at:\n");
-//       }
       if (r != null) {remoteExecutionBody(); return;}                                                                   // Already executing remotely so continue safe in the knowledge that if an access is made outside the memory area it will be detected and prevented
 
       program().inRemoteExecution = this;                                                                               // Transfer parameters to server, execute the code there and return the results
