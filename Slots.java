@@ -498,10 +498,6 @@ class Slots extends Program                                                     
      };
    }
 
-//D4 Split                                                                                                              // Split full slots into left and right hand pieces. An even split splits the slots into two equal parts. An odd split removes the middle key and splits the remainder into two equal parts,  This is a nice symmetry in narrow slot sets but it is probably irrelevant in wide slot sets.
-
-//D5 Even                                                                                                               // Splitting an even number of slots
-
   void redistribute (Slots Left, Slots Right)                                                                           // Redistribute the right and left hand sides of a split
    {new ForCount(new Int(2))                                                                                            // Redistribute the left and right slots.  A for loop is used so thet the redistribition code is only generated once rather twice - once for each side
      {void body(Int Index)
@@ -516,6 +512,10 @@ class Slots extends Program                                                     
        }
      };
    }
+
+//D4 Split                                                                                                              // Split full slots into left and right hand pieces. An even split splits the slots into two equal parts. An odd split removes the middle key and splits the remainder into two equal parts,  This is a nice symmetry in narrow slot sets but it is probably irrelevant in wide slot sets.
+
+//D5 Even                                                                                                               // Splitting an even number of slots
 
   Int splitRightEven (Slots Right)                                                                                      // Split a full set of slots that contains an even number of entries then redistribute the slots. Return the splitting key
    {final Int N = count();                                                                                              // Number of keys in use
@@ -665,8 +665,9 @@ class Slots extends Program                                                     
             left.setSlotAndKey(Index, k, K);                                                                            // Reinsert right key into left in same position
            }
          };
-        left .redistribute();                                                                                           // Redistribute left
-        Right.redistribute();                                                                                           // Redistribute right
+        redistribute(left, Right);                                                                                          // Redistribute the left and right slots.  A for loop is used so that the redistribution code is only generated once rather twice - once for each side
+//      left .redistribute();                                                                                           // Redistribute left
+//      Right.redistribute();                                                                                           // Redistribute right
        }
      };
     return new Bit(new Bit.Constant(), "r", r);
@@ -694,8 +695,9 @@ class Slots extends Program                                                     
             right.setSlotAndKey(Index, k, K);                                                                           // Reinsert left key in right target
            }
          };
-        Left .redistribute();                                                                                           // Redistribute left
-        right.redistribute();                                                                                           // Redistribute right
+        redistribute(Left, right);                                                                                          // Redistribute the left and right slots.  A for loop is used so that the redistribution code is only generated once rather twice - once for each side
+        //Left .redistribute();                                                                                           // Redistribute left
+        //right.redistribute();                                                                                           // Redistribute right
        }
      };
     return new Bit(new Bit.Constant(), "r", r);
@@ -727,8 +729,9 @@ class Slots extends Program                                                     
          };
 
         left.setSlotAndKey(lc, lc, Sk);                                                                                 // Insert splitting key
-        left .redistribute();                                                                                           // Redistribute left
-        Right.redistribute();                                                                                           // Redistribute right
+        redistribute(left, Right);                                                                                          // Redistribute the left and right slots.  A for loop is used so that the redistribution code is only generated once rather twice - once for each side
+//      left .redistribute();                                                                                           // Redistribute left
+//      Right.redistribute();                                                                                           // Redistribute right
        }
      };
     return new Bit(new Bit.Constant(), "r", r);
@@ -758,8 +761,9 @@ class Slots extends Program                                                     
          };
 
         setSlotAndKey(lc, lc, Sk);                                                                                      // Insert splitting key
-        Left .redistribute();                                                                                           // Redistribute left
-        right.redistribute();                                                                                           // Redistribute right
+        redistribute(Left, right);                                                                                          // Redistribute the left and right slots.  A for loop is used so that the redistribution code is only generated once rather twice - once for each side
+//      Left .redistribute();                                                                                           // Redistribute left
+//      right.redistribute();                                                                                           // Redistribute right
        }
      };
     return new Bit(new Bit.Constant(), "r", r);
