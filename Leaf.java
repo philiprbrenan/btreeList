@@ -360,8 +360,8 @@ class Leaf extends Program implements Program.Locatable                         
         right.compactRight();                                                                                           // Compact so both the slots and keys are in opposing extremal positions to avoid collisions when we merge
         final Slots.CompactData Ld = slots.new CompactData() {void update() {Left .data(target, Left .data(source));}}; // Compact data to match
         final Slots.CompactData rd = slots.new CompactData() {void update() {right.data(target, right.data(source));}}; // Compact data to match
-        Left .slots.compactKeysLeftRemote( Ld);
-        right.slots.compactKeysRightRemote(rd);
+        Left .slots.compactKeysLeft( Ld);
+        right.slots.compactKeysRight(rd);
 
         right.copyMergeData(Left, Zero, lc);                                                                            // Copy the data values associated with the slots
         right.slots.mergeFromLeftEven(Left.slots);                                                                      // Merge the slots
