@@ -1483,25 +1483,25 @@ public class Program extends Test                                               
       return this;
      }
 
-    Memory clearRemote ()                                                                                               // Clear memory in Java. Example: clear the merge path in Tree
-     {if (readOnly) stop("Target memory is read only and so cannot be cleared");
-      new RemoteExecution(Zero, computables())
-       {void remoteExecutionBody()
-         {new ForCount (size()) {void  body(Int Index) {putInt(Index, Zero);}};
-         }
-       };
-      return this;
-     }
-
-    Memory clearRemote (Int Start, int Width)                                                                           // Clear memory range in Java
-     {if (readOnly) stop("Target memory is read only and so cannot be cleared even in part");
-      new RemoteExecution(Zero, computables(Start))
-       {void remoteExecutionBody()
-         {new ForCount (Start, Start.Add(Width)) {void body(Int Index) {putInt(Index, Zero);}};
-         }
-       };
-      return this;
-     }
+//    Memory clearRemote ()                                                                                               // Clear memory in Java. Example: clear the merge path in Tree
+//     {if (readOnly) stop("Target memory is read only and so cannot be cleared");
+//      new RemoteExecution(Zero, computables())
+//       {void remoteExecutionBody()
+//         {new ForCount (size()) {void  body(Int Index) {putInt(Index, Zero);}};
+//         }
+//       };
+//      return this;
+//     }
+//
+//    Memory clearRemote (Int Start, int Width)                                                                           // Clear memory range in Java
+//     {if (readOnly) stop("Target memory is read only and so cannot be cleared even in part");
+//      new RemoteExecution(Zero, computables(Start))
+//       {void remoteExecutionBody()
+//         {new ForCount (Start, Start.Add(Width)) {void body(Int Index) {putInt(Index, Zero);}};
+//         }
+//       };
+//      return this;
+//     }
 
     Int getInt (Int I)                                                                                                  // Retrieve the indicated integer from this memory using its first read port
      {final Int       r = new Int();                                                                                    // Location at which the retrieved integer will be stored in the integer memory
