@@ -151,23 +151,23 @@ class Slots extends Program                                                     
    }
 
   Bit     getSlotToKeysInUse (Int Index)    {return usedSlotsToKeys.getBit(Index);}                                     // Check whether a slot is in use
-//Int      getSlotToKeyIndex (Int Index)    {return refSlotsToKeys .getInt(Index);}                                     // Index to keys from slots
+  Int      getSlotToKeyIndex (Int Index)    {return refSlotsToKeys .getInt(Index);}                                     // Index to keys from slots
   Int      getKeyToSlotIndex (Int Index)    {return refKeysToSlots .getInt(Index);}                                     // Index to slots from keys
-//Int            getKeyValue (Int Index)    {return refKeys        .getInt(Index);}                                     // Value of referenced key
+  Int            getKeyValue (Int Index)    {return refKeys        .getInt(Index);}                                     // Value of referenced key
 
   boolean getSlotToKeysInUse (int Index)    {return usedSlotsToKeys.getBitNC(Index);}                                   // Check whether a slot is in use
   int      getSlotToKeyIndex (int Index)    {return refSlotsToKeys .getInt(Index);}                                     // Index to keys from slot
   int      getKeyToSlotIndex (int Index)    {return refKeysToSlots .getInt(Index);}                                     // Index from slots to keys
   int      getKeyValue       (int Index)    {return refKeys        .getInt(Index);}                                     // Value of referenced key
 
-//Int      getSlotToKeyValue (Int Index)    {return getKeyValue(getSlotToKeyIndex(Index));}                             // Value of a key via a specified slot
+  Int      getSlotToKeyValue (Int Index)    {return getKeyValue(getSlotToKeyIndex(Index));}                             // Value of a key via a specified slot
   int      getSlotToKeyValue (int Index)    {return getKeyValue(getSlotToKeyIndex(Index));}                             // Value of a key via a specified slot
 
-//void    putKeyValue        (Int Index, Int Value) {refKeys.putInt(Index, Value);}                                     // Set the value of a directly indexed key
+  void    putKeyValue        (Int Index, Int Value) {refKeys.putInt(Index, Value);}                                     // Set the value of a directly indexed key
 
-//Bit                  empty ()             {return usedKeys.empty();}                                                  // All bits in the corresponding bitset are unused so the Slots must be empty
+  Bit                  empty ()             {return usedKeys.empty();}                                                  // All bits in the corresponding bitset are unused so the Slots must be empty
   Bit                   full ()             {return usedKeys.full ();}                                                  // The number of bits in the bitset slots is either equal to or greater than the number of slots so we cannot rely on them being simultaneously full
-//Int                  count ()             {return usedKeys.count();}                                                  // The computed number of keys in the slots
+  Int                  count ()             {return usedKeys.count();}                                                  // The computed number of keys in the slots
   Int           numberOfKeys ()             {return NumberOfKeys;}                                                      // The number of references in the slots definition
   int    numberOfSlotsToKeys ()             {return numberOfKeys<<1;}                                                   // Number of slots from number of refs
   int    redistributionWidth ()             {return (int)java.lang.Math.sqrt(numberOfKeys);}                            // Redistribute if the next slot is further than this
@@ -175,73 +175,73 @@ class Slots extends Program                                                     
   Bint             firstSlot ()             {return usedSlotsToKeys.firstOne();}                                        // First slot
   Bint              nextSlot (Int Pos)      {return usedSlotsToKeys.nextOne(Pos);}                                      // Next slot
   Bint              prevSlot (Int Pos)      {return usedSlotsToKeys.prevOne(Pos);}                                      // Previous slot
-//Bint              lastSlot ()             {return usedSlotsToKeys.lastOne();}                                         // Last slot
+  Bint              lastSlot ()             {return usedSlotsToKeys.lastOne();}                                         // Last slot
   Bint  locateFirstUnusedKey ()             {return usedKeys.firstZero();}                                              // Absolute position of the first unused key
 
-  Int count ()                                                                                                          // The computed number of keys in the slots
+  Int countRemote ()
    {final Int c = new Int("count set bits");
     new RemoteExecution(at, computables(mainMemoryRef), c)
      {void remoteExecutionBody()
-       {c.set(usedKeys.count());
+       {c.set(count());
        }
      };
     return c;
    }
 
-  Bit empty ()                                                                                                          // The computed number of keys in the slots
+  Bit emptyRemote ()
    {final Bit e = new Bit("empty slots");
     new RemoteExecution(at, computables(mainMemoryRef), e)
      {void remoteExecutionBody()
-       {e.set(usedKeys.empty());
+       {e.set(empty());
        }
      };
     return e;
    }
 
-  Bint lastSlot ()                                                                                                      // Last slot
+  Bint lastSlotRemote ()
    {final Bint l = new Bint("last");
     new RemoteExecution(at, computables(mainMemoryRef), l)
      {void remoteExecutionBody()
-       {l.copy(usedSlotsToKeys.lastOne());
+       {l.copy(lastSlot());
        }
      };
     return l;
    }
 
-  Int getSlotToKeyIndex (Int Index)                                                                                     // Index to keys from slots
+  Int getSlotToKeyIndexRemote (Int Index)
    {final Int k = new Int("Key Index");
     new RemoteExecution(at, computables(Index, mainMemoryRef), k)
      {void remoteExecutionBody()
-       {k.set(refSlotsToKeys .getInt(Index));
+       {k.set(getSlotToKeyIndex(Index));
        }
      };
     return k;
    }
 
-  Int getSlotToKeyValue (Int Index)                                                                                     // Value of a key via a specified slot
+  Int getSlotToKeyValueRemote (Int Index)
    {final Int k = new Int("Key");
     new RemoteExecution(at, computables(Index, mainMemoryRef), k)
      {void remoteExecutionBody()
-       {k.set(getKeyValue(getSlotToKeyIndex(Index)));
+       {k.set(getSlotToKeyValue(Index));
        }
      };
     return k;
    }
 
-  Int getKeyValue (Int Index)                                                                                           // Value of referenced key
+  Int getKeyValueRemote (Int Index)
    {final Int k = new Int("Key");
     new RemoteExecution(at, computables(Index, mainMemoryRef), k)
      {void remoteExecutionBody()
-       {k.set(refKeys.getInt(Index));
+       {k.set(getKeyValue(Index));
        }
      };
     return k;
    }
 
-  void putKeyValue (Int Index, Int Value)                                                                               // Set the value of a directly indexed key
+  void putKeyValueRemote (Int Index, Int Value)
    {new RemoteExecution(at, computables(Index, Value, mainMemoryRef))
      {void remoteExecutionBody()
-       {refKeys.putInt(Index, Value);
+       {putKeyValue(Index, Value);
        }
      };
    }
@@ -540,7 +540,7 @@ class Slots extends Program                                                     
    }
 
   Int splitRightEven (Slots Right)                                                                                      // Split a full set of slots that contains an even number of entries then redistribute the slots. Return the splitting key
-   {final Int N = count();                                                                                        // Number of keys in use
+   {final Int N = countRemote();                                                                                        // Number of keys in use
     final Int M = N.Down();                                                                                             // Mid point
     if (immediate() && N.i() < 2) stop("Even slot set must have at least two entries to be split right");               // Minimum splittable size
 
@@ -548,7 +548,7 @@ class Slots extends Program                                                     
     left.compactSlotsLeftRemote();                                                                                      // Compacting the source on the left will not affect the order of the keys
     Right.copy(left);                                                                                                   // Duplicate left into right
 
-    final Int sk = new Int(new Int.Constant(), "splitting  key", left.getSlotToKeyValue(M.Dec()));                // The splitting key is always equal to the largest element in its sub tree
+    final Int sk = new Int(new Int.Constant(), "splitting  key", left.getSlotToKeyValueRemote(M.Dec()));                // The splitting key is always equal to the largest element in its sub tree
     new RemoteExecution(Right.at, computables(M, Right.mainMemoryRef))
      {void remoteExecutionBody()
        {new ForCount(M)    {void body(Int Index) {Right.delete(Index);}};                                               // Clear lower half of target right slots
@@ -567,7 +567,7 @@ class Slots extends Program                                                     
    }
 
   Int splitLeftEven (Slots Left)                                                                                        // Split a full set of slots that contains an even number of entries, redistribute the slots. Return the splitting key
-   {final Int N = count();                                                                                        // Number of keys is use
+   {final Int N = countRemote();                                                                                        // Number of keys is use
     final Int M = N.Down();                                                                                             // Mid point
     if (immediate() && N.i() < 2) stop("Even slot set must have at least two entries to be split left");                // Minimum splittable size
 
@@ -575,7 +575,7 @@ class Slots extends Program                                                     
     right.compactSlotsLeftRemote();                                                                                     // Compacting the source on the right will not affect the order of the keys
     Left.copy(right);                                                                                                   // Duplicate right into left
 
-    final Int sk = new Int(new Int.Constant(), "splitting key", right.getSlotToKeyValue(M.Dec()));                // The splitting key is always equal to the largest element in its sub tree
+    final Int sk = new Int(new Int.Constant(), "splitting key", right.getSlotToKeyValueRemote(M.Dec()));                // The splitting key is always equal to the largest element in its sub tree
 
     new RemoteExecution(right.at, computables(M, right.mainMemoryRef))
      {void remoteExecutionBody()
@@ -597,7 +597,7 @@ class Slots extends Program                                                     
 //D5 Odd                                                                                                                // Splitting an odd number of slots
 
   Int splitRightOdd (Slots Right)                                                                                       // Split a full set of slots that contains an odd number of entries redistributing the slots in the source and target slots. Return the index of the splitting key
-   {final Int N = new Int(new Int.Constant(), "count",             count());                                      // Number of keys is use
+   {final Int N = new Int(new Int.Constant(), "count",             countRemote());                                      // Number of keys is use
     final Int M = new Int(new Int.Constant(), "midPoint",          N.Down());                                           // Mid point
     final Int R = new Int(new Int.Constant(), "right range start", M.Inc());                                            // Start of right range
     if (immediate() && N.i() < 3) stop("Odd slot set must have at least three keys to be split right");                 // Minimum splittable size
@@ -606,8 +606,8 @@ class Slots extends Program                                                     
     left.compactSlotsLeftRemote();                                                                                      // Compacting the source on the left will not affect the order of the keys
     Right.copy(left);                                                                                                   // Duplicate left into right
 
-    final Int sk = new Int(new Int.Constant(), "splitting key index", left.getSlotToKeyIndex(M));                 // Get the index of the splitting key. The actual key can be recovered from the index.
-    final Int sK = new Int(new Int.Constant(), "splitting key value", left.getKeyValue(sk));                 // Value of the splitting key
+    final Int sk = new Int(new Int.Constant(), "splitting key index", left.getSlotToKeyIndexRemote(M));                 // Get the index of the splitting key. The actual key can be recovered from the index.
+    final Int sK = new Int(new Int.Constant(), "splitting key value", left.getKeyValueRemote(sk)     );                 // Value of the splitting key
 
     new RemoteExecution(Right.at, computables(R, Right.mainMemoryRef))
      {void remoteExecutionBody()
@@ -621,7 +621,7 @@ class Slots extends Program                                                     
        }
      };
 
-    left.putKey(sk, sK);                                                                                     // Leave splitting key in position so that the returned splitting key index can still refer to it, but the slot has been marked as free so it is only valid until it is overwritten
+    left.putKeyValueRemote(sk, sK);                                                                                     // Leave splitting key in position so that the returned splitting key index can still refer to it, but the slot has been marked as free so it is only valid until it is overwritten
 
     redistribute(left, Right);                                                                                          // Redistribute the left and right slots.  A for loop is used so that the redistribution code is only generated once rather twice - once for each side
 
@@ -629,7 +629,7 @@ class Slots extends Program                                                     
    }
 
   Int splitLeftOdd (Slots Left)                                                                                         // Split a full set of slots that contains an odd number of entries optionally redistributing the slots in the source and target slots. Return the index of the splitting key
-   {final Int N = new Int(new Int.Constant(), "count",             count());                                      // Number of keys is use
+   {final Int N = new Int(new Int.Constant(), "count",             countRemote());                                      // Number of keys is use
     final Int M = new Int(new Int.Constant(), "midPoint",          N.Down());                                           // Mid point
     final Int R = new Int(new Int.Constant(), "right range start", M.Inc());                                            // Start of right range
     if (immediate() && N.i() < 3) stop("Odd slot set must have at least three keys to be split left");                  // Minimum splittable size
@@ -638,10 +638,10 @@ class Slots extends Program                                                     
     right.compactSlotsLeftRemote();                                                                                     // Compacting the source on the left will not affect the order of the keys
     Left.copy(right);                                                                                                   // Duplicate left into right
 
-    final Int sk = new Int(new Int.Constant(), "splitting key index", right.getSlotToKeyIndex(M));                // Get the index of the splitting key. The actual key can be recovered from the index.
-    final Int sK = new Int(new Int.Constant(), "splitting key value", right.getKeyValue(sk));                     // Value of the splitting key
+    final Int sk = new Int(new Int.Constant(), "splitting key index", right.getSlotToKeyIndexRemote(M));                // Get the index of the splitting key. The actual key can be recovered from the index.
+    final Int sK = new Int(new Int.Constant(), "splitting key value", right.getKeyValueRemote(sk));                     // Value of the splitting key
 
-    right.putKey(sk, sK);                                                                                    // Leave splitting key in position so that the returned splitting key index can still refer to it, but the slot has been marked as free so it is only valid until it is overwritten
+    right.putKeyValueRemote(sk, sK);                                                                                    // Leave splitting key in position so that the returned splitting key index can still refer to it, but the slot has been marked as free so it is only valid until it is overwritten
 
     new RemoteExecution(right.at, computables(R, right.mainMemoryRef))
      {void remoteExecutionBody()
@@ -649,7 +649,7 @@ class Slots extends Program                                                     
        }
      };
 
-    right.putKey(sk, sK);                                                                                    // Leave splitting key in position so that the returned splitting key index can still refer to it, but the slot has been marked as free so it is only valid until it is overwritten
+    right.putKeyValueRemote(sk, sK);                                                                                    // Leave splitting key in position so that the returned splitting key index can still refer to it, but the slot has been marked as free so it is only valid until it is overwritten
 
     new RemoteExecution(Left.at, computables(M, N, Left.mainMemoryRef))
      {void remoteExecutionBody()
@@ -669,8 +669,8 @@ class Slots extends Program                                                     
   Bit mergeFromRightEven (Slots Right, CompactData CompactData)                                                         //N Merge the specified slots from the right
    {final Slots left = this;                                                                                            // Identify left hand side
     final Int      N = NumberOfSlotsToKeys;                                                                             // Number of slots to keys as a constant
-    final Int     lc = left .count();                                                                             // Count on left
-    final Int     rc = Right.count();                                                                             // Count on right
+    final Int     lc = left .countRemote();                                                                             // Count on left
+    final Int     rc = Right.countRemote();                                                                             // Count on right
     final Bit      r = new Bit().clear();                                                                               // Assume a merge is not possible
 
     new If (lc.Add(rc).le(numberOfKeys()))                                                                              // Can only merge if the result can fit in one set of slots
@@ -682,8 +682,8 @@ class Slots extends Program                                                     
         Right.compactKeysRightRemote(CompactData);
         new ForCount (N.Sub(rc), N)                                                                                     // Merge right into left
          {void body(Int Index)
-           {final Int k = new Int(new Int.Constant(), "right key index", Right.getSlotToKeyIndex(Index));         // Index of key from right
-            final Int K = new Int(new Int.Constant(), "right key value", Right.getKeyValue(k));                   // Value of key from right
+           {final Int k = new Int(new Int.Constant(), "right key index", Right.getSlotToKeyIndexRemote(Index));         // Index of key from right
+            final Int K = new Int(new Int.Constant(), "right key value", Right.getKeyValueRemote(k));                   // Value of key from right
             left.setSlotAndKeyRemote(Index, k, K);                                                                      // Reinsert right key into left in same position
            }
          };
@@ -698,8 +698,8 @@ class Slots extends Program                                                     
   Bit mergeFromLeftEven (Slots Left, CompactData CompactData)                                                           // Merge the specified slots from the right
    {final Slots right = this;
     final Int       N = NumberOfSlotsToKeys;                                                                            // Number of slots to keys as a constant
-    final Int      rc = right.count();
-    final Int      lc = Left .count();
+    final Int      rc = right.countRemote();
+    final Int      lc = Left .countRemote();
     final Bit       r = new Bit().clear();
 
     new If (lc.Add(rc).le(numberOfKeys()))                                                                              // Can only merge if the result can fit in one set of slots
@@ -711,8 +711,8 @@ class Slots extends Program                                                     
         right.compactKeysRightRemote(CompactData);
         new ForCount (lc)
          {void body(Int Index)
-           {final Int k = Left.getSlotToKeyIndex(Index);                                                          // Index of key from left
-            final Int K = Left.getKeyValue(k);                                                                    // Value of key from left
+           {final Int k = Left.getSlotToKeyIndexRemote(Index);                                                          // Index of key from left
+            final Int K = Left.getKeyValueRemote(k);                                                                    // Value of key from left
             right.setSlotAndKeyRemote(Index, k, K);                                                                     // Reinsert left key in right target
            }
          };
@@ -729,8 +729,8 @@ class Slots extends Program                                                     
   Bit mergeFromRightOdd (Slots Right, Int Sk, CompactData CompactData)                                                  //N Merge the specified slots from the right observing the key compaction process
    {final Slots left = this;
     final Int      N = NumberOfSlotsToKeys;                                                                             // Number of slots to keys as a constant
-    final Int     lc = left .count();                                                                             // Count on left
-    final Int     rc = Right.count();                                                                             // Count on right
+    final Int     lc = left .countRemote();                                                                             // Count on left
+    final Int     rc = Right.countRemote();                                                                             // Count on right
     final Bit      r = new Bit().clear();                                                                               // Assume a merge is not possible
 
     new If (lc.Add(rc).le(numberOfKeys()))                                                                              // Can only merge if the result can fit in one set of slots
@@ -742,8 +742,8 @@ class Slots extends Program                                                     
         Right.compactKeysRightRemote(CompactData);
         new ForCount (N.Sub(rc), N)                                                                                     // Merge right into left
          {void body(Int Index)
-           {final Int k = Right.getSlotToKeyIndex(Index);                                                         // Index of key from right
-            final Int K = Right.getKeyValue(k);                                                                   // Value of key from right
+           {final Int k = Right.getSlotToKeyIndexRemote(Index);                                                         // Index of key from right
+            final Int K = Right.getKeyValueRemote(k);                                                                   // Value of key from right
             left.setSlotAndKeyRemote(Index, k, K);                                                                      // Reinsert right key into left in same position
            }
          };
@@ -760,8 +760,8 @@ class Slots extends Program                                                     
   Bit mergeFromLeftOdd (Slots Left, Int Sk, CompactData CompactData)                                                    // Merge the specified slots from the right observing the key compaction process
    {final Slots right = this;
     final Int       N = NumberOfSlotsToKeys;                                                                            // Number of slots to keys as a constant
-    final Int      rc = right.count();
-    final Int      lc = Left .count();
+    final Int      rc = right.countRemote();
+    final Int      lc = Left .countRemote();
     final Bit       r = new Bit().clear();
 
     new If (lc.Add(rc).lt(numberOfKeys()))                                                                              // Can only merge if the result can fit in one set of slots with space for the additional key
@@ -773,8 +773,8 @@ class Slots extends Program                                                     
         right.compactKeysRightRemote(CompactData);
         new ForCount (lc)
          {void body(Int Index)
-           {final Int k = Left.getSlotToKeyIndex(Index);                                                          // Index of key from left
-            final Int K = Left.getKeyValue(k);                                                                    // Value of key from left
+           {final Int k = Left.getSlotToKeyIndexRemote(Index);                                                          // Index of key from left
+            final Int K = Left.getKeyValueRemote(k);                                                                    // Value of key from left
             right.setSlotAndKeyRemote(Index, k, K);                                                                     // Reinsert left key in right target
            }
          };
