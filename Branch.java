@@ -368,7 +368,7 @@ class Branch extends Program implements Program.Locatable                       
             data(Zero, Data);                                                                                           // Place data in the location that corresponds to the key slot used to complete the insertion
            }
           void Else()                                                                                                   // Insert above the last key, which is known to exist because the slots are not empty
-           {final Int l = slots.lastSlotRemote().i();
+           {final Int l = slots.lastSlot().i();                                                                         // Last slot is known to exist
             final Slots.Find f = slots.new Find().requestBelowNotAbove(l, false);                                       // Construct the find to indicate how and where to perform the insertion as if we had just done a find
             r.set(f.insertRemote(Key));                                                                                 // Insert knowing the insertion slot in advance
             final Int k = slots.getSlotToKeyIndexRemote(r);
