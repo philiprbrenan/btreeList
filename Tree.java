@@ -2887,7 +2887,7 @@ Leaf   at:  12 size:   2, count:   2
 
         //stop(printTree());
         if (Ex && N == 16) ok(printTree(), """
-                                                  0080                                                         |
+                                                 0080                                                         |
                                                  (0,2)  5                                                     |
                                                  [9,2]2                                                       |
        0020          0040          0060                          0100          0120           0140            |
