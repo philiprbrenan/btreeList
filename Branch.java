@@ -106,10 +106,9 @@ class Branch extends Program implements Program.Locatable                       
 
   protected void     branchCode ()                     {}                                                               // Override this method to provide code for testing the branch
 
-//void                lockBranch()                     {program(). getLock(at);}                                        // Lock a branch
   void              unlockBranch()                     {program().freeLock(at);}                                        // Unlock a branch
 
-  void data (Int Index, Int Value)                                                                                // Set the value of a data field which links this branch to the nodes below it
+  void data (Int Index, Int Value)                                                                                      // Set the value of a data field which links this branch to the nodes below it
    {new RemoteExecution(at, computables(Index, Value, refSlots.base))
      {void remoteExecutionBody()
        {refData.putInt(Index, Value);
@@ -117,7 +116,7 @@ class Branch extends Program implements Program.Locatable                       
      };
    }
 
-  Int data (Int Index)                                                                                            // Get the index of the indexed child of the specified branch
+  Int data (Int Index)                                                                                                  // Get the index of the indexed child of the specified branch
    {final Int d = new Int("data");
     new RemoteExecution(at, computables(Index, mainMemoryRef), d)
      {void remoteExecutionBody()
@@ -127,7 +126,7 @@ class Branch extends Program implements Program.Locatable                       
     return d;
    }
 
-  Int top ()                                                                                                      // Get value of top for a remote branch
+  Int top ()                                                                                                            // Get value of top for a remote branch
    {final Int t = new Int("top");
     new RemoteExecution(at, computables(refSlots.base), t)
      {void remoteExecutionBody()
@@ -137,7 +136,7 @@ class Branch extends Program implements Program.Locatable                       
     return t;
    }
 
-  void top (Int Top)                                                                                              // Get value of top for a remote branch
+  void top (Int Top)                                                                                                    // Get value of top for a remote branch
    {new RemoteExecution(at, computables(Top, mainMemoryRef))
      {void remoteExecutionBody()
        {refTop.putInt(Top);
@@ -177,7 +176,7 @@ class Branch extends Program implements Program.Locatable                       
     return c;
    }
 
-  Int level ()                                                                                                    // Get the level of a remote branch
+  Int level ()                                                                                                          // Get the level of a remote branch
    {final Int l = new Int("level of branch");
     new RemoteExecution(at, computables(mainMemoryRef), l)
      {void remoteExecutionBody()
@@ -357,7 +356,7 @@ class Branch extends Program implements Program.Locatable                       
          {stop("Slot should be set but is empty:", BelowSlot, slots);
          }
         final Slots.Find f = slots.new Find().requestBelowNotAbove(BelowSlot.i(), true);                                // Construct the find to indicate how and where to perform the insertion as if we had just done a find
-        r.set(f.insert(Key));                                                                                     // Insert knowing the insertion slot in advance
+        r.set(f.insert(Key));                                                                                           // Insert knowing the insertion slot in advance
         final Int k = slots.getSlotToKeyIndex(r);
         data(k, Data);                                                                                                  // Place data in the location that corresponds to the key slot used to complete the insertion
        }
@@ -370,7 +369,7 @@ class Branch extends Program implements Program.Locatable                       
           void Else()                                                                                                   // Insert above the last key, which is known to exist because the slots are not empty
            {final Int l = slots.lastSlot().i();                                                                         // Last slot is known to exist
             final Slots.Find f = slots.new Find().requestBelowNotAbove(l, false);                                       // Construct the find to indicate how and where to perform the insertion as if we had just done a find
-            r.set(f.insert(Key));                                                                                 // Insert knowing the insertion slot in advance
+            r.set(f.insert(Key));                                                                                       // Insert knowing the insertion slot in advance
             final Int k = slots.getSlotToKeyIndex(r);
             data(k, Data);                                                                                              // Place data in the location that corresponds to the key slot used to complete the insertion
            }
