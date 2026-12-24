@@ -357,7 +357,7 @@ class Branch extends Program implements Program.Locatable                       
          {stop("Slot should be set but is empty:", BelowSlot, slots);
          }
         final Slots.Find f = slots.new Find().requestBelowNotAbove(BelowSlot.i(), true);                                // Construct the find to indicate how and where to perform the insertion as if we had just done a find
-        r.set(f.insertRemote(Key));                                                                                     // Insert knowing the insertion slot in advance
+        r.set(f.insert(Key));                                                                                     // Insert knowing the insertion slot in advance
         final Int k = slots.getSlotToKeyIndex(r);
         data(k, Data);                                                                                                  // Place data in the location that corresponds to the key slot used to complete the insertion
        }
@@ -370,7 +370,7 @@ class Branch extends Program implements Program.Locatable                       
           void Else()                                                                                                   // Insert above the last key, which is known to exist because the slots are not empty
            {final Int l = slots.lastSlot().i();                                                                         // Last slot is known to exist
             final Slots.Find f = slots.new Find().requestBelowNotAbove(l, false);                                       // Construct the find to indicate how and where to perform the insertion as if we had just done a find
-            r.set(f.insertRemote(Key));                                                                                 // Insert knowing the insertion slot in advance
+            r.set(f.insert(Key));                                                                                 // Insert knowing the insertion slot in advance
             final Int k = slots.getSlotToKeyIndex(r);
             data(k, Data);                                                                                              // Place data in the location that corresponds to the key slot used to complete the insertion
            }
