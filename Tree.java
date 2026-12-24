@@ -4303,7 +4303,7 @@ Leaf   at:  12 size:   2, count:   2
     if (runTest(10)) test_find();
     if (runTest(11)) test_traverse();
     if (runTest(12)) test_csFind();
-    if (runTest(13)) test_csInsertAscending();                                                                          // 993,232 / 932,958 / 872,638 / 799,838 / 778,544 / 757,250 / 742,013 / 726,776 / 699,182 / 665,924
+    if (runTest(13)) test_csInsertAscending();                                                                          // 993,232 / 932,958 / 872,638 / 799,838 / 778,544 / 757,250 / 742,013 / 726,776 / 699,182 / 665,924 / 654,831
     if (runTest(14)) test_csInsertDescending();
     if (runTest(15)) test_csInsertRandom();
     if (runTest(16)) test_csDeleteAscending();
@@ -4324,66 +4324,10 @@ Leaf   at:  12 size:   2, count:   2
     if (runTest(31)) {}
     if (runTest(32)) {}
    }
-// perl -M"MakeWithPerl" -e"MakeWithPerl::makeWithPerl" -I/home/phil/perl/cpan/MakeWithPerl/lib -- --run "/home/phil/btreeList/Tree.java" --javaHome "/home/phil/btreeList" (in directory: /home/phil/btreeList)
 
-/*
-# Hashing and Folding
-
-## Normal Tree Mode
-
-The first node is the root of a single tree. Its branches and leaves are supplied by the remaining memory.
-
-## Hashing Tree Mode
-
-The first N nodes are independent tree roots. Their branches and leaves consume the remaining memory. This allows
-multiple trees to operate independently within the same memory space. The tree to use is picked by a hashing function,
-perhaps sha256.
-
-## Key Folding Mode
-
-In key folding mode, each node stores a common prefix for its full keys.
-
-Nodes higher up the tree each store a shorter common key prefix. They construct complete keys by aggregating blocks of
-neighboring sub keys. As we descend the tree, each node stores progressively more of the common key prefix.
-Consequently, the remaining portions of the full keys can be represented by progressively smaller blocks of sub keys,
-eventually requiring only a single sub key. When keys are not folded the key prefix is not used and the sub keys
-correspond directly to full keys.
-
-Data stored in folded keys is always the same length. If larger data units are required, we can simply append a
-sequence number to a full key and use it to index the additional data.
-
-Key folding ensures that the root node contains only a small number of keys, making searches faster. It also reduces
-contention: multiple processes are less likely to be blocked waiting for access to the root node.
-
-Indeed, the first node could itself be replicated several times to provide multiple processes with even greater
-concurrency.
-
-## Plenty of Room at the Bottom
-
-This design reflects an observation made by Richard Feynman in his famous 1959 lecture, *There's Plenty of Room at the
-Bottom*.
-
-Feynman was discussing the opportunities that emerge when we work at progressively smaller physical scales. The same
-principle applies here.
-
-As we descend the tree, the smaller units of information give us progressively more room for manoeuvre. We can
-distribute information more flexibly, exploit finer-grained parallelism and increase concurrency without imposing
-unnecessary complexity on the higher levels.
-
-# Locking Strategy
-
-The simplest strategy would be to allow all locks to persist until the end of the transaction, then release them en
-masse, except for the lock on the leaf in which the search key was found or into which the insertion took place. If the
-search key was not found, no locks are retained.
-
-This would be suboptimal because the root would suffer considerable contention from different transactions processing
-concurrently. Instead, an effort is made to unlock areas as soon as it is clear that they are no longer needed, thereby
-increasing concurrency. Any remaining excess locks are then released at the end of the transaction.
-
-*/
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
-    test_insert();
+    test_csInsertAscending();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
@@ -4405,3 +4349,5 @@ increasing concurrency. Any remaining excess locks are then released at the end 
      }
    }
  }
+
+// perl -M"MakeWithPerl" -e"MakeWithPerl::makeWithPerl" -I/home/phil/perl/cpan/MakeWithPerl/lib -- --run "/home/phil/btreeList/Tree.java" --javaHome "/home/phil/btreeList" (in directory: /home/phil/btreeList)
