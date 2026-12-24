@@ -1246,13 +1246,6 @@ class Slots extends Program                                                     
     return P;                                                                                                           // Place key in first key slot
    }
 
-  Int insertEmptyRemote (Int Key)                                                                                       // Insert a key into slots known to be empty and return the slot chosen
-   {if (immediate() && !usedKeys.empty().b()) stop("Slots must be empty");                                              // Slots must be empty
-    final Int P = NumberOfKeys;                                                                                         // Slot into which the key was inserted
-    setSlotAndKey(P, Zero, Key);                                                                                        // Insert immediately in the center
-    return P;                                                                                                           // Place key in first key slot
-   }
-
   void delete (Int Slot) {delSlotAndKey(Slot);}                                                                         // Delete a key
 
 //D2 Print                                                                                                              // Print the slots
