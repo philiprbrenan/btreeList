@@ -163,7 +163,7 @@ class Slots extends Program                                                     
 //Int      getSlotToKeyValue (Int Index)    {return getKeyValue(getSlotToKeyIndex(Index));}                             // Value of a key via a specified slot
   int      getSlotToKeyValue (int Index)    {return getKeyValue(getSlotToKeyIndex(Index));}                             // Value of a key via a specified slot
 
-  void    putKeyValue        (Int Index, Int Value) {refKeys.putInt(Index, Value);}                                     // Set the value of a directly indexed key
+//void    putKeyValue        (Int Index, Int Value) {refKeys.putInt(Index, Value);}                                     // Set the value of a directly indexed key
 
 //Bit                  empty ()             {return usedKeys.empty();}                                                  // All bits in the corresponding bitset are unused so the Slots must be empty
   Bit                   full ()             {return usedKeys.full ();}                                                  // The number of bits in the bitset slots is either equal to or greater than the number of slots so we cannot rely on them being simultaneously full
@@ -238,10 +238,10 @@ class Slots extends Program                                                     
     return k;
    }
 
-  void putKeyValueRemote (Int Index, Int Value)
+  void putKeyValue (Int Index, Int Value)                                                                               // Set the value of a directly indexed key
    {new RemoteExecution(at, computables(Index, Value, mainMemoryRef))
      {void remoteExecutionBody()
-       {putKeyValue(Index, Value);
+       {refKeys.putInt(Index, Value);
        }
      };
    }
@@ -621,7 +621,7 @@ class Slots extends Program                                                     
        }
      };
 
-    left.putKeyValueRemote(sk, sK);                                                                                     // Leave splitting key in position so that the returned splitting key index can still refer to it, but the slot has been marked as free so it is only valid until it is overwritten
+    left.putKeyValue(sk, sK);                                                                                           // Leave splitting key in position so that the returned splitting key index can still refer to it, but the slot has been marked as free so it is only valid until it is overwritten
 
     redistribute(left, Right);                                                                                          // Redistribute the left and right slots.  A for loop is used so that the redistribution code is only generated once rather twice - once for each side
 
@@ -641,15 +641,15 @@ class Slots extends Program                                                     
     final Int sk = new Int(new Int.Constant(), "splitting key index", right.getSlotToKeyIndex(M));                      // Get the index of the splitting key. The actual key can be recovered from the index.
     final Int sK = new Int(new Int.Constant(), "splitting key value", right.getKeyValue(sk));                           // Value of the splitting key
 
-    right.putKeyValueRemote(sk, sK);                                                                                    // Leave splitting key in position so that the returned splitting key index can still refer to it, but the slot has been marked as free so it is only valid until it is overwritten
+    right.putKeyValue(sk, sK);                                                                                          // Leave splitting key in position so that the returned splitting key index can still refer to it, but the slot has been marked as free so it is only valid until it is overwritten
 
-    new RemoteExecution(right.at, computables(R, right.mainMemoryRef))
+    new RemoteExecution(right.at, computables(R, right.mainMemoryRef))                                                  // Clear obsolete entries from right hand side
      {void remoteExecutionBody()
        {new ForCount(R)    {void body(Int Index) {right.delete(Index);}};                                               // Clear lower half of target right slots
        }
      };
 
-    right.putKeyValueRemote(sk, sK);                                                                                    // Leave splitting key in position so that the returned splitting key index can still refer to it, but the slot has been marked as free so it is only valid until it is overwritten
+    right.putKeyValue(sk, sK);                                                                                          // Leave splitting key in position so that the returned splitting key index can still refer to it, but the slot has been marked as free so it is only valid until it is overwritten
 
     new RemoteExecution(Left.at, computables(M, N, Left.mainMemoryRef))
      {void remoteExecutionBody()
