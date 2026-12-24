@@ -1483,26 +1483,6 @@ public class Program extends Test                                               
       return this;
      }
 
-//    Memory clearRemote ()                                                                                               // Clear memory in Java. Example: clear the merge path in Tree
-//     {if (readOnly) stop("Target memory is read only and so cannot be cleared");
-//      new RemoteExecution(Zero, computables())
-//       {void remoteExecutionBody()
-//         {new ForCount (size()) {void  body(Int Index) {putInt(Index, Zero);}};
-//         }
-//       };
-//      return this;
-//     }
-//
-//    Memory clearRemote (Int Start, int Width)                                                                           // Clear memory range in Java
-//     {if (readOnly) stop("Target memory is read only and so cannot be cleared even in part");
-//      new RemoteExecution(Zero, computables(Start))
-//       {void remoteExecutionBody()
-//         {new ForCount (Start, Start.Add(Width)) {void body(Int Index) {putInt(Index, Zero);}};
-//         }
-//       };
-//      return this;
-//     }
-
     Int getInt (Int I)                                                                                                  // Retrieve the indicated integer from this memory using its first read port
      {final Int       r = new Int();                                                                                    // Location at which the retrieved integer will be stored in the integer memory
       final Memory ints = intMemory();                                                                                  // Integer memory
@@ -2001,7 +1981,6 @@ endmodule
     void checkAllLocksHaveBeenReleased ()                                                                               // Confirm that all locks have been released unless this is a sub program
      {zz();
       if (!checkLocks) return;                                                                                          // Ignoring locking
-      //if (mainMemory == null) return;                                                                                   // No memory to lock
       final Memory.Locks L = locks();
       if (L != null && L.size() > 0) errIn("Not all locks were released:", L.dumpLocks());
      }
@@ -2054,7 +2033,9 @@ endmodule
 
   abstract class I                                                                                                      // Instructions implement the action of a program
    {final int instructionNumber = program().code.size();                                                                // The number of this instruction
-    final String      traceBack = !suppressLocateInstructions || (instructionNumber >= instructionTraceLocation-deltaInstructionTraceLocation && instructionNumber < instructionTraceLocation+deltaInstructionTraceLocation) ? traceBack() : null; // Line at which this instruction was created - suppressible because it imposes a lot of extra processing
+    final String      traceBack = !suppressLocateInstructions ||                                                        // Line at which this instruction was created - suppressible because it imposes a lot of extra processing
+     (instructionNumber >= instructionTraceLocation-deltaInstructionTraceLocation &&
+      instructionNumber < instructionTraceLocation+deltaInstructionTraceLocation) ? traceBack() : null;
     final String      traceTest =  suppressInstructionCoverage ? null : traceTest();                                    // Line at which this instruction was created up to the enclosing test - suppressible because it imposes a lot of extra processing
     final String       traceSub =  subsTrace;                                                                           // Sub during which this instruction was created
     final boolean        noJump;                                                                                        // The instruction will handle setting the program counter if false
@@ -3303,7 +3284,7 @@ endmodule
       return b;
      }                                                                                                                  // Format the request and end it to the server
 
-    void unpack (ByteBuffer Buffer, Stack<Computable> inParameters, Stack<Computable> outParameters, boolean Instructions) // Unpack request optionally receiving instruction range as well
+    void unpack (ByteBuffer Buffer, Stack<Computable> In, Stack<Computable> Out, boolean Instructions)                  // Unpack request optionally receiving instruction range as well
      {final ByteBuffer X = Buffer;
       X.getInt();                                                                                                       // Skip length
       if (Instructions) {start  = X.getInt(); finish = X.getInt();}                                                     // Optionally get instruction range
@@ -3311,7 +3292,7 @@ endmodule
       if (Instructions && !suppressResetOnUnpack) initializeJavaVars();                                                 // Reset non constants on the servers before unpacking so that values cannot persist from one remote execution to another. This safety check will not be performed in silicon or indeed frequently in Java, as it takes time to perform while usually only confirming that this action is not needed.
 
       if (X.position() < X.limit())                                                                                     // Data exists in the buffer so unpack it
-       {for (Computable c : Instructions ? inParameters : outParameters)
+       {for (Computable c : Instructions ? In : Out)
          {switch (c)
            {case Bit  B -> {final Bit b = bits.elementAt(B.id);   b.i = X.getInt() > 0; b.v = true;}
             case Int  I -> {final Int i = ints.elementAt(I.id);   i.i = X.getInt();     i.v = true;}
@@ -3326,7 +3307,7 @@ endmodule
        }
 
       if (Instructions)                                                                                                 // Unpacking on the server just before executing the remote execution request
-       {for (Computable c : outParameters)                                                                              // Computables that are output are cleared to ensure that their values computed in previous remote executions do not become inadvertent defaults for their values in this remote execution
+       {for (Computable c : Out)                                                                                        // Computables that are output are cleared to ensure that their values computed in previous remote executions do not become inadvertent defaults for their values in this remote execution
          {switch (c)
            {case Bit  B -> {B.v = false; B.areas = 0;}
             case Int  I -> {I.v = false; I.areas = 0;}
@@ -3338,7 +3319,7 @@ endmodule
 
       if (!Instructions && !suppressAreaToVarChecks && area.i() < Long.SIZE)                                            // Mark variables on the client as containing data that came from this area as long as the area is with the scope of such checks
        {final int a = area.i();
-        for (Computable c : outParameters)
+        for (Computable c : Out)
          {switch (c)
            {case Bit  B -> {B.areas   = setBit(B.areas, a);}
             case Int  I -> {I.areas   = setBit(I.areas, a);}
