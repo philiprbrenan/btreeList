@@ -763,8 +763,9 @@ class Slots extends Program                                                     
          };
 
         setSlotAndKey(lc, lc, Sk);                                                                                      // Insert splitting key
-        Left .redistribute();                                                                                           // Redistribute left
-        right.redistribute();                                                                                           // Redistribute right
+        redistribute(Left, right);
+        //Left .redistribute();                                                                                           // Redistribute left
+        //right.redistribute();                                                                                           // Redistribute right
        }
      };
     return new Bit(new Bit.Constant(), "r", r);
