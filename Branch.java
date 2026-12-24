@@ -383,7 +383,7 @@ class Branch extends Program implements Program.Locatable                       
   Int insertEmpty (Int Key, Int Data)                                                                                   // Insert a key, data pair into a branch known to be empty
    {if (immediate() && !slots.empty().b()) stop("Branch must be empty, but it is not");                                 // Check that the branch is empty
     final Int r = new Int();                                                                                            // The slot containing the inserted key
-    r.set(slots.insertEmptyRemote(Key));                                                                                // Insert immediately in the center
+    r.set(slots.insertEmpty(Key));                                                                                      // Insert immediately in the center
     data(Zero, Data);                                                                                                   // Place data in first key slot
     return r;                                                                                                           // Return the slot in the branch in which the key, data pair was actually inserted
    }
