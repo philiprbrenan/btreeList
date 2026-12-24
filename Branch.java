@@ -395,13 +395,13 @@ class Branch extends Program implements Program.Locatable                       
   private void compactLeft ()                                                                                           // Compact a branch to the left
    {slots.compactSlotsLeft();                                                                                           // Compact the slots to match
     final Slots.CompactData sd = slots.new CompactData() {void update() {data(target, data(source));}};                 // Compact data to match
-    slots.compactKeysLeft(sd);                                                                                    // Compact the slots to match
+    slots.compactKeysLeft(sd);                                                                                          // Compact the slots to match
    }
 
   private void compactRight ()                                                                                          // Compact a branch to the right
    {slots.compactSlotsRight();                                                                                          // Compact the slots to match
     final Slots.CompactData sd = slots.new CompactData() {void update() {data(target, data(source));}};                 // Compact data to match
-    slots.compactKeysRight(sd);                                                                                   // Compact the slots to match
+    slots.compactKeysRight(sd);                                                                                         // Compact the slots to match
    }
 
 //D2 Split                                                                                                              // Split a full branch into two branches
