@@ -165,7 +165,7 @@ class Slots extends Program                                                     
 
   void    putKeyValue        (Int Index, Int Value) {refKeys.putInt(Index, Value);}                                     // Set the value of a directly indexed key
 
-  Bit                  empty ()             {return usedKeys.empty();}                                                  // All bits in the corresponding bitset are unused so the Slots must be empty
+//Bit                  empty ()             {return usedKeys.empty();}                                                  // All bits in the corresponding bitset are unused so the Slots must be empty
   Bit                   full ()             {return usedKeys.full ();}                                                  // The number of bits in the bitset slots is either equal to or greater than the number of slots so we cannot rely on them being simultaneously full
   Int                  count ()             {return usedKeys.count();}                                                  // The computed number of keys in the slots
   Int           numberOfKeys ()             {return NumberOfKeys;}                                                      // The number of references in the slots definition
@@ -188,11 +188,11 @@ class Slots extends Program                                                     
     return c;
    }
 
-  Bit emptyRemote ()
+  Bit empty ()                                                                                                          // All bits in the corresponding bitset are unused so the Slots must be empty
    {final Bit e = new Bit("empty slots");
     new RemoteExecution(at, computables(mainMemoryRef), e)
      {void remoteExecutionBody()
-       {e.set(empty());
+       {e.set(usedKeys.empty());
        }
      };
     return e;
