@@ -160,7 +160,7 @@ class Slots extends Program                                                     
   int      getKeyToSlotIndex (int Index)    {return refKeysToSlots .getInt(Index);}                                     // Index from slots to keys
   int      getKeyValue       (int Index)    {return refKeys        .getInt(Index);}                                     // Value of referenced key
 
-  Int      getSlotToKeyValue (Int Index)    {return getKeyValue(getSlotToKeyIndex(Index));}                             // Value of a key via a specified slot
+//Int      getSlotToKeyValue (Int Index)    {return getKeyValue(getSlotToKeyIndex(Index));}                             // Value of a key via a specified slot
   int      getSlotToKeyValue (int Index)    {return getKeyValue(getSlotToKeyIndex(Index));}                             // Value of a key via a specified slot
 
   void    putKeyValue        (Int Index, Int Value) {refKeys.putInt(Index, Value);}                                     // Set the value of a directly indexed key
@@ -218,11 +218,11 @@ class Slots extends Program                                                     
     return k;
    }
 
-  Int getSlotToKeyValueRemote (Int Index)
+  Int getSlotToKeyValue (Int Index)                                                                                     // Value of a key via a specified slot
    {final Int k = new Int("Key");
     new RemoteExecution(at, computables(Index, mainMemoryRef), k)
      {void remoteExecutionBody()
-       {k.set(getSlotToKeyValue(Index));
+       {k.set(getKeyValue(getSlotToKeyIndex(Index)));
        }
      };
     return k;
@@ -548,7 +548,7 @@ class Slots extends Program                                                     
     left.compactSlotsLeftRemote();                                                                                      // Compacting the source on the left will not affect the order of the keys
     Right.copy(left);                                                                                                   // Duplicate left into right
 
-    final Int sk = new Int(new Int.Constant(), "splitting  key", left.getSlotToKeyValueRemote(M.Dec()));                // The splitting key is always equal to the largest element in its sub tree
+    final Int sk = new Int(new Int.Constant(), "splitting  key", left.getSlotToKeyValue(M.Dec()));                      // The splitting key is always equal to the largest element in its sub tree
     new RemoteExecution(Right.at, computables(M, Right.mainMemoryRef))
      {void remoteExecutionBody()
        {new ForCount(M)    {void body(Int Index) {Right.delete(Index);}};                                               // Clear lower half of target right slots
@@ -575,7 +575,7 @@ class Slots extends Program                                                     
     right.compactSlotsLeftRemote();                                                                                     // Compacting the source on the right will not affect the order of the keys
     Left.copy(right);                                                                                                   // Duplicate right into left
 
-    final Int sk = new Int(new Int.Constant(), "splitting key", right.getSlotToKeyValueRemote(M.Dec()));                // The splitting key is always equal to the largest element in its sub tree
+    final Int sk = new Int(new Int.Constant(), "splitting key", right.getSlotToKeyValue(M.Dec()));                      // The splitting key is always equal to the largest element in its sub tree
 
     new RemoteExecution(right.at, computables(M, right.mainMemoryRef))
      {void remoteExecutionBody()
