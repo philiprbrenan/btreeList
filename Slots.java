@@ -319,8 +319,6 @@ class Slots extends Program                                                     
    {for (int i : range(Slots.length)) putSlotToKeys(new Int(Slots[i]), new Int(i+1));
    }
 
-//void setSlotAndKey (Int P, Int Q, Int K)  {putSlotToKeys(P, Q); putKey (Q, K);}                                       // Set a key and a slot to point to the key
-
   void setSlotAndKey (Int P, Int Q, Int K)                                                                              // Set a key and a slot to point to the key
    {new RemoteExecution(at, computables(P, Q, K, mainMemoryRef))
      {void remoteExecutionBody() {putSlotToKeys(P, Q); putKey(Q, K);}
@@ -385,23 +383,19 @@ class Slots extends Program                                                     
    }
 
   void compactSlotsRight ()                                                                                             // Compact the slots to the right hand side
-   {new If (empty().flip())                                                                                             // Compact slots
-     {void Then() {}                                                                                                    // Nothing to compact as empty
-       {new For(NumberOfKeys)                                                                                           // No need to make any more than this number of moves
-         {void body(Int Index, Bit Continue)
-           {final Bint s = usedSlotsToKeys.lastZero();                                                                  // Last empty slot
-            final Bint S = usedSlotsToKeys.prevOne(s.i());                                                              // Previously used slot beyond last empty one
-            moveSlot(s, S, Continue);
-           }
-         };
-       }
-     };
-   }
-
-  void compactSlotsRightRemote ()                                                                                       // Compact the slots to the right hand side
    {new RemoteExecution(at, computables(mainMemoryRef))
      {void remoteExecutionBody()
-       {compactSlotsRight();
+       {new If (empty().flip())                                                                                         // Compact slots
+         {void Then() {}                                                                                                // Nothing to compact as empty
+           {new For(NumberOfKeys)                                                                                       // No need to make any more than this number of moves
+             {void body(Int Index, Bit Continue)
+               {final Bint s = usedSlotsToKeys.lastZero();                                                              // Last empty slot
+                final Bint S = usedSlotsToKeys.prevOne(s.i());                                                          // Previously used slot beyond last empty one
+                moveSlot(s, S, Continue);
+               }
+             };
+           }
+         };
        }
      };
    }
@@ -672,7 +666,7 @@ class Slots extends Program                                                     
      {void Then()
        {r.set(true);                                                                                                    // Able to merge
         left .compactSlotsLeft();
-        Right.compactSlotsRightRemote();
+        Right.compactSlotsRight();
         left .compactKeysLeftRemote( CompactData);
         Right.compactKeysRightRemote(CompactData);
         new ForCount (N.Sub(rc), N)                                                                                     // Merge right into left
@@ -701,7 +695,7 @@ class Slots extends Program                                                     
      {void Then()
        {r.set(true);
         Left .compactSlotsLeft();
-        right.compactSlotsRightRemote();
+        right.compactSlotsRight();
         Left .compactKeysLeftRemote( CompactData);
         right.compactKeysRightRemote(CompactData);
         new ForCount (lc)
@@ -732,7 +726,7 @@ class Slots extends Program                                                     
      {void Then()
        {r.set(true);                                                                                                    // Able to merge
         left .compactSlotsLeft();
-        Right.compactSlotsRightRemote();
+        Right.compactSlotsRight();
         left .compactKeysLeftRemote( CompactData);
         Right.compactKeysRightRemote(CompactData);
         new ForCount (N.Sub(rc), N)                                                                                     // Merge right into left
@@ -763,7 +757,7 @@ class Slots extends Program                                                     
      {void Then()
        {r.set(true);
         Left .compactSlotsLeft();
-        right.compactSlotsRightRemote();
+        right.compactSlotsRight();
         Left .compactKeysLeftRemote( CompactData);
         right.compactKeysRightRemote(CompactData);
         new ForCount (lc)
