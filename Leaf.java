@@ -114,7 +114,7 @@ class Leaf extends Program implements Program.Locatable                         
     return l;
    }
 
-  Bit empty ()                                                                                                    // Is a remote leaf empty
+  Bit empty ()                                                                                                          // Is a remote leaf empty
    {final Bit e = new Bit("empty leaf");
 
     new RemoteExecution(at, computables(refSlots.base), e)
