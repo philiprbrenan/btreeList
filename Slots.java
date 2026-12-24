@@ -151,7 +151,7 @@ class Slots extends Program                                                     
    }
 
   Bit     getSlotToKeysInUse (Int Index)    {return usedSlotsToKeys.getBit(Index);}                                     // Check whether a slot is in use
-  Int      getSlotToKeyIndex (Int Index)    {return refSlotsToKeys .getInt(Index);}                                     // Index to keys from slots
+//Int      getSlotToKeyIndex (Int Index)    {return refSlotsToKeys .getInt(Index);}                                     // Index to keys from slots
   Int      getKeyToSlotIndex (Int Index)    {return refKeysToSlots .getInt(Index);}                                     // Index to slots from keys
   Int            getKeyValue (Int Index)    {return refKeys        .getInt(Index);}                                     // Value of referenced key
 
@@ -208,11 +208,11 @@ class Slots extends Program                                                     
     return l;
    }
 
-  Int getSlotToKeyIndexRemote (Int Index)
+  Int getSlotToKeyIndex (Int Index)                                                                                     // Index to keys from slots
    {final Int k = new Int("Key Index");
     new RemoteExecution(at, computables(Index, mainMemoryRef), k)
      {void remoteExecutionBody()
-       {k.set(getSlotToKeyIndex(Index));
+       {k.set(refSlotsToKeys.getInt(Index));
        }
      };
     return k;
@@ -606,7 +606,7 @@ class Slots extends Program                                                     
     left.compactSlotsLeftRemote();                                                                                      // Compacting the source on the left will not affect the order of the keys
     Right.copy(left);                                                                                                   // Duplicate left into right
 
-    final Int sk = new Int(new Int.Constant(), "splitting key index", left.getSlotToKeyIndexRemote(M));                 // Get the index of the splitting key. The actual key can be recovered from the index.
+    final Int sk = new Int(new Int.Constant(), "splitting key index", left.getSlotToKeyIndex(M));                       // Get the index of the splitting key. The actual key can be recovered from the index.
     final Int sK = new Int(new Int.Constant(), "splitting key value", left.getKeyValueRemote(sk)     );                 // Value of the splitting key
 
     new RemoteExecution(Right.at, computables(R, Right.mainMemoryRef))
@@ -638,7 +638,7 @@ class Slots extends Program                                                     
     right.compactSlotsLeftRemote();                                                                                     // Compacting the source on the left will not affect the order of the keys
     Left.copy(right);                                                                                                   // Duplicate left into right
 
-    final Int sk = new Int(new Int.Constant(), "splitting key index", right.getSlotToKeyIndexRemote(M));                // Get the index of the splitting key. The actual key can be recovered from the index.
+    final Int sk = new Int(new Int.Constant(), "splitting key index", right.getSlotToKeyIndex(M));                      // Get the index of the splitting key. The actual key can be recovered from the index.
     final Int sK = new Int(new Int.Constant(), "splitting key value", right.getKeyValueRemote(sk));                     // Value of the splitting key
 
     right.putKeyValueRemote(sk, sK);                                                                                    // Leave splitting key in position so that the returned splitting key index can still refer to it, but the slot has been marked as free so it is only valid until it is overwritten
@@ -682,7 +682,7 @@ class Slots extends Program                                                     
         Right.compactKeysRightRemote(CompactData);
         new ForCount (N.Sub(rc), N)                                                                                     // Merge right into left
          {void body(Int Index)
-           {final Int k = new Int(new Int.Constant(), "right key index", Right.getSlotToKeyIndexRemote(Index));         // Index of key from right
+           {final Int k = new Int(new Int.Constant(), "right key index", Right.getSlotToKeyIndex(Index));               // Index of key from right
             final Int K = new Int(new Int.Constant(), "right key value", Right.getKeyValueRemote(k));                   // Value of key from right
             left.setSlotAndKeyRemote(Index, k, K);                                                                      // Reinsert right key into left in same position
            }
@@ -711,7 +711,7 @@ class Slots extends Program                                                     
         right.compactKeysRightRemote(CompactData);
         new ForCount (lc)
          {void body(Int Index)
-           {final Int k = Left.getSlotToKeyIndexRemote(Index);                                                          // Index of key from left
+           {final Int k = Left.getSlotToKeyIndex(Index);                                                                // Index of key from left
             final Int K = Left.getKeyValueRemote(k);                                                                    // Value of key from left
             right.setSlotAndKeyRemote(Index, k, K);                                                                     // Reinsert left key in right target
            }
@@ -742,7 +742,7 @@ class Slots extends Program                                                     
         Right.compactKeysRightRemote(CompactData);
         new ForCount (N.Sub(rc), N)                                                                                     // Merge right into left
          {void body(Int Index)
-           {final Int k = Right.getSlotToKeyIndexRemote(Index);                                                         // Index of key from right
+           {final Int k = Right.getSlotToKeyIndex(Index);                                                               // Index of key from right
             final Int K = Right.getKeyValueRemote(k);                                                                   // Value of key from right
             left.setSlotAndKeyRemote(Index, k, K);                                                                      // Reinsert right key into left in same position
            }
@@ -773,7 +773,7 @@ class Slots extends Program                                                     
         right.compactKeysRightRemote(CompactData);
         new ForCount (lc)
          {void body(Int Index)
-           {final Int k = Left.getSlotToKeyIndexRemote(Index);                                                          // Index of key from left
+           {final Int k = Left.getSlotToKeyIndex(Index);                                                                // Index of key from left
             final Int K = Left.getKeyValueRemote(k);                                                                    // Value of key from left
             right.setSlotAndKeyRemote(Index, k, K);                                                                     // Reinsert left key in right target
            }
