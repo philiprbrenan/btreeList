@@ -167,7 +167,7 @@ class Slots extends Program                                                     
 
 //Bit                  empty ()             {return usedKeys.empty();}                                                  // All bits in the corresponding bitset are unused so the Slots must be empty
   Bit                   full ()             {return usedKeys.full ();}                                                  // The number of bits in the bitset slots is either equal to or greater than the number of slots so we cannot rely on them being simultaneously full
-  Int                  count ()             {return usedKeys.count();}                                                  // The computed number of keys in the slots
+//Int                  count ()             {return usedKeys.count();}                                                  // The computed number of keys in the slots
   Int           numberOfKeys ()             {return NumberOfKeys;}                                                      // The number of references in the slots definition
   int    numberOfSlotsToKeys ()             {return numberOfKeys<<1;}                                                   // Number of slots from number of refs
   int    redistributionWidth ()             {return (int)java.lang.Math.sqrt(numberOfKeys);}                            // Redistribute if the next slot is further than this
@@ -178,11 +178,11 @@ class Slots extends Program                                                     
 //Bint              lastSlot ()             {return usedSlotsToKeys.lastOne();}                                         // Last slot
   Bint  locateFirstUnusedKey ()             {return usedKeys.firstZero();}                                              // Absolute position of the first unused key
 
-  Int countRemote ()
-   {final Int c = new Int("count set bits");
+  Int count ()                                                                                                          // The computed number of active keys in the slots
+   {final Int c = new Int("count slots");
     new RemoteExecution(at, computables(mainMemoryRef), c)
      {void remoteExecutionBody()
-       {c.set(count());
+       {c.set(usedKeys.count());
        }
      };
     return c;
@@ -540,7 +540,7 @@ class Slots extends Program                                                     
    }
 
   Int splitRightEven (Slots Right)                                                                                      // Split a full set of slots that contains an even number of entries then redistribute the slots. Return the splitting key
-   {final Int N = countRemote();                                                                                        // Number of keys in use
+   {final Int N = count();                                                                                              // Number of keys in use
     final Int M = N.Down();                                                                                             // Mid point
     if (immediate() && N.i() < 2) stop("Even slot set must have at least two entries to be split right");               // Minimum splittable size
 
@@ -567,7 +567,7 @@ class Slots extends Program                                                     
    }
 
   Int splitLeftEven (Slots Left)                                                                                        // Split a full set of slots that contains an even number of entries, redistribute the slots. Return the splitting key
-   {final Int N = countRemote();                                                                                        // Number of keys is use
+   {final Int N = count();                                                                                              // Number of keys is use
     final Int M = N.Down();                                                                                             // Mid point
     if (immediate() && N.i() < 2) stop("Even slot set must have at least two entries to be split left");                // Minimum splittable size
 
@@ -597,7 +597,7 @@ class Slots extends Program                                                     
 //D5 Odd                                                                                                                // Splitting an odd number of slots
 
   Int splitRightOdd (Slots Right)                                                                                       // Split a full set of slots that contains an odd number of entries redistributing the slots in the source and target slots. Return the index of the splitting key
-   {final Int N = new Int(new Int.Constant(), "count",             countRemote());                                      // Number of keys is use
+   {final Int N = new Int(new Int.Constant(), "count",             count());                                            // Number of keys is use
     final Int M = new Int(new Int.Constant(), "midPoint",          N.Down());                                           // Mid point
     final Int R = new Int(new Int.Constant(), "right range start", M.Inc());                                            // Start of right range
     if (immediate() && N.i() < 3) stop("Odd slot set must have at least three keys to be split right");                 // Minimum splittable size
@@ -629,7 +629,7 @@ class Slots extends Program                                                     
    }
 
   Int splitLeftOdd (Slots Left)                                                                                         // Split a full set of slots that contains an odd number of entries optionally redistributing the slots in the source and target slots. Return the index of the splitting key
-   {final Int N = new Int(new Int.Constant(), "count",             countRemote());                                      // Number of keys is use
+   {final Int N = new Int(new Int.Constant(), "count",             count());                                            // Number of keys is use
     final Int M = new Int(new Int.Constant(), "midPoint",          N.Down());                                           // Mid point
     final Int R = new Int(new Int.Constant(), "right range start", M.Inc());                                            // Start of right range
     if (immediate() && N.i() < 3) stop("Odd slot set must have at least three keys to be split left");                  // Minimum splittable size
@@ -669,8 +669,8 @@ class Slots extends Program                                                     
   Bit mergeFromRightEven (Slots Right, CompactData CompactData)                                                         //N Merge the specified slots from the right
    {final Slots left = this;                                                                                            // Identify left hand side
     final Int      N = NumberOfSlotsToKeys;                                                                             // Number of slots to keys as a constant
-    final Int     lc = left .countRemote();                                                                             // Count on left
-    final Int     rc = Right.countRemote();                                                                             // Count on right
+    final Int     lc = left .count();                                                                                   // Count on left
+    final Int     rc = Right.count();                                                                                   // Count on right
     final Bit      r = new Bit().clear();                                                                               // Assume a merge is not possible
 
     new If (lc.Add(rc).le(numberOfKeys()))                                                                              // Can only merge if the result can fit in one set of slots
@@ -698,8 +698,8 @@ class Slots extends Program                                                     
   Bit mergeFromLeftEven (Slots Left, CompactData CompactData)                                                           // Merge the specified slots from the right
    {final Slots right = this;
     final Int       N = NumberOfSlotsToKeys;                                                                            // Number of slots to keys as a constant
-    final Int      rc = right.countRemote();
-    final Int      lc = Left .countRemote();
+    final Int      rc = right.count();
+    final Int      lc = Left .count();
     final Bit       r = new Bit().clear();
 
     new If (lc.Add(rc).le(numberOfKeys()))                                                                              // Can only merge if the result can fit in one set of slots
@@ -729,8 +729,8 @@ class Slots extends Program                                                     
   Bit mergeFromRightOdd (Slots Right, Int Sk, CompactData CompactData)                                                  //N Merge the specified slots from the right observing the key compaction process
    {final Slots left = this;
     final Int      N = NumberOfSlotsToKeys;                                                                             // Number of slots to keys as a constant
-    final Int     lc = left .countRemote();                                                                             // Count on left
-    final Int     rc = Right.countRemote();                                                                             // Count on right
+    final Int     lc = left .count();                                                                                   // Count on left
+    final Int     rc = Right.count();                                                                                   // Count on right
     final Bit      r = new Bit().clear();                                                                               // Assume a merge is not possible
 
     new If (lc.Add(rc).le(numberOfKeys()))                                                                              // Can only merge if the result can fit in one set of slots
@@ -760,8 +760,8 @@ class Slots extends Program                                                     
   Bit mergeFromLeftOdd (Slots Left, Int Sk, CompactData CompactData)                                                    // Merge the specified slots from the right observing the key compaction process
    {final Slots right = this;
     final Int       N = NumberOfSlotsToKeys;                                                                            // Number of slots to keys as a constant
-    final Int      rc = right.countRemote();
-    final Int      lc = Left .countRemote();
+    final Int      rc = right.count();
+    final Int      lc = Left .count();
     final Bit       r = new Bit().clear();
 
     new If (lc.Add(rc).lt(numberOfKeys()))                                                                              // Can only merge if the result can fit in one set of slots with space for the additional key
