@@ -410,70 +410,62 @@ class Slots extends Program                                                     
 
   void compactKeysLeft () {compactKeysLeft(null);}                                                                      // Compact the keys to the left using as few moves as possible
   void compactKeysLeft (CompactData CompactData)                                                                        // Compact the keys to the left using as few moves as possible while allowing the caller to observe the moves made
-   {final Slots slots = this;
-    new If (empty().flip())                                                                                             // Keys cannot be compacted if the slots are full or empty
-     {void Then()
-       {new If (full().flip())                                                                                          // Keys cannot be compacted if the slots are full or empty
+   {new RemoteExecution(at, computables(mainMemoryRef))
+     {void remoteExecutionBody()
+       {new If (empty().flip())                                                                                         // Keys cannot be compacted if the slots are full or empty
          {void Then()
-           {new For(NumberOfKeys)                                                                                       // No need to make any more than this number of moves
-             {void body(Int Index, Bit Continue)
-               {final Bint k = usedKeys .firstZero();                                                                   // First empty key
-                final Bint K = usedKeys .lastOne();                                                                     // Last used key so we get the longest possible move
-                new If (K.i().gt(k.i()))                                                                                // Compaction possible
-                 {void Then()
-                   {moveKey(k, K, Continue);
-                    if (CompactData != null)                                                                            // Compact the data to match
-                     {CompactData.set(K.i(), k.i());
-                      CompactData.update();
-                     }
+           {new If (full().flip())                                                                                      // Keys cannot be compacted if the slots are full or empty
+             {void Then()
+               {new For(NumberOfKeys)                                                                                   // No need to make any more than this number of moves
+                 {void body(Int Index, Bit Continue)
+                   {final Bint k = usedKeys .firstZero();                                                               // First empty key
+                    final Bint K = usedKeys .lastOne();                                                                 // Last used key so we get the longest possible move
+                    new If (K.i().gt(k.i()))                                                                            // Compaction possible
+                     {void Then()
+                       {moveKey(k, K, Continue);
+                        if (CompactData != null)                                                                        // Compact the data to match
+                         {CompactData.set(K.i(), k.i());
+                          CompactData.update();
+                         }
+                       }
+                     };
                    }
                  };
                }
              };
            }
          };
-       }
-     };
-   }
-  void compactKeysLeftRemote (CompactData CompactData)                                                                  // Compact the keys to the left using as few moves as possible while allowing the caller to observe the moves made
-   {new RemoteExecution(at, computables(mainMemoryRef))
-     {void remoteExecutionBody()
-       {compactKeysLeft(CompactData);
        }
      };
    }
 
   void compactKeysRight () {compactKeysRight(null);}                                                                    // Compact the keys to the right using as few moves as possible
   void compactKeysRight (CompactData CompactData)                                                                       // Compact the keys to the right using as few moves as possible while allowing the caller to observe the moves made
-   {final Slots slots = this;
-    new If (empty().flip())                                                                                             // Keys cannot be compacted if the slots are full or empty
-     {void Then()
-       {new If (full().flip())                                                                                          // Keys cannot be compacted if the slots are full or empty
+   {new RemoteExecution(at, computables(mainMemoryRef))
+     {void remoteExecutionBody()
+       {new If (empty().flip())                                                                                         // Keys cannot be compacted if the slots are full or empty
          {void Then()
-           {new For(NumberOfKeys)                                                                                       // No need to make any more than this number of moves
-             {void body(Int Index, Bit Continue)
-               {final Bint k = usedKeys .lastZero();                                                                    // Last empty key
-                final Bint K = usedKeys .firstOne();                                                                    // First used key so we get the longest possible move
-                new If (K.i().lt(k.i()))                                                                                // Compaction possible
-                 {void Then()
-                   {moveKey(k, K, Continue);
-                    if (CompactData != null)                                                                            // Compact the data to match
-                     {CompactData.set(K.i(), k.i());
-                      CompactData.update();
-                     }
+           {new If (full().flip())                                                                                      // Keys cannot be compacted if the slots are full or empty
+             {void Then()
+               {new For(NumberOfKeys)                                                                                   // No need to make any more than this number of moves
+                 {void body(Int Index, Bit Continue)
+                   {final Bint k = usedKeys .lastZero();                                                                // Last empty key
+                    final Bint K = usedKeys .firstOne();                                                                // First used key so we get the longest possible move
+                    new If (K.i().lt(k.i()))                                                                            // Compaction possible
+                     {void Then()
+                       {moveKey(k, K, Continue);
+                        if (CompactData != null)                                                                        // Compact the data to match
+                         {CompactData.set(K.i(), k.i());
+                          CompactData.update();
+                         }
+                       }
+                     };
                    }
                  };
                }
              };
            }
          };
-       }
-     };
-   }
-  void compactKeysRightRemote (CompactData CompactData)                                                                 // Compact the keys to the right using as few moves as possible while allowing the caller to observe the moves made
-   {new RemoteExecution(at, computables(mainMemoryRef))
-     {void remoteExecutionBody()
-       {compactKeysRight(CompactData);                                                                                  // Keys cannot be compacted if the slots are full or empty
        }
      };
    }
@@ -668,8 +660,8 @@ class Slots extends Program                                                     
        {r.set(true);                                                                                                    // Able to merge
         left .compactSlotsLeft();
         Right.compactSlotsRight();
-        left .compactKeysLeftRemote( CompactData);
-        Right.compactKeysRightRemote(CompactData);
+        left .compactKeysLeft( CompactData);
+        Right.compactKeysRight(CompactData);
         new ForCount (N.Sub(rc), N)                                                                                     // Merge right into left
          {void body(Int Index)
            {final Int k = new Int(new Int.Constant(), "right key index", Right.getSlotToKeyIndex(Index));               // Index of key from right
@@ -697,8 +689,8 @@ class Slots extends Program                                                     
        {r.set(true);
         Left .compactSlotsLeft();
         right.compactSlotsRight();
-        Left .compactKeysLeftRemote( CompactData);
-        right.compactKeysRightRemote(CompactData);
+        Left .compactKeysLeft( CompactData);
+        right.compactKeysRight(CompactData);
         new ForCount (lc)
          {void body(Int Index)
            {final Int k = Left.getSlotToKeyIndex(Index);                                                                // Index of key from left
@@ -728,8 +720,8 @@ class Slots extends Program                                                     
        {r.set(true);                                                                                                    // Able to merge
         left .compactSlotsLeft();
         Right.compactSlotsRight();
-        left .compactKeysLeftRemote( CompactData);
-        Right.compactKeysRightRemote(CompactData);
+        left .compactKeysLeft( CompactData);
+        Right.compactKeysRight(CompactData);
         new ForCount (N.Sub(rc), N)                                                                                     // Merge right into left
          {void body(Int Index)
            {final Int k = Right.getSlotToKeyIndex(Index);                                                               // Index of key from right
@@ -759,8 +751,8 @@ class Slots extends Program                                                     
        {r.set(true);
         Left .compactSlotsLeft();
         right.compactSlotsRight();
-        Left .compactKeysLeftRemote( CompactData);
-        right.compactKeysRightRemote(CompactData);
+        Left .compactKeysLeft( CompactData);
+        right.compactKeysRight(CompactData);
         new ForCount (lc)
          {void body(Int Index)
            {final Int k = Left.getSlotToKeyIndex(Index);                                                                // Index of key from left
