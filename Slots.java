@@ -856,120 +856,124 @@ class Slots extends Program                                                     
       empty .set(Source.empty);
      }
 
-    Int insertRemote (Int Key)                                                                                          // Insert a key into the slots in light of the find result and return the slot chosen. The slots are assumed to be not empty.
-     {final Int r = new Int("slot for key");
-      new RemoteExecution(at, computables(slot, Key, lower, higher, equal, empty, mainMemoryRef), r)
-       {void remoteExecutionBody()
-         {r.set(insert(Key));
-         }
-       };
-      return r;
-     }
+//    Int insertRemote (Int Key)                                                                                          // Insert a key into the slots in light of the find result and return the slot chosen. The slots are assumed to be not empty.
+//     {final Int r = new Int("slot for key");
+//      new RemoteExecution(at, computables(slot, Key, lower, higher, equal, empty, mainMemoryRef), r)
+//       {void remoteExecutionBody()
+//         {r.set(insert(Key));
+//         }
+//       };
+//      return r;
+//     }
 
     Int insert (Int Key)                                                                                                // Insert a key into the slots in light of the find result and return the slot chosen. The slots are assumed to be not empty.
      {final Int  P = new Int("Slot");                                                                                   // The slot into which the key was inserted
       final Find f = this;                                                                                              // Find nearest existing key in slots
-      final Bint K = usedKeys.firstZero().dup();                                                                        // Position for key in key slots
-      final Int  s = new Int(f.slot.i());                                                                               // Nearest existing key slot
-      final Int  p = locateNearestFreeSlotToKey(s, f.lower).dup();                                                      // Start at absolute position of nearest free slot
+      new RemoteExecution(at, computables(slot, Key, lower, higher, equal, empty, mainMemoryRef), P)
+       {void remoteExecutionBody()
+         {final Bint K = usedKeys.firstZero().dup();                                                                    // Position for key in key slots
+          final Int  s = new Int(f.slot.i());                                                                           // Nearest existing key slot
+          final Int  p = locateNearestFreeSlotToKey(s, f.lower).dup();                                                  // Start at absolute position of nearest free slot
 
-      if (immediate() && empty().b()) stop("Insert after find requires a non empty set of slots");                      // The slots must have at least one element
+          if (immediate() && empty().b()) stop("Insert after find requires a non empty set of slots");                  // The slots must have at least one element
 
-      final Bit rd = new Bit().clear();                                                                                 // Block extends far enough up to require a redistribution to create new insertion points within it.  Might it be possible to do this locally without having to redistribute through the entire set of slots?
-      new If (s.ge(p))                                                                                                  // Nearest free slot is above desired insertion point
-       {void Then() {rd.set(s.Sub(p).ge(redistributionWidth()));}
-        void Else() {rd.set(p.Sub(s).ge(redistributionWidth()));}
-       };
+          final Bit rd = new Bit().clear();                                                                             // Block extends far enough up to require a redistribution to create new insertion points within it.  Might it be possible to do this locally without having to redistribute through the entire set of slots?
+          new If (s.ge(p))                                                                                              // Nearest free slot is above desired insertion point
+           {void Then() {rd.set(s.Sub(p).ge(redistributionWidth()));}
+            void Else() {rd.set(p.Sub(s).ge(redistributionWidth()));}
+           };
 
-      new If (rd)                                                                                                       // Redistribution required
-       {void Then()
-         {final Int b = getSlotToKeyIndex(f.slot.i());                                                                  // Index of the key before redistribution
-          redistribute();                                                                                               // Redistribute slots
-          final Int a = getKeyToSlotIndex(b);                                                                           // Recover new position of slot referring to the found key
-          K.copy(usedKeys.firstZero());                                                                                 // Position for key in key slots
-          f.set(a, f.lower, f.higher);                                                                                  // Locate key in redistributed slots
-          s.set(f.slot.i());                                                                                            // Nearest existing key slot
-          p.set(locateNearestFreeSlotToKey(s, f.lower));                                                                // Absolute position of nearest free slot
-         }
-       };
-
-      new If (p.lt(s))                                                                                                  // The nearest free slot is lower than nearest found key slot
-       {void Then()
-         {final Runnable lower = new Runnable()                                                                         // The key should be inserted below the found key
-           {public void run()
-             {new If (s.Sub(p).eq(1))                                                                                   // Previous slot is free so no movement required
-               {void Then()                                                                                             // Insert key immediately below nearest found key slot in an already empty slot
-                 {final Bint L = usedSlotsToKeys.prevOne(p);                                                            // Previous used slot
-                  final Int  l = new Int();                                                                             // Previous used slot
-                  new If (L.notValid()) {void Then() {l.set(0);} void Else() {l.set(L).inc();}};                        // Last zero
-                  P.set(l.add(p).down());                                                                               // Insert key in the middle zero
-                 }
-                void Else()                                                                                             // Previous free slot has intervening occupied slots
-                 {//Improvements Distribute block across any adjacent zeros
-                  shiftDownOne (p.Inc(), s.Sub(p).dec());                                                               // Shift block starting one slot above lower free slot and ending one slot below nearest found key slot
-                  P.set(s.Dec());                                                                                       // Insert key immediately below nearest found key slot in a slot freed by moving the previous block down one step
-                 }
-               };
+          new If (rd)                                                                                                   // Redistribution required
+           {void Then()
+             {final Int b = getSlotToKeyIndex(f.slot.i());                                                              // Index of the key before redistribution
+              redistribute();                                                                                           // Redistribute slots
+              final Int a = getKeyToSlotIndex(b);                                                                       // Recover new position of slot referring to the found key
+              K.copy(usedKeys.firstZero());                                                                             // Position for key in key slots
+              f.set(a, f.lower, f.higher);                                                                              // Locate key in redistributed slots
+              s.set(f.slot.i());                                                                                        // Nearest existing key slot
+              p.set(locateNearestFreeSlotToKey(s, f.lower));                                                            // Absolute position of nearest free slot
              }
            };
 
-          final Runnable upper = new Runnable()                                                                         // The key should be inserted above the found key
-           {public void run()
-             {shiftDownOne(s, s.Sub(p));                                                                                // Shift block one slot up from nearest lower free slot and the nearest found key slot down one step
-              //setSlotAndKey(P.set(s), K.i(), Key);                                                                    // Insert key in nearest found key slot
-              P.set(s);                                                                                                 // Insert key in nearest found key slot
-             }
-           };
-
-          if      (insertBelow) {lower.run();}                                                                          // Known in advance that the key should be inserted below the found key with the nearest free slot being lower than the found key
-          else if (insertAbove) {upper.run();}                                                                          // Known in advance that the key should be inserted above the found key with the nearest free slot being lower than the found key
-          else                                                                                                          // Determine at runtime whether to insert above or below the found key
-           {new If (f.lower)                                                                                            // Insert key lower than nearest found key slot
-             {void Then() {lower.run();}
-              void Else() {upper.run();}                                                                                // Insert above nearest found key slot
-             };
-           }
-         }
-
-        void Else()                                                                                                     // The nearest free slot is higher than nearest found key slot
-         {final Int S = new Int("Slot");                                                                                // Slot to insert into
-          final Runnable lower = new Runnable()                                                                         // The key should be inserted below the found key
-           {public void run()
-             {shiftUpOne   (s, p.Sub(s));                                                                               // Shift nearest found key and its following neighbors up one step
-              P.set(s);                                                                                                 // Insert key in nearest found key slot
-             }
-           };
-
-          final Runnable upper = new Runnable()                                                                         // The key should be inserted above the found key
-           {public void run()
-             {new If (p.Sub(s).eq(1))                                                                                   // Next slot is free so no movement required
-               {void Then()                                                                                             // Insert key immediately above nearest found key slot in an already empty slot
-                 {final Bint U = usedSlotsToKeys.nextOne(p);                                                            // Next used slot
-                  final Int  u = new Int();                                                                             // Next used slot
-                  new If (U.notValid()) {void Then() {u.set(numberOfSlotsToKeys());} void Else() {u.set(U);}};          // Last zero
-                  P.set(u.add(p).down());                                                                               // Insert key in the middle zero
-                 }
-                void Else()                                                                                             // Next free slot has intervening occupied slots
-                 {final Int k = s.Inc();                                                                                // Insert at this index
-                  shiftUpOne   (k, p.Sub(s).dec());                                                                     // Shift block above nearest found key slot
-                  P.set(k);                                                                                             // Insert key immediately above nearest found key slot in a slot freed by moving the block above up one step
+          new If (p.lt(s))                                                                                              // The nearest free slot is lower than nearest found key slot
+           {void Then()
+             {final Runnable lower = new Runnable()                                                                     // The key should be inserted below the found key
+               {public void run()
+                 {new If (s.Sub(p).eq(1))                                                                               // Previous slot is free so no movement required
+                   {void Then()                                                                                         // Insert key immediately below nearest found key slot in an already empty slot
+                     {final Bint L = usedSlotsToKeys.prevOne(p);                                                        // Previous used slot
+                      final Int  l = new Int();                                                                         // Previous used slot
+                      new If (L.notValid()) {void Then() {l.set(0);} void Else() {l.set(L).inc();}};                    // Last zero
+                      P.set(l.add(p).down());                                                                           // Insert key in the middle zero
+                     }
+                    void Else()                                                                                         // Previous free slot has intervening occupied slots
+                     {//Improvements Distribute block across any adjacent zeros
+                      shiftDownOne (p.Inc(), s.Sub(p).dec());                                                           // Shift block starting one slot above lower free slot and ending one slot below nearest found key slot
+                      P.set(s.Dec());                                                                                   // Insert key immediately below nearest found key slot in a slot freed by moving the previous block down one step
+                     }
+                   };
                  }
                };
+
+              final Runnable upper = new Runnable()                                                                     // The key should be inserted above the found key
+               {public void run()
+                 {shiftDownOne(s, s.Sub(p));                                                                            // Shift block one slot up from nearest lower free slot and the nearest found key slot down one step
+                  //setSlotAndKey(P.set(s), K.i(), Key);                                                                // Insert key in nearest found key slot
+                  P.set(s);                                                                                             // Insert key in nearest found key slot
+                 }
+               };
+
+              if      (insertBelow) {lower.run();}                                                                      // Known in advance that the key should be inserted below the found key with the nearest free slot being lower than the found key
+              else if (insertAbove) {upper.run();}                                                                      // Known in advance that the key should be inserted above the found key with the nearest free slot being lower than the found key
+              else                                                                                                      // Determine at runtime whether to insert above or below the found key
+               {new If (f.lower)                                                                                        // Insert key lower than nearest found key slot
+                 {void Then() {lower.run();}
+                  void Else() {upper.run();}                                                                            // Insert above nearest found key slot
+                 };
+               }
+             }
+
+            void Else()                                                                                                 // The nearest free slot is higher than nearest found key slot
+             {final Int S = new Int("Slot");                                                                            // Slot to insert into
+              final Runnable lower = new Runnable()                                                                     // The key should be inserted below the found key
+               {public void run()
+                 {shiftUpOne   (s, p.Sub(s));                                                                           // Shift nearest found key and its following neighbors up one step
+                  P.set(s);                                                                                             // Insert key in nearest found key slot
+                 }
+               };
+
+              final Runnable upper = new Runnable()                                                                     // The key should be inserted above the found key
+               {public void run()
+                 {new If (p.Sub(s).eq(1))                                                                               // Next slot is free so no movement required
+                   {void Then()                                                                                         // Insert key immediately above nearest found key slot in an already empty slot
+                     {final Bint U = usedSlotsToKeys.nextOne(p);                                                        // Next used slot
+                      final Int  u = new Int();                                                                         // Next used slot
+                      new If (U.notValid()) {void Then() {u.set(numberOfSlotsToKeys());} void Else() {u.set(U);}};      // Last zero
+                      P.set(u.add(p).down());                                                                           // Insert key in the middle zero
+                     }
+                    void Else()                                                                                         // Next free slot has intervening occupied slots
+                     {final Int k = s.Inc();                                                                            // Insert at this index
+                      shiftUpOne   (k, p.Sub(s).dec());                                                                 // Shift block above nearest found key slot
+                      P.set(k);                                                                                         // Insert key immediately above nearest found key slot in a slot freed by moving the block above up one step
+                     }
+                   };
+                 }
+               };
+
+              if      (insertBelow) {lower.run();}                                                                      // Known in advance that the key should be inserted below the found key
+              else if (insertAbove) {upper.run();}                                                                      // Known in advance that the key should be inserted above the found key
+              else                                                                                                      // Determine at runtime whether to insert the key above or below the found key
+               {new If (f.higher)                                                                                       // Insert higher than nearest found key slot
+                 {void Then() {upper.run();}
+                  void Else() {lower.run();}
+                 };
+               }
              }
            };
 
-          if      (insertBelow) {lower.run();}                                                                          // Known in advance that the key should be inserted below the found key
-          else if (insertAbove) {upper.run();}                                                                          // Known in advance that the key should be inserted above the found key
-          else                                                                                                          // Determine at runtime whether to insert the key above or below the found key
-           {new If (f.higher)                                                                                           // Insert higher than nearest found key slot
-             {void Then() {upper.run();}
-              void Else() {lower.run();}
-             };
-           }
+          setSlotAndKey(P, K.i(), Key);                                                                                 // Set key in indicated slot
          }
        };
-
-      setSlotAndKey(P, K.i(), Key);                                                                                     // Set key in indicated slot
 
       return new Int(new Int.Constant(), "P", P);                                                                       // Slot into which the key was inserted
      }
