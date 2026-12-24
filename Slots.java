@@ -2,8 +2,7 @@
 // Distributed sparse slots used to hold the key of the Btree.
 // Philip R Brenan at appaapps dot com, Appa Apps Ltd Inc., 2026
 //----------------------------------------------------------------------------------------------------------------------
-// Improvements Distribute sequential occupied slots across any adjacent empty ones
-// Combine left .redistribute(), Right.redistribute() in splits and merges
+// Improvements Distribute sequential occupied slots across any adjacent empty ones rather than the entire node
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
@@ -895,8 +894,7 @@ class Slots extends Program                                                     
                       P.set(l.add(p).down());                                                                           // Insert key in the middle zero
                      }
                     void Else()                                                                                         // Previous free slot has intervening occupied slots
-                     {//Improvements Distribute block across any adjacent zeros
-                      shiftDownOne (p.Inc(), s.Sub(p).dec());                                                           // Shift block starting one slot above lower free slot and ending one slot below nearest found key slot
+                     {shiftDownOne (p.Inc(), s.Sub(p).dec());                                                           // Shift block starting one slot above lower free slot and ending one slot below nearest found key slot
                       P.set(s.Dec());                                                                                   // Insert key immediately below nearest found key slot in a slot freed by moving the previous block down one step
                      }
                    };
