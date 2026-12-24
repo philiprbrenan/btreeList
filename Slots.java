@@ -1180,24 +1180,6 @@ class Slots extends Program                                                     
   Insert insert (Int Key)                                                                                               // Insert a key into slots and return the slot chosen and indicate whether this is a new key or an existing one
    {if (immediate() && usedKeys.full().b()) stop("No more space to insert key:", Key);                                  // No space left
     final Insert i = new Insert();                                                                                      // Record the insertion result
-    new If (empty())                                                                                                    // Slots are empty so insert immediately in the middle
-     {void Then()
-       {i.set(Key, insertEmpty(Key), true);                                                                             // New key as slots are empty
-       }
-      void Else()                                                                                                       // Insert into a free slot while maintaining the order of the slots
-       {final Find f = new Find(Key);                                                                                   // Find nearest existing key in slots
-        new If (f.equal)
-         {void Then() {i.set(Key, f.slot.i(),    false);}                                                               // Existing key
-          void Else() {i.set(Key, f.insert(Key), true);}                                                                // New key in non empty slots per find results
-         };
-       }
-     };
-    return i;                                                                                                           // Slot into which the key was inserted
-   }
-
-  Insert insertRemote (Int Key)                                                                                         // Insert a key into slots known to be empty and return the slot chosen
-   {if (immediate() && usedKeys.full().b()) stop("No more space to insert key:", Key);                                  // No space left
-    final Insert i = new Insert();                                                                                      // Record the insertion result
     new RemoteExecution(at, computables(Key, mainMemoryRef), i.key, i.slot, i.inserted)
      {void remoteExecutionBody()
        {new If (empty())                                                                                                // Slots are empty so insert immediately in the middle
