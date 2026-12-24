@@ -2,8 +2,8 @@
 // Distributed sparse slots used to hold the key of the Btree.
 // Philip R Brenan at appaapps dot com, Appa Apps Ltd Inc., 2026
 //----------------------------------------------------------------------------------------------------------------------
-//Improvements Distribute sequential occupied slots across any adjacent empty ones
-// Combine left .redistributeRemote(), Right.redistributeRemote();
+// Improvements Distribute sequential occupied slots across any adjacent empty ones
+// Combine left .redistribute(), Right.redistribute() in splits and merges
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
@@ -471,33 +471,29 @@ class Slots extends Program                                                     
    }
 
   void redistribute ()                                                                                                  // Improve insert performance by making the slots sparse while leaving the keys in their current positions
-   {new If (empty().flip())                                                                                             // Something to redistribute
-     {void Then()                                                                                                       // Redistribute
-       {final Int         N = NumberOfSlotsToKeys;                                                                      // Maximum number of slots
-        final Int         R = NumberOfKeys;                                                                             // Maximum number of keys
-        compactSlotsLeft();                                                                                             // Compact slots to the left so it is in a known position
-        final Int         c = usedSlotsToKeys.firstZero().i();   c.name = "c";                                          // Number of slots in use
-        final Int     space = N.Sub(c).div(c);               space.name = "space";                                      // Space between used slots
-        final Int     cover = space.Inc().mul(c).sub(space); cover.name = "cover";                                      // Covered space from first used slot to last used slot
-        final Int remainder = N.Sub(cover);              remainder.name = "remainder";                                  // Uncovered remainder
-        final Int         p = remainder.Down();                  p.name = "p";                                          // Start position for first used slot giving any over to end to bias slightly in favor of presorted data
-        new ForCount(c)                                                                                                 // Redistribute used slots
-         {void body(Int Index)                                                                                          // Initialize background of slots
-           {final Int s = c.Dec().sub(Index);                    s.name = "s";                                          // Index of source element to be moved
-            final Int t = s.Mul(space).add(p).add(s);            t.name = "t";                                          // Index in slots of target element to be set
-            final Int k = getSlotToKeyIndex(s);                  k.name = "k";                                          // Index of key being moved
-            delSlotToKeys(s);                                                                                           // Delete the slot to key reference while retaining the key
-            putSlotToKeys(t, k);                                                                                        // New position for slot to key
-           }
-         };
-       }
-     };
-   }
-
-  void redistributeRemote ()                                                                                            // Improve insert performance by making the slots sparse while leaving the keys in their current positions
    {new RemoteExecution(at, computables(mainMemoryRef))
      {void remoteExecutionBody()
-       {redistribute();
+       {new If (empty().flip())                                                                                         // Something to redistribute
+         {void Then()                                                                                                   // Redistribute
+           {final Int         N = NumberOfSlotsToKeys;                                                                  // Maximum number of slots
+            final Int         R = NumberOfKeys;                                                                         // Maximum number of keys
+            compactSlotsLeft();                                                                                         // Compact slots to the left so it is in a known position
+            final Int         c = usedSlotsToKeys.firstZero().i();   c.name = "c";                                      // Number of slots in use
+            final Int     space = N.Sub(c).div(c);               space.name = "space";                                  // Space between used slots
+            final Int     cover = space.Inc().mul(c).sub(space); cover.name = "cover";                                  // Covered space from first used slot to last used slot
+            final Int remainder = N.Sub(cover);              remainder.name = "remainder";                              // Uncovered remainder
+            final Int         p = remainder.Down();                  p.name = "p";                                      // Start position for first used slot giving any over to end to bias slightly in favor of presorted data
+            new ForCount(c)                                                                                             // Redistribute used slots
+             {void body(Int Index)                                                                                      // Initialize background of slots
+               {final Int s = c.Dec().sub(Index);                    s.name = "s";                                      // Index of source element to be moved
+                final Int t = s.Mul(space).add(p).add(s);            t.name = "t";                                      // Index in slots of target element to be set
+                final Int k = getSlotToKeyIndex(s);                  k.name = "k";                                      // Index of key being moved
+                delSlotToKeys(s);                                                                                       // Delete the slot to key reference while retaining the key
+                putSlotToKeys(t, k);                                                                                    // New position for slot to key
+               }
+             };
+           }
+         };
        }
      };
    }
@@ -516,7 +512,7 @@ class Slots extends Program                                                     
           void Else() {p.set(Right.relocationBase()); a.set(Right.at);}                                                 // Redistribute the right side
          };
 
-        new Slots(Left, p, a).redistributeRemote();                                                                     // Create a relocatable set of slots referencing the memory of the main program and set the base address of these slots to that of the selected set of slots
+        new Slots(Left, p, a).redistribute();                                                                           // Create a relocatable set of slots referencing the memory of the main program and set the base address of these slots to that of the selected set of slots
        }
      };
    }
@@ -669,8 +665,8 @@ class Slots extends Program                                                     
             left.setSlotAndKey(Index, k, K);                                                                            // Reinsert right key into left in same position
            }
          };
-        left .redistributeRemote();                                                                                     // Redistribute left
-        Right.redistributeRemote();                                                                                     // Redistribute right
+        left .redistribute();                                                                                           // Redistribute left
+        Right.redistribute();                                                                                           // Redistribute right
        }
      };
     return new Bit(new Bit.Constant(), "r", r);
@@ -698,8 +694,8 @@ class Slots extends Program                                                     
             right.setSlotAndKey(Index, k, K);                                                                           // Reinsert left key in right target
            }
          };
-        Left .redistributeRemote();                                                                                     // Redistribute left
-        right.redistributeRemote();                                                                                     // Redistribute right
+        Left .redistribute();                                                                                           // Redistribute left
+        right.redistribute();                                                                                           // Redistribute right
        }
      };
     return new Bit(new Bit.Constant(), "r", r);
@@ -731,8 +727,8 @@ class Slots extends Program                                                     
          };
 
         left.setSlotAndKey(lc, lc, Sk);                                                                                 // Insert splitting key
-        left .redistributeRemote();                                                                                     // Redistribute left
-        Right.redistributeRemote();                                                                                     // Redistribute right
+        left .redistribute();                                                                                           // Redistribute left
+        Right.redistribute();                                                                                           // Redistribute right
        }
      };
     return new Bit(new Bit.Constant(), "r", r);
@@ -762,8 +758,8 @@ class Slots extends Program                                                     
          };
 
         setSlotAndKey(lc, lc, Sk);                                                                                      // Insert splitting key
-        Left .redistributeRemote();                                                                                     // Redistribute left
-        right.redistributeRemote();                                                                                     // Redistribute right
+        Left .redistribute();                                                                                           // Redistribute left
+        right.redistribute();                                                                                           // Redistribute right
        }
      };
     return new Bit(new Bit.Constant(), "r", r);
