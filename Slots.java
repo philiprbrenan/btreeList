@@ -856,16 +856,6 @@ class Slots extends Program                                                     
       empty .set(Source.empty);
      }
 
-//    Int insertRemote (Int Key)                                                                                          // Insert a key into the slots in light of the find result and return the slot chosen. The slots are assumed to be not empty.
-//     {final Int r = new Int("slot for key");
-//      new RemoteExecution(at, computables(slot, Key, lower, higher, equal, empty, mainMemoryRef), r)
-//       {void remoteExecutionBody()
-//         {r.set(insert(Key));
-//         }
-//       };
-//      return r;
-//     }
-
     Int insert (Int Key)                                                                                                // Insert a key into the slots in light of the find result and return the slot chosen. The slots are assumed to be not empty.
      {final Int  P = new Int("Slot");                                                                                   // The slot into which the key was inserted
       final Find f = this;                                                                                              // Find nearest existing key in slots
@@ -918,7 +908,6 @@ class Slots extends Program                                                     
               final Runnable upper = new Runnable()                                                                     // The key should be inserted above the found key
                {public void run()
                  {shiftDownOne(s, s.Sub(p));                                                                            // Shift block one slot up from nearest lower free slot and the nearest found key slot down one step
-                  //setSlotAndKey(P.set(s), K.i(), Key);                                                                // Insert key in nearest found key slot
                   P.set(s);                                                                                             // Insert key in nearest found key slot
                  }
                };
@@ -2369,7 +2358,7 @@ keys     :    0   0   0  15  16  17  18   0
 
   static void test_splitLeftEven()
    {          test_splitLeftEven(true);
-             ///// test_splitLeftEven(false);
+              test_splitLeftEven(false);
    }
 
   static void test_splitRightOdd(boolean Ex)
