@@ -2538,12 +2538,10 @@ a024361c9c0bd3a199cc60ffadd963ea
 23c573d7df16d21fc92bb9e19e10cb99
 10683aa00bbb741b6ab38155bf4601b5
 361699a6957a14bb88faf37533915249
-
 """);
 
         //stop(s);
         if (Ex) ok(s, """
-0
                                                           0016                                                                       |
                                                           (0,2)  5                                                                   |
                                                           [9,2]2                                                                     |
@@ -3118,7 +3116,6 @@ Leaf   at:  12 size:   2, count:   2
 (3,9,0)       (4,9,2)       (7,9,4)         (8,9)        (10,5,0)       (6,5,2)       (12,5,4)         (2,5)|
 """);
         else if (N == 32) ok(printTree(), """
-0
                                                  0008                                                              0016                                                                0024                                                         |
                                                  (0,0)                                                             (0,1)                                                               (0,5)   5                                                    |
                                                  [9,0]2                                                            [14,1]2                                                             [21,5]2                                                      |
@@ -4331,8 +4328,7 @@ Leaf   at:  12 size:   2, count:   2
 
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
-    test_deleteDescending();
-    ///test_deleteRandom32();
+    test_deleteRandom32();
     ///test_update();
     ///test_find();
     ///test_traverse();
