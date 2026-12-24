@@ -1,7 +1,7 @@
-# Test 2026-12-23 at 21:10:20
+# Test 2026-12-24 at 09:58:53
 
 name: btreeList
-run-name: Squash checkTypeRemote, Verilog, SiliconCompiler
+run-name: Squash slots, Verilog, SiliconCompiler
 
 on:
   push:
