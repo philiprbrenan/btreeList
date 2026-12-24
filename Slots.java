@@ -175,7 +175,7 @@ class Slots extends Program                                                     
   Bint             firstSlot ()             {return usedSlotsToKeys.firstOne();}                                        // First slot
   Bint              nextSlot (Int Pos)      {return usedSlotsToKeys.nextOne(Pos);}                                      // Next slot
   Bint              prevSlot (Int Pos)      {return usedSlotsToKeys.prevOne(Pos);}                                      // Previous slot
-  Bint              lastSlot ()             {return usedSlotsToKeys.lastOne();}                                         // Last slot
+//Bint              lastSlot ()             {return usedSlotsToKeys.lastOne();}                                         // Last slot
   Bint  locateFirstUnusedKey ()             {return usedKeys.firstZero();}                                              // Absolute position of the first unused key
 
   Int countRemote ()
@@ -198,11 +198,11 @@ class Slots extends Program                                                     
     return e;
    }
 
-  Bint lastSlotRemote ()
+  Bint lastSlot ()                                                                                                      // Last occupied slot
    {final Bint l = new Bint("last");
     new RemoteExecution(at, computables(mainMemoryRef), l)
      {void remoteExecutionBody()
-       {l.copy(lastSlot());
+       {l.copy(usedSlotsToKeys.lastOne());
        }
      };
     return l;
