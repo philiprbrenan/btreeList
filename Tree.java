@@ -4327,18 +4327,8 @@ Leaf   at:  12 size:   2, count:   2
    }
 
   static void newTests()                                                                                                // Tests being worked on
-   {//oldTests();
-    test_deleteRandom32();
-    ///test_update();
-    ///test_find();
-    ///test_traverse();
-    ///test_csFind();
-    ///test_csInsertAscending();                                                                          // 993,232 / 932,958 / 872,638 / 799,838 / 778,544 / 757,250 / 742,013 / 726,776 / 699,182 / 665,924 / 654,831
-    ///test_csInsertDescending();
-    ///test_csInsertRandom();
-    ///test_csDeleteAscending();
-    ///test_csDeleteDescending();
-    ///test_csDeleteRandom();
+   {oldTests();
+    //test_deleteRandom32();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
