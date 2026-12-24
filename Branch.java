@@ -395,13 +395,13 @@ class Branch extends Program implements Program.Locatable                       
   private void compactLeft ()                                                                                           // Compact a branch to the left
    {slots.compactSlotsLeft();                                                                                           // Compact the slots to match
     final Slots.CompactData sd = slots.new CompactData() {void update() {data(target, data(source));}};                 // Compact data to match
-    slots.compactKeysLeftRemote(sd);                                                                                    // Compact the slots to match
+    slots.compactKeysLeft(sd);                                                                                    // Compact the slots to match
    }
 
   private void compactRight ()                                                                                          // Compact a branch to the right
    {slots.compactSlotsRight();                                                                                          // Compact the slots to match
     final Slots.CompactData sd = slots.new CompactData() {void update() {data(target, data(source));}};                 // Compact data to match
-    slots.compactKeysRightRemote(sd);                                                                                   // Compact the slots to match
+    slots.compactKeysRight(sd);                                                                                   // Compact the slots to match
    }
 
 //D2 Split                                                                                                              // Split a full branch into two branches
@@ -460,8 +460,8 @@ class Branch extends Program implements Program.Locatable                       
         left .compactLeft();    Right.compactRight();                                                                   // Compact so both the slots and keys are in opposing extremal positions to avoid collisions when we merge
         final Slots.CompactData ld = slots.new CompactData() {void update() {left .data(target, left .data(source));}}; // Compact data to match
         final Slots.CompactData Rd = slots.new CompactData() {void update() {Right.data(target, Right.data(source));}}; // Compact data to match
-        ls.compactKeysLeftRemote( ld);
-        Rs.compactKeysRightRemote(Rd);
+        ls.compactKeysLeft( ld);
+        Rs.compactKeysRight(Rd);
 
         final Int lt = left .top();                                                                                     // Left top
         final Int Rt = Right.top();                                                                                     // Right top
@@ -488,8 +488,8 @@ class Branch extends Program implements Program.Locatable                       
         Left .compactLeft();    right.compactRight();                                                                   // Compact so both the slots and keys are in opposing extremal positions to avoid collisions when we merge
         final Slots.CompactData Ld = slots.new CompactData() {void update() {Left .data(target, Left .data(source));}}; // Compact data to match
         final Slots.CompactData rd = slots.new CompactData() {void update() {right.data(target, right.data(source));}}; // Compact data to match
-        Ls.compactKeysLeftRemote( Ld);
-        rs.compactKeysRightRemote(rd);
+        Ls.compactKeysLeft( Ld);
+        rs.compactKeysRight(rd);
 
         final Int lt = Left .top();                                                                                     // Left top
         final Int rt = right.top();                                                                                     // Right top
