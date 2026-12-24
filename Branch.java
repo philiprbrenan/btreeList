@@ -362,7 +362,7 @@ class Branch extends Program implements Program.Locatable                       
         data(k, Data);                                                                                                  // Place data in the location that corresponds to the key slot used to complete the insertion
        }
       void Else()                                                                                                       // No below slot supplied so insert in the middle if empty otherwise at the end
-       {new If (slots.emptyRemote())                                                                                    // Easy insert as the slots are empty
+       {new If (slots.empty())                                                                                          // Easy insert as the slots are empty
          {void Then()
            {r.set(slots.insertEmpty(Key));                                                                              // Insert immediately in the center
             data(Zero, Data);                                                                                           // Place data in the location that corresponds to the key slot used to complete the insertion
