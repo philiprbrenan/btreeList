@@ -3230,7 +3230,7 @@ Leaf   at:  12 size:   2, count:   2
     if (!onServer())                                                                                                    // Otherwise it will be printed on every server as well
      {new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(!true).immediate(true).memoryFile(F+0))
        {protected void treeCode()
-         {//say("PPPP", printTree(), remoteExecutionMode(),  remoteExecutionArea());
+         {/*say("PPPP", printTree(), remoteExecutionMode(),  remoteExecutionArea());*/
          }
        };
      }
@@ -3250,7 +3250,6 @@ Leaf   at:  12 size:   2, count:   2
          };
         maxSteps(9_999_999);
         execute();
-        //say("AAAA", printTree());
        }
      };
 
