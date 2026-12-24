@@ -38,7 +38,11 @@ class Slots extends Program                                                     
 
     Build    immediate (boolean Immediate) {immediate     = Immediate;    return this;}
     Build numberOfKeys (int  NumberOfKeys) {numberOfKeys  = NumberOfKeys; return this;}
-    Build       slots  (Slots       Slots) {slots         = Slots;        return this;}
+    Build       slots  (Slots       Slots) {final Slots s = slots = Slots;                                              // Copy values from specified slots
+                                            final Slots.Build b = s.build;
+                                            numberOfKeys  = b.numberOfKeys;
+                                            immediate     = b.immediate;
+                                            parent        = s.program();   return this;}
     Build       memory (Memory.Ref    Ref) {mainMemoryRef = Ref;          return this;}
     Build       memory (int          Size) {memorySize    = Size;         return this;}
     Build       parent (Program    Parent) {parent        = Parent;       return this;}
@@ -49,8 +53,7 @@ class Slots extends Program                                                     
       final MemoryPositions s = memoryPositions = new MemoryPositions();                                                // Now we know the size of the slots
       if (mainMemoryRef == null) p.memory(memorySize == null ? s.size : memorySize);                                    // Allocate default memory for the slots or the requested amount
       if (parent        != null) p.parent(parent);                                                                      // Parent program if supplied
-      if (slots         != null) p.parent(slots.program());                                                             // Use specified slots as parent program
-      p.immediate(immediate);
+      p.immediate(immediate);                                                                                           // Immediate or delayed execution
       return p;
      }
 
@@ -77,7 +80,7 @@ class Slots extends Program                                                     
   Slots(Build Build)                                                                                                    // Create the slots
    {super(Build.build());
     build                = Build;                                                                                       // Save build details
-    numberOfKeys         = build.numberOfKeys;                                                                          // Maximum number of keys
+    numberOfKeys         = build.numberOfKeys();                                                                        // Maximum number of keys
     size                 = build.size();                                                                                // Size of memory used to hold a leaf
     final Build.MemoryPositions m = build.memoryPositions;
     mainMemoryRef        = build.mainMemoryRef != null ? build.mainMemoryRef : mainMemory.new Ref(true);                // Either a reference to some memory has been supplied or create a relocatable reference to some locally allocated memory to contain the slots and their associated bits sets
@@ -98,7 +101,7 @@ class Slots extends Program                                                     
   Slots(Slots Slots, Int Address, Int At)                                                                               // Create a relocatable set of slots based on the current set of slots
    {super(Slots.build.slots(Slots).parent(Slots.program()).memory(Slots.mainMemoryRef).build());                        // Modify the original build to create a relocatable set of slots - this is only used for testing so overwriting the build is acceptable compared to the complexity of other solutions
     build                = Slots.build;                                                                                 // Save build details
-    numberOfKeys         = build.numberOfKeys;                                                                          // Maximum number of keys
+    numberOfKeys         = build.numberOfKeys();                                                                        // Maximum number of keys
     size                 = build.size();                                                                                // Size of memory used to hold a leaf
     final Build.MemoryPositions m = build.memoryPositions;
     mainMemoryRef        = mainMemory.new Ref(false);                                                                   // A new relocatable memory chain within the existing memory based at a different integer variable which can be set independently
@@ -511,7 +514,6 @@ class Slots extends Program                                                     
          {void Then() {p.set(Left .relocationBase()); a.set(Left .at);}                                                 // Redistribute the left side
           void Else() {p.set(Right.relocationBase()); a.set(Right.at);}                                                 // Redistribute the right side
          };
-
         new Slots(Left, p, a).redistribute();                                                                           // Create a relocatable set of slots referencing the memory of the main program and set the base address of these slots to that of the selected set of slots
        }
      };
@@ -665,8 +667,9 @@ class Slots extends Program                                                     
             left.setSlotAndKey(Index, k, K);                                                                            // Reinsert right key into left in same position
            }
          };
-        left .redistribute();                                                                                           // Redistribute left
-        Right.redistribute();                                                                                           // Redistribute right
+        redistribute(left, Right);
+//      left .redistribute();                                                                                           // Redistribute left
+//      Right.redistribute();                                                                                           // Redistribute right
        }
      };
     return new Bit(new Bit.Constant(), "r", r);
@@ -694,8 +697,9 @@ class Slots extends Program                                                     
             right.setSlotAndKey(Index, k, K);                                                                           // Reinsert left key in right target
            }
          };
-        Left .redistribute();                                                                                           // Redistribute left
-        right.redistribute();                                                                                           // Redistribute right
+        redistribute(Left, right);
+//        Left .redistribute();                                                                                           // Redistribute left
+//        right.redistribute();                                                                                           // Redistribute right
        }
      };
     return new Bit(new Bit.Constant(), "r", r);
@@ -727,8 +731,9 @@ class Slots extends Program                                                     
          };
 
         left.setSlotAndKey(lc, lc, Sk);                                                                                 // Insert splitting key
-        left .redistribute();                                                                                           // Redistribute left
-        Right.redistribute();                                                                                           // Redistribute right
+        redistribute(left, Right);
+//      left .redistribute();                                                                                           // Redistribute left
+//      Right.redistribute();                                                                                           // Redistribute right
        }
      };
     return new Bit(new Bit.Constant(), "r", r);
@@ -1678,14 +1683,15 @@ keys     :    7   1   3   2   4   5   6   0
   static void test_mergeFromRightEven(boolean Ex)
    {sayCurrentTestName();
     final int N = 4;
-    final Slots s = new Slots(new Build().numberOfKeys(N).immediate(Ex))
+    final Slots s = new Slots(new Build().numberOfKeys(N).immediate(Ex).memory(1024))
      {protected void slotsCode()
        {final Slots l = this;
         insert(new Int(2));
         insert(One);
-        final Slots r = new Slots(new Build().numberOfKeys(N).immediate(Ex).parent(l))
+        final Slots r = new Slots(new Build().slots(l))
          {protected void slotsCode()
-           {final Insert i3 = insert(new Int(3)); i3.inserted.ok(true);
+           {relocationBase(new Int(l.size()));                                                                          // Relocate this set of slots to the specified address
+            final Insert i3 = insert(new Int(3)); i3.inserted.ok(true);
             final Insert i4 = insert(new Int(4)); i4.inserted.ok(true);
             final Insert j3 = insert(new Int(3)); j3.inserted.ok(false);  j3.slot.i().eq(i3.slot.i()).ok(true);
             final Insert j4 = insert(new Int(4)); j4.inserted.ok(false);  j4.slot.i().eq(i4.slot.i()).ok(true);
@@ -1744,10 +1750,12 @@ keys     :    0   0   4   3
   static void test_mergeFromLeftEven(boolean Ex)
    {sayCurrentTestName();
     final int N = 4;
-    final Slots s = new Slots(new Build().numberOfKeys(N).immediate(Ex))
+    final Slots s = new Slots(new Build().numberOfKeys(N).immediate(Ex).memory(1024))
      {protected void slotsCode()
        {final Slots r = this;
-        final Slots l = new Slots(new Build().numberOfKeys(N).immediate(Ex).parent(r));
+        final Slots l = new Slots(new Build().slots(r));
+        l.relocationBase(new Int(r.size()));                                                                            // Relocate this set of slots to the specified address
+
         new ForCount(2)
          {void body(Int Index)
            {final Int kr = new Int("kr"), kl = new Int("kl").set(0);
@@ -1791,14 +1799,15 @@ keys     :    2   1   4   3
   static void test_mergeFromRightOdd(boolean Ex)
    {sayCurrentTestName();
     final int N = 5;
-    final Slots s = new Slots(new Build().numberOfKeys(N).immediate(Ex))
+    final Slots s = new Slots(new Build().numberOfKeys(N).immediate(Ex).memory(1024))
      {protected void slotsCode()
        {final Slots l = this;
         l.insert(new Int(2));
         l.insert(One);
-        final Slots r = new Slots(new Build().numberOfKeys(N).immediate(Ex).parent(l))
+        final Slots r = new Slots(new Build().slots(l))
          {protected void slotsCode()
-           {insert(new Int(4));
+           {relocationBase(new Int(l.size()));                                                                          // Relocate this set of slots to the specified address
+            insert(new Int(4));
             insert(new Int(5));
            }
          };
@@ -1859,14 +1868,15 @@ keys     :    0   0   0   5   4
   static void test_mergeFromLeftOdd(boolean Ex)
    {sayCurrentTestName();
     final int   N = 5;
-    final Slots s = new Slots(new Build().numberOfKeys(N).immediate(Ex))
+    final Slots s = new Slots(new Build().numberOfKeys(N).immediate(Ex).memory(1024))
      {protected void slotsCode()
        {final Slots r = this;
         r.insert(new Int(4));
         r.insert(new Int(5));
-        final Slots l = new Slots(new Build().numberOfKeys(N).immediate(Ex).parent(r))
+        final Slots l = new Slots(new Build().slots(r))
          {protected void slotsCode()
-           {insert(One);
+           {relocationBase(new Int(r.size()));                                                                          // Relocate this set of slots to the specified address
+            insert(One);
             insert(new Int(2));
            }
          };
@@ -2278,7 +2288,7 @@ usedSlots:    .   .   X   .   X   .   X   X   X   .   X   .   X   .   X   .
 usedKeys :    X   X   X   X   X   X   X   X
 keys     :   11  12  13  15  16  17  18  14
 """);
-        final Slots t = new Slots(new Build().numberOfKeys(N).immediate(Ex).slots(s));                                  // Create a new set of slots sharing the code space and memory of the specified slots
+        final Slots t = new Slots(new Build().slots(s));                                                                // Create a new set of slots sharing the code space and memory of the specified slots
         t.relocationBase(new Int(s.size()));                                                                            // Relocate this set of slots to the specified address
         t.insert(new Int(11));
         s.splitRightEven(t).ok(14);
@@ -2316,7 +2326,7 @@ keys     :    0   0   0  15  16  17  18   0
   static void test_splitLeftEven(boolean Ex)
    {sayCurrentTestName();
     final int N = 8;
-    final Slots r = new Slots(new Build().numberOfKeys(N).immediate(Ex).memory(1024))
+    final Slots r = new Slots(new Build().numberOfKeys(N).immediate(Ex).memory(256))
      {protected void slotsCode()
        {insert(new Int(11));
         insert(new Int(12));
@@ -2337,9 +2347,10 @@ usedSlots:    .   .   X   .   X   .   X   X   X   .   X   .   X   .   X   .
 usedKeys :    X   X   X   X   X   X   X   X
 keys     :   11  12  13  15  16  17  18  14
 """);
-        final Slots l = new Slots(new Build().numberOfKeys(N).immediate(Ex).slots(r));
+        final Slots l = new Slots(new Build().slots(r));
         l.relocationBase(new Int(r.size()));                                                                            // Relocate this set of slots to the specified address
         l.insert(new Int(11)); l.compactSlotsRight();
+debug = true;
         r.splitLeftEven(l).ok(14);
         //stop(l);
         //stop(r);
@@ -2395,7 +2406,7 @@ usedSlots:    .   .   X   .   .   X   .   .   X   X   .   X   X   X
 usedKeys :    X   X   X   X   X   X   X
 keys     :   11  12  13  15  16  17  14
 """);
-        final Slots t = new Slots(new Build().numberOfKeys(N).immediate(Ex).slots(s));
+        final Slots t = new Slots(new Build().slots(s));
         t.relocationBase(new Int(s.size()));                                                                            // Relocate this set of slots to the specified address
         t.insert(new Int(11));
         s.splitRightOdd(t).ok(6);
@@ -2453,7 +2464,7 @@ usedSlots:    .   .   X   .   .   X   .   .   X   X   .   X   X   X
 usedKeys :    X   X   X   X   X   X   X
 keys     :   11  12  13  15  16  17  14
 """);
-        final Slots l = new Slots(new Build().numberOfKeys(N).immediate(Ex).slots(r));
+        final Slots l = new Slots(new Build().slots(r));
         l.relocationBase(new Int(r.size()));                                                                            // Relocate this set of slots to the specified address
         l.insert(new Int(11)); l.compactSlotsRight();
         r.splitLeftOdd(l).ok(6);
@@ -2723,10 +2734,10 @@ keys     :    0   0   0   0
 
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
-    test_splitRightEven();
-    test_splitLeftEven();
-    test_splitRightOdd();
-    test_splitLeftOdd();
+    //test_mergeFromRightEven();
+    test_mergeFromLeftEven();
+    test_mergeFromRightOdd();
+    test_mergeFromLeftOdd();
    }
 
 // perl -M"MakeWithPerl" -e"MakeWithPerl::makeWithPerl" -I/home/phil/perl/cpan/MakeWithPerl/lib -- --run  "/home/phil/btreeList/Slots.java" --javaHome "/home/phil/btreeList"
