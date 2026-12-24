@@ -367,24 +367,19 @@ class Slots extends Program                                                     
 //D4 Compact                                                                                                            // Compact slots to the left or right
 
   void compactSlotsLeft ()                                                                                              // Compact the slots to the left hand side
-   {final Slots slots = this;
-    new If (empty().flip())                                                                                             // Compact slots
-     {void Then() {}                                                                                                    // Nothing to compact as empty
-       {new For(NumberOfKeys)                                                                                           // No need to make any more than this number of moves
-         {void body(Int Index, Bit Continue)
-           {final Bint s = usedSlotsToKeys.firstZero();                                                                 // First empty slot which will be different each time
-            final Bint S = usedSlotsToKeys.nextOne(s.i());                                                              // Next used slot beyond first empty slot
-            moveSlot(s, S, Continue);
-           }
-         };
-       }
-     };
-   }
-
-  void compactSlotsLeftRemote ()                                                                                        // Compact the slots to the left hand side
    {new RemoteExecution(at, computables(mainMemoryRef))
      {void remoteExecutionBody()
-       {compactSlotsLeft();
+       {new If (empty().flip())                                                                                         // Compact slots
+         {void Then() {}                                                                                                // Nothing to compact as empty
+           {new For(NumberOfKeys)                                                                                       // No need to make any more than this number of moves
+             {void body(Int Index, Bit Continue)
+               {final Bint s = usedSlotsToKeys.firstZero();                                                             // First empty slot which will be different each time
+                final Bint S = usedSlotsToKeys.nextOne(s.i());                                                          // Next used slot beyond first empty slot
+                moveSlot(s, S, Continue);
+               }
+             };
+           }
+         };
        }
      };
    }
@@ -545,7 +540,7 @@ class Slots extends Program                                                     
     if (immediate() && N.i() < 2) stop("Even slot set must have at least two entries to be split right");               // Minimum splittable size
 
     final Slots left = this;
-    left.compactSlotsLeftRemote();                                                                                      // Compacting the source on the left will not affect the order of the keys
+    left.compactSlotsLeft();                                                                                            // Compacting the source on the left will not affect the order of the keys
     Right.copy(left);                                                                                                   // Duplicate left into right
 
     final Int sk = new Int(new Int.Constant(), "splitting  key", left.getSlotToKeyValue(M.Dec()));                      // The splitting key is always equal to the largest element in its sub tree
@@ -572,7 +567,7 @@ class Slots extends Program                                                     
     if (immediate() && N.i() < 2) stop("Even slot set must have at least two entries to be split left");                // Minimum splittable size
 
     final Slots right = this;
-    right.compactSlotsLeftRemote();                                                                                     // Compacting the source on the right will not affect the order of the keys
+    right.compactSlotsLeft();                                                                                           // Compacting the source on the right will not affect the order of the keys
     Left.copy(right);                                                                                                   // Duplicate right into left
 
     final Int sk = new Int(new Int.Constant(), "splitting key", right.getSlotToKeyValue(M.Dec()));                      // The splitting key is always equal to the largest element in its sub tree
@@ -603,7 +598,7 @@ class Slots extends Program                                                     
     if (immediate() && N.i() < 3) stop("Odd slot set must have at least three keys to be split right");                 // Minimum splittable size
 
     final Slots left = this;
-    left.compactSlotsLeftRemote();                                                                                      // Compacting the source on the left will not affect the order of the keys
+    left.compactSlotsLeft();                                                                                            // Compacting the source on the left will not affect the order of the keys
     Right.copy(left);                                                                                                   // Duplicate left into right
 
     final Int sk = new Int(new Int.Constant(), "splitting key index", left.getSlotToKeyIndex(M));                       // Get the index of the splitting key. The actual key can be recovered from the index.
@@ -635,7 +630,7 @@ class Slots extends Program                                                     
     if (immediate() && N.i() < 3) stop("Odd slot set must have at least three keys to be split left");                  // Minimum splittable size
 
     final Slots right = this;
-    right.compactSlotsLeftRemote();                                                                                     // Compacting the source on the left will not affect the order of the keys
+    right.compactSlotsLeft();                                                                                           // Compacting the source on the left will not affect the order of the keys
     Left.copy(right);                                                                                                   // Duplicate left into right
 
     final Int sk = new Int(new Int.Constant(), "splitting key index", right.getSlotToKeyIndex(M));                      // Get the index of the splitting key. The actual key can be recovered from the index.
@@ -676,7 +671,7 @@ class Slots extends Program                                                     
     new If (lc.Add(rc).le(numberOfKeys()))                                                                              // Can only merge if the result can fit in one set of slots
      {void Then()
        {r.set(true);                                                                                                    // Able to merge
-        left .compactSlotsLeftRemote( );
+        left .compactSlotsLeft();
         Right.compactSlotsRightRemote();
         left .compactKeysLeftRemote( CompactData);
         Right.compactKeysRightRemote(CompactData);
@@ -705,7 +700,7 @@ class Slots extends Program                                                     
     new If (lc.Add(rc).le(numberOfKeys()))                                                                              // Can only merge if the result can fit in one set of slots
      {void Then()
        {r.set(true);
-        Left .compactSlotsLeftRemote ();
+        Left .compactSlotsLeft();
         right.compactSlotsRightRemote();
         Left .compactKeysLeftRemote( CompactData);
         right.compactKeysRightRemote(CompactData);
@@ -736,7 +731,7 @@ class Slots extends Program                                                     
     new If (lc.Add(rc).le(numberOfKeys()))                                                                              // Can only merge if the result can fit in one set of slots
      {void Then()
        {r.set(true);                                                                                                    // Able to merge
-        left .compactSlotsLeftRemote ();
+        left .compactSlotsLeft();
         Right.compactSlotsRightRemote();
         left .compactKeysLeftRemote( CompactData);
         Right.compactKeysRightRemote(CompactData);
@@ -767,7 +762,7 @@ class Slots extends Program                                                     
     new If (lc.Add(rc).lt(numberOfKeys()))                                                                              // Can only merge if the result can fit in one set of slots with space for the additional key
      {void Then()
        {r.set(true);
-        Left .compactSlotsLeftRemote();
+        Left .compactSlotsLeft();
         right.compactSlotsRightRemote();
         Left .compactKeysLeftRemote( CompactData);
         right.compactKeysRightRemote(CompactData);
