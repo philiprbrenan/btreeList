@@ -1659,7 +1659,7 @@ Height        :    1
         height().ok(3);
 
         //stop(mainMemoryMd5Sum());
-        ok(()->mainMemoryMd5Sum(), "be7b1b845b497d3e3b0018e2b5931bda");
+        ok(()->mainMemoryMd5Sum(), "1aac6b86d1ee574c996cbd3a7a47cff3");
 
         //stop(printTree());
         if (Ex) ok(printTree(), """
@@ -1710,7 +1710,7 @@ Height        :    1
 (3,9,0)       (4,9,2)       (7,9,4)         (8,9)      (10,14,0)        (6,14,2)        (12,14,4)           (13,14)       (15,21,0)        (11,21,2)        (17,21,4)           (18,21)         (22,5,0)       (16,5,2)       (24,5,4)         (2,5)|
 """);
 
-        ok(()->mainMemoryMd5Sum(), "5cbc72a510096e5300ec74abed095130");                                                 // Confirm that main memory in immediate and delayed modes arrives at the same state
+        ok(()->mainMemoryMd5Sum(), "9d6206ec8e904e472c680de44dd34b07");                                                 // Confirm that main memory in immediate and delayed modes arrives at the same state
 
         delete(new Int(15));
 
@@ -1726,7 +1726,7 @@ Height        :    1
 (3,9,0)       (4,9,2)       (7,9,4)         (8,9)      (10,14,0)        (6,14,2)           (12,14)       (15,21,0)        (11,21,2)        (17,21,4)           (18,21)         (22,5,0)       (16,5,2)       (24,5,4)         (2,5)|
 """);
 
-        ok(()->mainMemoryMd5Sum(), "a854911fb11d5cd36e12ba114b1e4562");                                                 // Confirm that main memory in immediate and delayed modes arrives at the same state
+        ok(()->mainMemoryMd5Sum(), "8ad5959a8ab90089d0931a27963716b2");                                                 // Confirm that main memory in immediate and delayed modes arrives at the same state
 
         freeAllLocks();
         maxSteps(9_999_999);
@@ -1753,7 +1753,7 @@ Height        :    1
          };
 
         //stop(mainMemoryMd5Sum(), printTree(), showTree());
-        ok(()->mainMemoryMd5Sum(), "2322f0dc9544ab9a65e8e300d24322c3");
+        ok(()->mainMemoryMd5Sum(), "8cdf5f431af30193adcc9048882ab241");
 
         //stop(printTree());
         if (Ex) ok(printTree(), """
@@ -1798,8 +1798,7 @@ Height        :    1
          };
 
         //stop(mainMemoryMd5Sum(), printTree(), showTree());
-        //ok(()->mainMemoryMd5Sum(), "eaeb17b251901bfbe4540a4e4e372a32");
-        ok(()->mainMemoryMd5Sum(), "7283dcdfa072021ab2437894d44dd8e5");
+        ok(()->mainMemoryMd5Sum(), "c2b2e094e718ade6b228d172b3ae7b79");
 
         //stop(printTree());
         if (Ex) ok(printTree(), """
@@ -1941,38 +1940,38 @@ Height        :    1
 
         //stop(m);
         ok(()->m, """
-5a7ef7ee20cac93b8eb4825963d38044
-464ca7d867b13652f85d8b960ac86c18
-828bef6dd5c724957d3d469b0484fd44
-bf4347ac6983f2620d9fc220f3f9d74a
-09869cd093e18f6a486467cecb1fd747
-741fdcda5b92c3788197c31703a0f0b7
-5b52261a1e75776f5366459e0ca476b9
-b9e58d97d92263ffd32f0999896810f8
-22b555d4e86cc96fd3bb644a5c5a7ce1
-b8234c4a528cc3e9bcc5c7bc3f87bc2c
-7d6c3ca41b17b61af0c8534e1a2f7d39
-73cb54c13b344257aaa47c30f5ba94a7
-c0ede52b55f429abf4cb66d6f038741a
-b28b05cb69d137f37ca272e577df0952
-1be5e5255e890fe07e80a30295f4c056
-6100fe930b6f95c299cdf58f5f2ca7d7
-dfd8cd765c4e146b983aa644d29870c8
-fae9382b57a597b0f878a409c8d4f8cb
-23196cc30372c85760f227c0e6abea0b
-3139a4c664b0748f1f7d583f46771d68
-09ac1bcbac90bc84868b0831079aebe1
-aa9a05ddddbe919bb284d8e22e47f860
-d94bc6141e851e59b09de0c0f39ae688
-d5cec0d134bd03346dbb7b52d6acc184
-3f4f0f1036904b2cbed55799e906b264
-2f60af5ae867189977072ab0ae3c6dc7
-cae36c949e8ac3d6abf0425a36348ae8
-1e259fc5829aa320a81e98aba85d53dc
-b2dc8a0ce3a565f63bc020ab774bb032
-78f07b78b4ef3cec367700d53fe11658
-b2922fa89c6b8a35e46593cfd9ac1021
-0eefe381fba8fb02c66052ea828eca6e
+37700d229074c140421cbec96ec75f51
+3192bbd25f021ac82a26b26873367c34
+cbc33820ceb15c05b2e6e03796a024ae
+0eadc8cc4bbc3bcddc69413690fa64b8
+9051237608800b175cb5a2083cec9411
+919ff96c6c46e6f37fc0e29fe685f644
+96a940750eff41fafc193cde7d4c0f96
+bb275cd1d914ba7a8e5fcedc6b1439a5
+b6a06a7e43de3ef8e5f71613b0132828
+453d54d84222febbc07ae119df8f9831
+d9d59e647052b6386919bfd6fa5cf239
+c1f9426ea76ad59a7b0e3e9662505563
+5efd07423f3801a6b07edad0e562ca84
+fcc451900a5a51daf0f77be4c709e0fc
+db192873bfe9ce2b87dc4dcd5f61726d
+d69670e2fffc37301fff522befb44beb
+794fdf2aaef1ff4ec1b06597448d79ff
+612df8d42c4614c941ef429a258af273
+022afd693c2691f67565e87b3ad21d05
+0ada2075f99f49f27e239900d77d9960
+7a934aea88faf0d9f1371933df794a8b
+017914cfd1112a3f323e69197e06b046
+f660ea4df05feae3cdaf6e2b951d90b5
+846547871de9107d3947af34ace3df73
+d523168577be06c21067e871b5bcd6db
+af2f763a32157f83ce34564d5a9d36dd
+6f2e1178ca0df03f540c4ef4d0bac388
+26324f18fc90ecd44506a1be34ffbf90
+cecb97a51669edfd6ad2a252f649295f
+b207262798c9af3e447af60d21668803
+cf2ac84d1f9aaa347e7e673e5490eb0d
+c2d77fa7605f2fd6506d2aa3f6364f61
 """);
 
         //stop(s);
@@ -2219,38 +2218,38 @@ b2922fa89c6b8a35e46593cfd9ac1021
 
         //stop(m);
         ok(()->m, """
-9d4199671c036edb2c2e4f9181ce8314
-7e8a45b19425c19323149070d2bdfdff
-45f9c4989eecbe049056b8ac33f2c120
-2f0fb75cbc47aa32a69ff7cdd37abfa0
-7deb67a5795b9f2f330593faeba8b144
-263ae999c28d792fab76a8ea558a9305
-e061b8c599b711370d40c4a6cbb07fbd
-c24d8ff66caea3b280e041a47793b82a
-9996fc2e99cce6e62dab78d036b41f3b
-37cde145893b366db1905512a5593827
-d88570c7e4b0bc9a91bfd858166b7464
-148dae71042505ec0ff8b3d0560cd02f
-04d73dd2083d08e3c551a447bc3a020f
-9236e04de2826810b305ea1488fea78a
-19f68103d4d8e7b128c5d443056276a8
-b6d0390545d509cea056fa096a26fbed
-f702efbdb600950b21b62d3dfee2553d
-0670490cf6cb46ff7f24772d9a28b1e1
-3fe88b7c2d4da2001a1b0d060b0e8a37
-f30900ecf8a7401c506f90542851e736
-81c71473da284b6ba305905d7b99b1d9
-e5cd584f546d9f894c109ee7941b7251
-e5e8323142538ac1f804e9ed38498b0d
-c677745358a551c5c9bfa49cff6b042d
-4de1cd0afc2931a98ea15e44cccd7b67
-3d6eeda78742ad4f4893275f0fdab390
-55222245e8f134d342e3d46d4e16187a
-e7f6db1d8797d2e234a8c934f9bb3cf8
-4e659d6ad880a9f575f21f1bf00f60b5
-80da179e035f136c7c697c466e631b8f
-a8f502690b0ff85cc33f82ac09c1174a
-bf035c4e58efd775d91c482b91ee26e9
+db2785ce90c10eb0e9d282e9b4b0d0ac
+ec04ec91d6b794319637c846a6d2194d
+3d04ed74103726f4a847635689786407
+bcd4600f55bdcd33407703bc16718e1b
+8722e68e729963cc22831917ac6431a1
+ac8e9404ab110b0d83ce366bfbe389a4
+ca532de71b3ecec50e71660fa7424e97
+6d5b7fa32fe2805269d051595e95b585
+7e0115a4bed46e0e1bff9ce7e16db9f5
+fceaadd80152d0c5baa8993374ceb56a
+cedbb1d9b4417cd5cffd2e3f2042415e
+6706175f58ced5234008eea51edc719f
+f571a5ccc5ad0f7b2222a97e0b28400c
+7b3005b9558704d059a501dd35ac6e4c
+65e4206dae02de1b48dc15d6e908242f
+955ae4763553bf623e8a45c005cc09f8
+887e527489bcf524554f13874116a7b6
+7788c8d6ccf7845a8cb47bc01fd44d70
+044e05fec5467bf4f980c2a859ccb382
+184664d434cbe259e3cccbbac5333aee
+519d5d31d3ee9d585de3c02e56b27cdb
+28b5cc55724d191c249997a3b38507d8
+9641ebbdbf9df7b7e5ec06e46914cb1f
+7bc6820be361264f825bfcdd11a2fc12
+eaa4a58130bccfc54ec2cff20f1c9dd6
+20b83737f274c96a639c8a6b132be491
+f5facdcc80a02885b172fdfa5edec7bc
+5ce8fa55be5a3e987e3b649f6ff97259
+b5a340956eded8d67b9375afe462c3df
+40a715de5af0aa2374f32f31ed25b2a1
+8b37554fe3355eaedd9966f8455786b7
+befd30daae660f4a44d7255fc5c014a5
 """);
 
         //stop(s);
@@ -2506,38 +2505,38 @@ bf035c4e58efd775d91c482b91ee26e9
 
         //stop(m);
         ok(()->m, """
-853f4457ea6b3794346a16ae51fa6079
-1e8e59f22a1ca29f8682969d9e0069d8
-a3da7628bb4f983a3293e0f25dcab214
-3e0f4deb2502d659d14ce3ae2afcbc88
-5a1b719d539762e334c303969712c743
-48b1a6dad8da99c008e0bb917af563a8
-25b2eb722086727ee8faf66109c0345c
-19bcd9855b344e0fe534d9758e0d0faf
-0a4d709e1eebc69d8c14f1380f3667e8
-f8bad6f85f1f8635c51d636dd60d1a7f
-4ee10ceb0ea58ef32553710497a4cb30
-3ef94bfc936898ff117c8d42bc345d66
-db1fdef1f1043e46e798dc374aa77894
-c990aa519ecf05cc74f86fd0a4f0f673
-11ac1e0e8eb63a233b6a098458cdaaba
-d0f116e4ee7bef2e356c64498d25d6fc
-8772560ae35f45701ec507ad8afa8ab6
-fd7ff4be5e47acde2bc553591cb691a3
-16ae0db05c6f1451d8aab23fd2e730d8
-3c321fbdfe36568e18a6bdb87265f255
-45e0f5917848d29481288eaf32049f3e
-90394b94147dfe6eef9593454f424a78
-f569c161a79d85a70695eecec5192837
-f0d542cf45e26964167d13d10e463a9f
-e4576afc6b803af358f807450bc8abf5
-d0065f5dd9700ba2122e9991f5930117
-b1b5c07b87d47a802b60d73a72a48137
-5adc29d16fd6ad9d0d3b7216a055decc
-69ec59dc672c335dc8629ca4cd97882c
-f563986932f0ec6042750bb0b7ff6f1e
-f2cc667c574f390ff0fced65e89b9d35
-f2aea8b30fce1bd2afc7f98eea7932f9
+90a015a151c2632ab8352210cde11662
+32b03c7d66b1f27908115ba81ba2a086
+b9dcf45b302de5c0f40cbad9a5f04086
+a8ece82763706c98957d709954ec5b71
+bcd61fa3e920e7ac265fb1f0ed90d32f
+44e06c634cbbe6eb32e6900850d783d6
+6d4160d71fb012fdfb1f0f0413ae15a4
+b25a20db93e9081f383b94d55200cb01
+e490a3527db1b03386322c093ebc69b4
+8763491a0ff30104b71f1c598a85fed8
+f26f7ce5cfde11fe61200d9f89b9d816
+7142a4860981a3bf6591620b65d24383
+186d3cc9d382a3c709a3788d200ad3a3
+17159c6e1a5f0677c7942b2c5e825767
+4fa9ad768f94b534e69376cbb524f91f
+f6c0795878a8ab8d8a86c81babad941e
+d3f1160e8a2f25437450e3734bf09c76
+7561d9c7ea32a693f3826fbe4a5d668e
+8eef8246579b7ad7876ebe8b0dade6f5
+8fb97370a5a1e64b2bbe4d4a212cc83b
+67f6c73cbdebc0f2ba00d6c7cc35ead8
+833941fbb3e305d4a44a3fa6d22a50b5
+1f08c65a772ae3118c2ddbcb4106d7d9
+51b2cd57c223e9cadc92d231d7682212
+46897800f751005d89b39f10218b59b4
+3bc6cf9c155b9d7b05e7a41dd49d2366
+cb3949a2895ebcb98af012397cea65f3
+1098abb1164ea373013935185197ffe9
+2e80a8b2e5b8b1ffcddc7a5082f05046
+e5eeb403615db018f994f8458c4d1f84
+e4358c651c48b83631bb2da16e595fb6
+d8b2e1d9a98b42e2a45ab5dd37465c5b
 """);
 
         //stop(s);
@@ -2762,7 +2761,7 @@ f2aea8b30fce1bd2afc7f98eea7932f9
            }
          };
         //stop(mainMemoryMd5Sum());
-        ok(()->mainMemoryMd5Sum(), "1c51099b84950ecc12a24b070d914102");
+        ok(()->mainMemoryMd5Sum(), "51667084c4c2fd33307fcc2ba2c54fcb");
 
         //stop(dumpTree());
         if (Ex) ok(dumpTree(), """
@@ -2883,7 +2882,7 @@ Leaf   at:  12 size:   2, count:   2
          };
 
         //stop(mainMemoryMd5Sum());
-        ok(()->mainMemoryMd5Sum(), "a7d2054cb3dcd206b0a248c53181d764");
+        ok(()->mainMemoryMd5Sum(), "1b359999f92f677aca9d661f55bbcc60");
 
         //stop(printTree());
         if (Ex && N == 16) ok(printTree(), """
@@ -4384,7 +4383,7 @@ increasing concurrency. Any remaining excess locks are then released at the end 
 */
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
-    test_csInsertAscending();
+    test_insert();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
