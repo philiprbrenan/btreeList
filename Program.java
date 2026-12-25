@@ -3167,7 +3167,6 @@ endmodule
 
   String printLocks (Memory Memory)           {zz(); return Memory.printLocks();}                                       // Print the locks
 
-  boolean                   isLocked (Memory Memory, int Area) {zz(); return lockDetails(Memory, Area) != null;}        // Check that a lock exists in the specified memory
   Memory.Locks.Lock      lockDetails (Memory Memory, int Area) {zz(); return Memory.locks.locks.get(Area);}             // Get details of a lock in the specified memory
   void checkAllLocksHaveBeenReleased (Memory Memory)           {zz(); Memory.checkAllLocksHaveBeenReleased();}          // Confirm that all locks have been released unless this is a sub program
 
