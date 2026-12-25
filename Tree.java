@@ -897,7 +897,7 @@ class Tree extends Program                                                      
                  }
                 void Else()
                  {b.stepDownAndDeleteRemote(key);                                                                       // The empty stalk terminates in the body of a branch so we can remove it
-                  new If (q.ne(0)) {void Then() {free(q);}};                                                            // Free the empty child, unless it is the root which squashRoot will deal with
+                  free(q);                                                                                              // Free the empty child
                   free(l);
                  }
                };
