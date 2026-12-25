@@ -1,5 +1,5 @@
 //----------------------------------------------------------------------------------------------------------------------
-// Btree with stucks implemented as distributed sparse slots
+// Btree with nodes implemented as distributed, sparse, indexed arrays
 // Philip R Brenan at appaapps dot com, Appa Apps Ltd Inc., 2026
 //----------------------------------------------------------------------------------------------------------------------
 // Optimize merges by merging into the most full node from the least full node
@@ -40,7 +40,7 @@ class Tree extends Program                                                      
 
   final static class Build                                                                                              // Parameters describing a tree
    {boolean               immediate = true;                                                                             // Immediate execution mode
-    boolean            clientServer = false;                                                                            // Client sever mode
+    boolean            clientServer = false;                                                                            // Client server mode
     int                  branchSize;                                                                                    // Size of a branch
     int                    leafSize;                                                                                    // Size of a leaf
     int                    nodeSize;                                                                                    // Size of a node: a leaf or a branch whichever is bigger. By using fixed size memory allocation we greatly simplify memory allocation - so it is worth adjusting the branch and leaf sizes to be as equal as possible.
@@ -92,7 +92,6 @@ class Tree extends Program                                                      
       if (name != null) p.name(name);                                                                                   // Optional name of program containing tree code
       p.memory(size(), addressToArea = new AddressToArea());                                                            // Memory size and address to area lambda
       p.immediate(immediate);                                                                                           // Immediate or delayed execution mode
-      //p.checkLocks(checkLocks);                                                                                       // Check each area has been locked before it is used
       if (memoryFile != null) p.load(memoryFile);                                                                       // Load memory from this file if possible
       if (clientServer) p.cs(numberOfNodes+3);                                                                          // Number of separate memory areas
       return p;
@@ -271,18 +270,13 @@ class Tree extends Program                                                      
    {final Int t = new Int("t");
     new RemoteExecution(Node, computables(Node), t)                                                                     // Get type of memory area
      {void remoteExecutionBody()
-       {t.set(mainMemory.getInt(nodeAddress(Node)));                                                                    // The type of the memoryy (Leaf or Branch) is held in the first integer of the memory
+       {t.set(mainMemory.getInt(nodeAddress(Node)));                                                                    // The type of the memory (Leaf or Branch) is held in the first integer of the memory
        }
      };
 
     final Bit r = new Bit(t.eq(Type.value()));
     return r;
    }
-
-//private Bit   checkTypeLocal (Int Node, BranchOrLeaf Type)                                                            // Check the type of a node locally
-// {final Int t = mainMemory.getInt(nodeAddress(Node));                                                                 // The type of the memory (Leaf or Branch) is held in the first integer of the memory
-//  return t.eq(Type.value());
-// }
 
   private void setType (Int Node, BranchOrLeaf Type)                                                                    // Set the type of a node
    {new RemoteExecution(Node, computables(Node))
@@ -355,7 +349,6 @@ class Tree extends Program                                                      
     return c;
    }
 
-
   void countInc ()                                                                                                      // Increment the count of the tree
    {new RemoteExecution(countAreaInt, false, computables())
      {void remoteExecutionBody()
@@ -381,7 +374,6 @@ class Tree extends Program                                                      
      };
     return h;
    }
-
 
   void heightInc ()                                                                                                     // Increment the height of the tree
    {new RemoteExecution(heightAreaInt, false, computables())
@@ -660,7 +652,7 @@ class Tree extends Program                                                      
           final Bit c = new Bit("Continue").clear();
           traverse(new Int(0), f.key.i(), f.data, c);
 
-          new If (c)                                                                                                    // Continue if caller requests more than thr first key
+          new If (c)                                                                                                    // Continue if caller requests more than the first key
            {void Then()
              {new Until()                                                                                               // Each following key as long as the caller shows interest
                {void body(Int Index, Bit Continue)
@@ -827,9 +819,9 @@ class Tree extends Program                                                      
     private Int  getPath (Int Index)            {return path.getInt(Index);}                                            // Get an element from the path
     private void putPath (Int Index, Int Value) {       path.putInt(Index, Value);}                                     // Write an element into the path
 
-    private void splitPoint ()                                                                                          // Locate the split point: the uppermost full branch directly connected to the leaf by intervening full branches which will have to be split from the top back down to the parent of the leaf to permit the splitting of a full leaf. The branches that are to be split will remain locked, the remainder will be unlocked.  The locked branchs will be unlocked after splitting down or merging up has been completed.
+    private void splitPoint ()                                                                                          // Locate the split point: the uppermost full branch directly connected to the leaf by intervening full branches which will have to be split from the top back down to the parent of the leaf to permit the splitting of a full leaf. The branches that are to be split will remain locked, the remainder will be unlocked.  The locked branches will be unlocked after splitting down or merging up has been completed.
      {final Int u = new Int();                                                                                          // Location of split point
-      new For(start, step)                                                                                              // Steap along the path from the current start position
+      new For(start, step)                                                                                              // Step along the path from the current start position
        {void body(Int Index, Bit Continue)                                                                              // Step up from leaf to root
          {final Int p = step.Sub(Index).add(start).dec();                                                               // Position on path
           final Int b = getPath(p);                                                                                     // Branch index
@@ -921,7 +913,7 @@ class Tree extends Program                                                      
            {void body(Int Index)
              {new If (Index.eq(0)) {void Then() {mergeLeftLeft(  p, d.slot, m);}};
               new If (Index.eq(1)) {void Then() {mergeRightRight(p, d.slot, m);}};
-              new If (Index.eq(2)) {void Then() {mergeLeft(      p, d.slot, m);}};                                      // Cannot unlock right hand sode after merge
+              new If (Index.eq(2)) {void Then() {mergeLeft(      p, d.slot, m);}};
               new If (Index.eq(3)) {void Then() {mergeRight(     p, d.slot, m);}};
               new If (m.valid)                                                                                          // Perform merge if possible
                {void Then()
@@ -1068,7 +1060,7 @@ class Tree extends Program                                                      
      };
    }
 
-  private void insertFullLeaf(Int Key, Int Data)                                                                        // Insert a key, data pair into the tree when tis known that the root is a branch and the target leaf is full and the key does not exist in the leaf
+  private void insertFullLeaf(Int Key, Int Data)                                                                        // Insert a key, data pair into the tree when it is known that the root is a branch, that the target leaf is full and that the key does not exist in the leaf
    {final Path p = new Path(Key);                                                                                       // Path from root to full leaf
     p.splitPoint();                                                                                                     // The lowest branch in the tree that is full and has a non full parent
     p.splitDown();                                                                                                      // Split the branches down to the leaf as they are all full
