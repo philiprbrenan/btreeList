@@ -369,39 +369,33 @@ public class BitSet extends Program                                             
     luoArray = new ArrayConstant(limitsUpperOne).verilog(intMemory().read1Int(), intMemory().writeInt());
    }
 
-  private void limitsUpperZero ()                                                                                       // Upper limits of the zeros tree
-   {for (int i = 0, N = top_one(); i <= N; ++i)
-     {if (i < bitSize) limitsUpperZero[i] = limitsUpperOne[i];
-      else {limitsUpperZero[bitSize1 + i] = limitsUpperOne[i] + bitSize1;}
-     }
-    luzArray = new ArrayConstant(limitsUpperZero).verilog(intMemory().read1Int(), intMemory().writeInt());
-   }
+  private void limitsUpperZero () {luzArray = deriveZero(limitsUpperOne, limitsUpperZero, bitSize1);}                   // Upper limits of the zeros tree
 
   private void limitsLowerOne ()                                                                                        // Lower limits of the ones tree
    {int l = 0, w = bitSize;
     for (int i = 0, N = top_one(); i <= N; ++i) {limitsLowerOne[i] = l; if (i >= l+w-1) {l += w; w >>>= 1;}}
-    lloArray = new ArrayConstant(limitsLowerOne).verilog(intMemory().read1Int(), intMemory().writeInt());
+    lloArray = verilogArray(limitsLowerOne);
    }
 
-  private void limitsLowerZero ()                                                                                       // Lower limits of the zeros tree
-   {for (int i = 0, N = top_one(); i <= N; ++i)
-     {if (i < bitSize) limitsLowerZero[i] = limitsLowerOne[i];
-      else {limitsLowerZero[bitSize1 + i] = limitsLowerOne[i] + bitSize1;}
-     }
-    llzArray = new ArrayConstant(limitsLowerZero).verilog(intMemory().read1Int(), intMemory().writeInt());
-   }
+  private void limitsLowerZero () {llzArray = deriveZero(limitsLowerOne, limitsLowerZero, bitSize1);}                   // Lower limits of the zeros tree
 
   void heightOne ()                                                                                                     // Height of each node in the ones tree
    {int l = 0, w = bitSize, h = 0;
     for (int i = 0, N = top_one(); i <= N; ++i) {heightOne[i] = h; if (i >= l+w-1) {l += w; w >>>= 1; ++h;}}
-    hoArray = new ArrayConstant(heightOne).verilog(intMemory().read1Int(), intMemory().writeInt());
+    hoArray = verilogArray(heightOne);
    }
 
-  void heightZero ()                                                                                                    // Height of each node in the zeros tree
+  void heightZero () {hzArray = deriveZero(heightOne, heightZero, 0);}                                                  // Height of each node in the zeros tree
+
+  private String deriveZero (int[] One, int[] Zero, int Offset)                                                         // Derive the zeros tree table from the ones tree table: entries in the body are copied, entries in the tree are offset by bitSize1 in position and by Offset in value. Return the Verilog constant array
    {for (int i = 0, N = top_one(); i <= N; ++i)
-     {if (i < bitSize) heightZero[i] = heightOne[i]; else {heightZero[bitSize1 + i] = heightOne[i];}
+     {if (i < bitSize) Zero[i] = One[i]; else {Zero[bitSize1 + i] = One[i] + Offset;}
      }
-    hzArray = new ArrayConstant(heightZero).verilog(intMemory().read1Int(), intMemory().writeInt());
+    return verilogArray(Zero);
+   }
+
+  private String verilogArray (int[] Table)                                                                             // Verilog constant array for the specified table
+   {return new ArrayConstant(Table).verilog(intMemory().read1Int(), intMemory().writeInt());
    }
 
   Int   lowOne (Int Pos) {return descend(Pos, true,  true );}                                                           // Find the lowest bit position with a one in it below the indicated subtree in the ones tree
