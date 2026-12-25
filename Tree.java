@@ -86,7 +86,7 @@ class Tree extends Program                                                      
       p.memory(size(), addressToArea = new AddressToArea());                                                            // Memory size and address to area lambda
       p.immediate(immediate);                                                                                           // Immediate or delayed execution mode
       if (memoryFile != null) p.load(memoryFile);                                                                       // Load memory from this file if possible
-      if (clientServer) p.cs(numberOfNodes+3);                                                                          // Number of separate memory areas
+      if (clientServer) p.cs(numberOfNodes+heightOffset+1);                                                             // Number of separate memory areas
       return p;
      }
 
@@ -1370,25 +1370,24 @@ class Tree extends Program                                                      
 
         @Override void branchSlot                                                                                       // Print keys of branch and optionally the details of the parent and the children of this branch
          (int K, int Index, int Depth, int Level, int Parent, int Slot, int Key, int Child)
-         {final int d = Depth * linesToPrintABranch;
+         {final int d = Depth * linesToPrintABranch, ll = d + linesToPrintABranch - 1;                                  // Last line for branch print block
           if (Context)                                                                                                  // Print relationships with surrounding nodes
-           {pad(d+3);                                                                                                   // Pad the output area so that all the lines have the same length
+           {pad(ll);                                                                                                   // Pad the output area so that all the lines have the same length
             P.elementAt(d).append(f("%04d", Key));                                                                      // Write key into output area
             if (Depth == 0) P.elementAt(d+1).append("("+Index+","+Slot+")");                                            // Format second line for a root
             else P.elementAt(d+1).append("("+Index+","+Parent+","+Slot+")");                                            // Format second line for a non root branch showing the parent of the branch and the slot in the parent this branch came from
             P.elementAt(d+3).append("["+Child+","+Slot+"]"+Level);                                                      // Format third line
            }
           else                                                                                                          // Keys without connections to surrounding nodes
-           {pad(d+3);
+           {pad(ll);
             P.elementAt(d).append(f("%04d", Key));
            }
          }
 
         @Override void branchTop(int Keys, int Index, int Depth)                                                        // Print node referenced by top
          {if (Context)
-           {final int d = Depth * linesToPrintABranch;
-            pad(d+3);                                                                                                   // Pad the output area so that all the lines have the same length
-            pad(d+3);                                                                                                   // Pad the output area so that all the lines have the same length
+           {final int d = Depth * linesToPrintABranch, ll = d + linesToPrintABranch - 1;                                  // Last line for branch print block
+            pad(ll);                                                                                                    // Pad the output area so that all the lines have the same length
             P.elementAt(d+1).append(" "+Index);                                                                         // Add index of top to slot second line
            }
          }
@@ -1980,7 +1979,7 @@ Height        :    1
            {final Int k = Index.Inc();
             final FirstEntry f = new FirstEntry();
             f.key.ok(k);
-            count().ok(new Int(N).sub(Index));
+            count().ok(new Int("count").set(N).sub(Index));
             delete(k).ok(k.Mul(11));
             if (Ex) s.append(printTree());
 
@@ -3352,7 +3351,7 @@ Leaf   at:  12 size:   2, count:   2
        {dumpMainMemory(f, new Int("FileNo").set(0));
         new ForCount(One, new Int("FileNo").set(N+1))
          {void body(Int Index)
-           {count().ok(new Int(N).sub(Index));
+           {count().ok(new Int("count").set(N).sub(Index));
             final Bint d = delete(Index);
             d.i().ok(Index.Mul(11));
             new I() {void a() {ok(countLocks(), 0); } boolean trace() {return false;}};
@@ -3722,7 +3721,7 @@ Leaf   at:  12 size:   2, count:   2
           dumpMainMemory(F, new Int("FileNo").set(0));
           new ForCount(One, new Int(N+1))
            {void body(Int Index)
-             {count().ok(new Int(N).sub(Index));
+             {count().ok(new Int("count").set(N).sub(Index));
               delete(Index).i().ok(Index.Mul(11));
               new I() {void a() {ok(countLocks(), 0); } boolean trace() {return false;}};
               dumpMainMemory(F, Index);
@@ -3747,7 +3746,7 @@ Leaf   at:  12 size:   2, count:   2
        {dumpMainMemory(f, new Int("FileNo").set(0));
         new ForCount(One, new Int("FileNo").set(N+1))
          {void body(Int Index)
-           {count().ok(new Int(N).sub(Index));
+           {count().ok(new Int("count").set(N).sub(Index));
             final Int k = new Int(N).Sub(Index).inc();
             final Bint d = delete(k);
             d.i().ok(k.Mul(11));
@@ -4151,7 +4150,7 @@ Leaf   at:  12 size:   2, count:   2
               boolean trace() {return false;}
              };
             k.TW();                                                                                                     // Write key into variable
-            count().ok(new Int(N).sub(Index));
+            count().ok(new Int("count").set(N).sub(Index));
             delete(k).ok(k.Mul(11));
             new I() {void a() {ok(countLocks(), 0); } boolean trace() {return false;}};
 
@@ -4516,8 +4515,8 @@ Leaf   at:  12 size:   2, count:   2
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
     //test_csInsertAscending();
-    test_insertAscending();
-    test_deleteDescending();
+    //test_insertAscending();
+    test_csDeleteDescending();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
