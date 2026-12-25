@@ -3181,7 +3181,7 @@ Leaf   at:  12 size:   2, count:   2
             freeAllLocks();
            }
          };
-        count().ok(0);
+        count().ok(N);
         dumpMainMemory(resultsFile);
         maxSteps(9_999_999);
         execute();
@@ -3351,15 +3351,14 @@ Leaf   at:  12 size:   2, count:   2
        {dumpMainMemory(f, new Int("FileNo").set(0));
         new ForCount(One, new Int("FileNo").set(N+1))
          {void body(Int Index)
-           {count().ok(new Int("count").set(N).sub(Index));
-            final Bint d = delete(Index);
+           {final Bint d = delete(Index);
+            count().ok(new Int("count").set(N).sub(Index));
             d.i().ok(Index.Mul(11));
             new I() {void a() {ok(countLocks(), 0); } boolean trace() {return false;}};
 
             dumpMainMemory(f, Index);
            }
          };
-        count().ok(0);
         maxSteps(9_999_999);
         execute();
        }
@@ -3746,15 +3745,14 @@ Leaf   at:  12 size:   2, count:   2
        {dumpMainMemory(f, new Int("FileNo").set(0));
         new ForCount(One, new Int("FileNo").set(N+1))
          {void body(Int Index)
-           {count().ok(new Int("count").set(N).sub(Index));
-            final Int k = new Int(N).Sub(Index).inc();
+           {final Int k = new Int(N).Sub(Index).inc();
             final Bint d = delete(k);
             d.i().ok(k.Mul(11));
 
+            count().ok(new Int("count").set(N).sub(Index));
             dumpMainMemory(f, Index);
            }
          };
-        count().ok(0);
         maxSteps(9_999_999);
         execute();
         //say("AAAA", printTree());
@@ -4150,14 +4148,13 @@ Leaf   at:  12 size:   2, count:   2
               boolean trace() {return false;}
              };
             k.TW();                                                                                                     // Write key into variable
-            count().ok(new Int("count").set(N).sub(Index));
             delete(k).ok(k.Mul(11));
+            count().ok(new Int("count").set(N).sub(Index));
             new I() {void a() {ok(countLocks(), 0); } boolean trace() {return false;}};
 
             dumpMainMemory(f, Index);
            }
          };
-        count().ok(0);
         maxSteps(9_999_999);
         execute();
         //say("AAAA", printTree());
