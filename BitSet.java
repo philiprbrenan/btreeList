@@ -117,7 +117,7 @@ public class BitSet extends Program                                             
     bitSetCode();                                                                                                       // Code for this bit set
    }
 
-  BitSet initializeMemory () {memoryRef.clear(unitsNeeded()); return this;}                                             // Initialize memory
+//BitSet initializeMemory () {memoryRef.clear(unitsNeeded()); return this;}                                             // Initialize memory
   private int unitsNeeded () {return build.units();}                                                                    // Number of bytes needed for a bit set of specified size without the ability to locate zeros or ones
   int                size () {return build.bitSize;}                                                                    // Bitset size requested which may differ from the actual size as the size requested is rounded to the next power of two
   Int          logBitSize () {return LogBitSize   ;}                                                                    // Log of bit size as an Int to control for loops searching up and down through the bit tree - Up and down, up and down; I will lead them up and down: I am fear'd in field and town. Goblin, lead them up and down.
@@ -128,10 +128,10 @@ public class BitSet extends Program                                             
     return memoryCount.getInt();
    }
 
-  int               Count ()                                                                                            // Count of number of set bits in bitset if this information is being tracked it is available in order (1) time otherwise it is not provided
-   {if (!trackCount) stop("Count capability not requested, use Build.count(true) to do so");
-    return memoryCount.getInt(0);
-   }
+//int               Count ()                                                                                            // Count of number of set bits in bitset if this information is being tracked it is available in order (1) time otherwise it is not provided
+// {if (!trackCount) stop("Count capability not requested, use Build.count(true) to do so");
+//  return memoryCount.getInt(0);
+// }
 
   protected void bitSetCode () {}                                                                                       // Override this method to supply some code to be executed against the bitset
 
