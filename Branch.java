@@ -203,17 +203,14 @@ class Branch extends Program implements Program.Locatable                       
      };
    }
 
-  void moveLastChildInBodyOfParentToTop()                                                                               // Move last child in body of parent to top
-   {new RemoteExecution(new Int(at), computables(mainMemoryRef))
-    {void remoteExecutionBody()
-      {final Bint s = lastSlot();                                                                                       // Last slot in body of parent
-        new If (s)
-         {void Then()
-           {final Int d = data(keyIndex(s.i()));                                                                        // Uppermost child in body of parent
-            top(d);                                                                                                     // Make uppermost child top
-            deleteSlotAndKey(s.i());                                                                                    // Remove uppermost child in body of parent now it has  been made top
-           }
-         };
+  void moveLastChildInBodyOfParentToTop()                                                                               // Move last child in body of parent to top assuming that there is such a child
+   {if (immediate() && empty().b()) stop("Branch must not be empty");
+    new RemoteExecution(new Int(at), computables(mainMemoryRef))
+     {void remoteExecutionBody()
+       {final Bint s = lastSlot();                                                                                      // Last slot in body of parent
+        final Int  d = data(keyIndex(s.i()));                                                                           // Uppermost child in body of parent
+        top(d);                                                                                                         // Make uppermost child top
+        deleteSlotAndKey(s.i());                                                                                        // Remove uppermost child in body of parent now it has  been made top
       }
     };
    }
