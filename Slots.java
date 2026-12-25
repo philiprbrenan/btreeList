@@ -305,7 +305,7 @@ class Slots extends Program                                                     
 
   Int allocKey ()                                                                                                       // Allocate a key
    {final Bint I = locateFirstUnusedKey();
-    I.elseStop("No room for key");                                                                                      // No more keys slots available
+    if (immediate() && I.notValid().b()) stop("No room for key");                                                       // No more keys slots available
     new If (I) {void Then() {usedKeys.set(I.i());}};                                                                    // Show that the key as having been allocated
     return new Int(new Int.Constant(), "allocation", I.i());
    }
