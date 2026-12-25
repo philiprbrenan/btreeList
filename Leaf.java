@@ -289,18 +289,17 @@ class Leaf extends Program implements Program.Locatable                         
 
 //D2 Split                                                                                                              // Split a full leaf into two leaves
 
-  Int splitRight (Leaf Right)                                                                                           // Split a full leaf rightwards into a supplied leaf and return the splitting key value
-   {if (immediate() && count().i() < 2) stop("Leaf too small to be split");                                             // The leaf must be large enough to split
-    final Leaf left = this;                                                                                             // Current leaf is on the left
-    Right.refData.copy(left.refData, build.dataUnits());                                                                // Copy data - the positions of the keys is not changed by a split so the original key,data positions are still in effect after the copy
-    return new Int(new Int.Constant(), "split", left.slots.splitRightEven(Right.slots));                                // Split the slots
-   }
+  Int  splitLeft (Leaf Left)  {return split(Left, this );}                                                              // Split a full leaf leftwards into a supplied leaf and return the splitting key value
+  Int splitRight (Leaf Right) {return split(this, Right);}                                                              // Split a full leaf rightwards into a supplied leaf and return the splitting key value
 
-  Int splitLeft (Leaf Left)                                                                                             // Split a full leaf leftwards into a supplied leaf and return the splitting key value
-   {if (immediate() && count().i() < 2) stop("Leaf too small to be split");                                             // The leaf must be full
-    final Leaf right = this;                                                                                            // Current leaf is on the right
-    Left.refData.copy(right.refData, build.dataUnits());                                                                // Copy data - the positions of the keys is not changed by a split so the original key,data positions are still in effect after the copy
-    return new Int(new Int.Constant(), "split", right.slots.splitLeftEven(Left.slots));                                 // Split the slots
+  private Int split (Leaf Left, Leaf Right)                                                                             // Split a full leaf, whichever of Left and Right is this, into the other and return the splitting key value
+   {if (immediate() && count().i() < 2) stop("Leaf too small to be split");                                             // The leaf must be large enough to split
+
+    if (this == Left) Right.refData.copy(Left .refData, build.dataUnits());                                             // Copy data - the positions of the keys is not changed by a split so the original key,data positions are still in effect after the copy
+    else               Left.refData.copy(Right.refData, build.dataUnits());
+
+    return new Int(new Int.Constant(), "split", this == Left ? Left .slots.splitRightEven(Right.slots) :                // Split the slots
+                                                               Right.slots.splitLeftEven (Left.slots));
    }
 
 //D2 Merge                                                                                                              // Merge two leaves
@@ -325,49 +324,33 @@ class Leaf extends Program implements Program.Locatable                         
      };
    }
 
-  Bit mergeRight (Leaf Right)                                                                                           // Merge the specified leaf into the right of this leaf
-   {final Leaf left = this;
-    final Int    lc = new Int(new Int.Constant(), "left count",  left .count());
+  Bit  mergeLeft (Leaf Left ) {return merge(Left, this );}                                                              // Merge the specified leaf into the left of this leaf
+  Bit mergeRight (Leaf Right) {return merge(this, Right);}                                                              // Merge the specified leaf into the right of this leaf
+
+  private Bit merge (Leaf Left, Leaf Right)                                                                             // Merge the left and right leaves into whichever of them is this
+   {final Int    lc = new Int(new Int.Constant(), "left count",  Left .count());
     final Int    rc = new Int(new Int.Constant(), "right count", Right.count());
     final Bit     r = new Bit().clear();
 
     new If (lc.Add(rc).le(mergeLimit()))
      {void Then()
        {r.set();
-        left .compactLeft();    Right.compactRight();                                                                   // Compact so both the slots and keys are in opposing extremal positions to avoid collisions when we merge
-        final Slots.CompactData ld = slots.new CompactData() {void update() {left .data(target, left .data(source));}}; // Compact data to match
+        Left .compactLeft();    Right.compactRight();                                                                   // Compact so both the slots and keys are in opposing extremal positions to avoid collisions when we merge
+
+        final Slots.CompactData ld = slots.new CompactData() {void update() {Left .data(target, Left .data(source));}}; // Compact data to match
         final Slots.CompactData Rd = slots.new CompactData() {void update() {Right.data(target, Right.data(source));}}; // Compact data to match
-        left .slots.compactKeysLeft (ld);
+
+        Left .slots.compactKeysLeft (ld);
         Right.slots.compactKeysRight(Rd);
 
-        left.copyMergeData(Right, MaxSize.Sub(rc), MaxSize);                                                            // Copy the right data values into the left data values
-        left.slots.mergeFromRightEven(Right.slots);                                                                     // Merge the slots
+        if (Leaf.this == Left)  Left .copyMergeData(Right, MaxSize.Sub(rc), MaxSize);                                   // Copy the right data values into the left data values
+        else                    Right.copyMergeData(Left,  Zero,            lc);                                        // Copy the data values associated with the slots
+
+        if (Leaf.this == Left)  Left .slots.mergeFromRightEven(Right.slots);                                            // Merge the slots from right into left
+        else                    Right.slots.mergeFromLeftEven( Left .slots);                                            // Merge the slots from left into right
        }
      };
     return new Bit(new Bit.Constant(), "r", r);                                                                         // Make a constant bit out of a mutable one which adds safety at the cost of more bits.  Possibly remove constant bits when the code is stable as we will not wish to track whether a bit (or integer) is stable in Verilog when the Java process verifies that no modification attempts occur
-   }
-
-  Bit mergeLeft (Leaf Left)                                                                                             // Merge the leaf into the right of this leaf
-   {final Leaf right = this;
-    final Int    lc  = new Int(new Int.Constant(), "left count",  Left .count());
-    final Int    rc  = new Int(new Int.Constant(), "right count", right.count());
-    final Bit     r  = new Bit().clear();
-
-    new If (lc.Add(rc).le(mergeLimit()))
-     {void Then()
-       {r.set();
-        Left .compactLeft();
-        right.compactRight();                                                                                           // Compact so both the slots and keys are in opposing extremal positions to avoid collisions when we merge
-        final Slots.CompactData Ld = slots.new CompactData() {void update() {Left .data(target, Left .data(source));}}; // Compact data to match
-        final Slots.CompactData rd = slots.new CompactData() {void update() {right.data(target, right.data(source));}}; // Compact data to match
-        Left .slots.compactKeysLeft( Ld);
-        right.slots.compactKeysRight(rd);
-
-        right.copyMergeData(Left, Zero, lc);                                                                            // Copy the data values associated with the slots
-        right.slots.mergeFromLeftEven(Left.slots);                                                                      // Merge the slots
-       }
-     };
-    return new Bit(new Bit.Constant(), "r", r);
    }
 
 //int splitSize () {return maxSize()>>>1;}                                                                              // Size of a split leaf
