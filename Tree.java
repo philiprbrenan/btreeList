@@ -3,8 +3,6 @@
 // Philip R Brenan at appaapps dot com, Appa Apps Ltd Inc., 2026
 //----------------------------------------------------------------------------------------------------------------------
 // Optimize merges by merging into the most full node from the least full node
-// Use dumpMemory to improve saveTree so it works in client server mode as well by using dumpMemory in save tree to produce a temporary file (see Test.java) and then add that file on to the end of the file being produced in saveTree instead of just dumping memory from the memory units array
-
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
@@ -1378,8 +1376,8 @@ class Tree extends Program                                                      
 
 //D1 Save and reload                                                                                                    // Save a tree running in immediate mode or delayed mode to a file and then restore it as a tree executing in immediate mode to enable diagnostics to be performed on the tree more easily in immediate mode rather than in the more stringent delayed mode.
 
-  void dumpMainMemory(String File) {dumpMainMemory(File, null);}                                                        // Write main memory memory into a file
-  void dumpMainMemory(String File, Int FileNo)                                                                          // Write main memory memory into an indexed file
+  void dumpMainMemory (String File) {dumpMainMemory(File, null);}                                                       // Write main memory memory into a file
+  void dumpMainMemory (String File, Int FileNo)                                                                         // Write main memory memory into an indexed file
    {final int[]m = mainMemory.units;
     final int  N = m.length;
     final Bint fileNo = new Bint("fileNo");
@@ -1472,17 +1470,27 @@ class Tree extends Program                                                      
     Out.    writeInt(maxBranchSize);
     Out.    writeInt(numberOfNodes);
     Out.writeBoolean(clientServerMode);
-    mainMemory.dumpMemory(Out);
+//  mainMemory.dumpMemory(Out);
    }
 
   void saveTree(String File)                                                                                            // Write a description of the current state of the tree to a file
    {new I()
      {void a()
-       {makePath(fpx(File));
+       {deleteFile(File);
+        makePath(fpx(File));
         try (DataOutputStream out = new DataOutputStream(Files.newOutputStream(java.nio.file.Path.of(File))))
          {saveTree(out);
          }
         catch(Exception E) {stop("Unable to write tree into file:", File,  E, traceBack(E));}
+       }
+      boolean trace() {return false;}
+     };
+
+    final String t = tempFile(); dumpMainMemory(t);                                                                     // Dump main memory to a file even in client server mode
+    new I()                                                                                                             // Instruction to concatenate the contents of memory to the description of the tree
+     {void a()
+       {addToFile(File, t);
+        deleteFile(t);
        }
       boolean trace() {return false;}
      };
@@ -4473,7 +4481,7 @@ Leaf   at:  12 size:   2, count:   2
    {//oldTests();
     //test_csInsertAscending();
     //test_insertAscending();
-    test_csDeleteDescending();
+    test_saveReload();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
