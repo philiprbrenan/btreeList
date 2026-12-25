@@ -3,7 +3,7 @@
 // Philip R Brenan at appaapps dot com, Appa Apps Ltd Inc., 2026
 //----------------------------------------------------------------------------------------------------------------------
 // Optimize merges by merging into the most full node from the least full node
-// Use dumpMemory to improve saveTree so it works in client server mode as well by using iyt in save tree to produce a empourar file (see Test.java) and then add that file on tot he end of tghe file being produced in TreeSAve instead os just dumpoing meemory from the memory units array
+// Use dumpMemory to improve saveTree so it works in client server mode as well by using dumpMemory in save tree to produce a temporary file (see Test.java) and then add that file on to the end of the file being produced in saveTree instead of just dumping memory from the memory units array
 
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
@@ -1140,6 +1140,16 @@ class Tree extends Program                                                      
   private Int  stepDownAt (Branch Parent, Int Slot) {return Parent.data(Parent.keyIndex(Slot));}                        // Step down through a slot
   private Int stepDownTop (Branch Parent)           {return Parent.top();}                                              // Step down through top
 
+  private void recordMerge (Branch Parent, Bint L, Bint R, Merge Merge)                                                 // Record the merge pair whose left slot is the valid L and whose right slot is R, where an invalid R means top.  Ensure that both nodes in the merge are locked
+   {final Int l = stepDownAt(Parent, L.i());                                                                            // Index of left child for merge
+    final Int r = new Int("r");                                                                                         // Index of right child for merge
+    new If (R)
+     {void Then() {r.set(stepDownAt(Parent, R.i()));}                                                                   // Right child is in the body of the parent
+      void Else() {r.set(stepDownTop(Parent));}                                                                         // Right child is top of the parent
+     };
+    Merge.set(L, R, l, r);
+   }
+
   private void mergeLeft (Branch Parent, Bint Pos, Merge Merge)                                                         // Merge into the specified sibling, referenced as a slot, from its left hand sibling and remove the left hand sibling if this is possible. The specified position is the slot number of the key relative to which to merge. If the specified position is invalid top is assumed.  Ensure that both nodes in the merge are locked
    {new RemoteExecution(Parent.at, computables(Pos, Parent.mainMemoryRef), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
      {void remoteExecutionBody()
@@ -1151,17 +1161,7 @@ class Tree extends Program                                                      
           void Else() {L.copy(Parent.lastSlot());}                                                                      // There might be a child in the body of the parent to merge with top
          };
 
-        new If (L)                                                                                                      // A left child exists
-         {void Then()
-           {final Int l = stepDownAt(Parent, L.i());                                                                    // Index of left  node
-            final Int r = new Int();
-            new If (Pos)
-             {void Then() {r.set(stepDownAt (Parent, Pos.i()));}                                                        // Siblings entirely within body of parent
-              void Else() {r.set(stepDownTop(Parent));}                                                                 // Right node of merge is top of parent
-             };
-            Merge.set(L, Pos, l, r);
-           }
-         };
+        new If (L) {void Then() {recordMerge(Parent, L, Pos, Merge);}};                                                 // A left child exists
        }
      };
    }
@@ -1179,13 +1179,7 @@ class Tree extends Program                                                      
         new If (R)                                                                                                      // There is a right child for the merge
          {void Then()
            {final Bint L = Parent.prevSlot(R.i());                                                                      // Left of right child
-            new If (L)                                                                                                  // There is a left position
-             {void Then()
-               {final Int l = stepDownAt(Parent, L.i());                                                                // Index of left child for merge
-                final Int r = stepDownAt(Parent, R.i());                                                                // Index of right child for merge
-                Merge.set(L, R, l, r);
-               }
-             };
+            new If (L) {void Then() {recordMerge(Parent, L, R, Merge);}};                                               // There is a left position
            }
          };
        }
@@ -1197,20 +1191,8 @@ class Tree extends Program                                                      
   private void mergeRight (Branch Parent, Bint Pos, Merge Merge)                                                        // Merge the specified sibling into its right hand sibling if this is possible. The specified position is the slot number of the key relative to which to merge. Ensure that both nodes in the merge are locked
    {new RemoteExecution(Parent.at, computables(Pos, Parent.mainMemoryRef), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
      {void remoteExecutionBody()
-       {final Bint   L = Pos;
-        Merge.clear();
-        new If (L)                                                                                                      // Lock right node of merge
-         {void Then()                                                                                                   // Not top
-           {final  Int l = stepDownAt(Parent, L.i());                                                                   // Index of left child for merge
-            final Bint R = Parent.nextSlot(L.i());                                                                      // Next right sibling
-            final Int  r = new Int("r");
-            new If (R)
-             {void Then() {r.set(stepDownAt(Parent, R.i()));}                                                           // Right sibling in body of parent is the right node of the merge
-              void Else() {r.set(stepDownTop(Parent));}                                                                 // Top of parent is the right node for the merge
-             };
-            Merge.set(L, R, l, r);
-           }
-         };
+       {Merge.clear();
+        new If (Pos) {void Then() {recordMerge(Parent, Pos, Parent.nextSlot(Pos.i()), Merge);}};                        // Not top
        }
      };
    }
@@ -1221,23 +1203,8 @@ class Tree extends Program                                                      
        {final Bint L = new Bint();                                                                                      // Left child of merge
         Merge.clear();
 
-        new If (Pos)                                                                                                    // Not on top so there is something on the right
-         {void Then()
-           {L.copy(Parent.nextSlot(Pos.i()));                                                                           // Right once to get left child of merge
-            new If (L)                                                                                                  // Left hand node of merge
-             {void Then()                                                                                               // Left hand node is not top so we can find the right hand node of the merge
-               {final Int  l = stepDownAt(Parent, L.i());                                                               // Index of left hand node for merge
-                final Bint R = Parent.nextSlot(L.i());                                                                  // Next right sibling
-                final Int  r = new Int("r");                                                                            // Index of right hand node of merge
-                new If (R)
-                 {void Then() {r.set(stepDownAt(Parent, R.i()));}                                                       // Right hand node is a sibling in the body of the parent
-                  void Else() {r.set(stepDownTop(Parent));}                                                             // Right hand node is top of parent
-                 };
-                Merge.set(L, R, l, r);
-               }
-             };
-           }
-         };
+        new If (Pos) {void Then() {L.copy(Parent.nextSlot(Pos.i()));}};                                                 // Not on top so there is something on the right
+        new If (L)   {void Then() {recordMerge(Parent, L, Parent.nextSlot(L.i()), Merge);}};                            // Left hand node is not top so we can find the right hand node of the merge
        }
      };
    }
@@ -3727,7 +3694,7 @@ Leaf   at:  12 size:   2, count:   2
     if (!onServer())                                                                                                    // Otherwise it will be printed on every server as well
      {new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).cs(!true).immediate(true).memoryFile(F+0))
        {protected void treeCode()
-         {say("PPPP", printTree(), remoteExecutionMode(),  remoteExecutionArea());
+         {//say("PPPP", printTree());
          }
        };
      }
