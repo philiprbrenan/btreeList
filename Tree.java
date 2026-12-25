@@ -13,9 +13,6 @@ import java.nio.file.*;
 class Tree extends Program                                                                                              // A tree that translates keys into values to be implemented as an application specific integrated circuit. See the comment at the bottom of this file for a description of the different tree structures to be implemented. Currently, only Normal Tree Mode is available. The other modes are intended to address some of its limitations and offer significant performance and memory-efficiency improvements. For example, Hashing Tree Mode should provide faster access through multiple independent tree roots, while Key Folding Mode avoids the wasted memory associated with storing fixed-length keys when much of their content is shared.
  {final int            maxLeafSize;                                                                                     // The maximum number of entries in a leaf of the tree
   final int          maxBranchSize;                                                                                     // The maximum number of entries in a branch of the tree
-  final int          rootFanLevels;                                                                                     // Number of levels from the root to fan out to make the launching of multiple parallel readers faster.
-  final int             leafFanOut;                                                                                     // The amount of fan out in a leaf
-  final int           branchFanOut;                                                                                     // The amount of fan out in a branch
   final BitSet           usedChain;                                                                                     // Nodes currently in use, Using a bitset makes it easy to check whether a given node is allocated or free in log time
   final int          numberOfNodes;                                                                                     // Maximum number of leaves plus branches in this tree
   final int  maximumNumberOfLevels;                                                                                     // Maximum number of levels in tree to prevent runaways while debugging
@@ -49,9 +46,6 @@ class Tree extends Program                                                      
     int                 maxLeafSize =  4;
     int               maxBranchSize =  3;
     int               numberOfNodes = 99;
-    int               rootFanLevels =  0;
-    int                  leafFanOut =  0;
-    int                branchFanOut =  0;
 
     String                     name;
     String               memoryFile;
@@ -67,9 +61,6 @@ class Tree extends Program                                                      
     Build   maxLeafSize (int     MaxLeafSize  ) {maxLeafSize   = MaxLeafSize  ; return this;}
     Build maxBranchSize (int     MaxBranchSize) {maxBranchSize = MaxBranchSize; return this;}
     Build numberOfNodes (int     NumberOfNodes) {numberOfNodes = NumberOfNodes; return this;}
-    Build rootFanLevels (int     Levels       ) {rootFanLevels = Levels;        return this;}
-    Build    leafFanOut (int     LeafFanOut   ) {leafFanOut    = LeafFanOut;    return this;}
-    Build  branchFanOut (int     BranchFanOut ) {branchFanOut  = BranchFanOut;  return this;}
     Build          name (String  Name)          {name          = Name;          return this;}
     Build            cs (boolean ClientServer)  {clientServer  = ClientServer;  return this;}
     Build    memoryFile (String MemoryFile)     {memoryFile    = MemoryFile;    return this;}
@@ -159,9 +150,6 @@ class Tree extends Program                                                      
     maxBranchSize    = Build.maxBranchSize;                                                                             // The maximum number of entries in a branch
     numberOfNodes    = Build.numberOfNodes;                                                                             // The maximum number of leaves and branches combined
     maximumNumberOfLevels = logTwo(numberOfNodes);                                                                      // The maximum number of levels needed to step down through the tree because it is so well balanced
-    rootFanLevels    = Build.rootFanLevels;                                                                             // Number of levels including the root to be subjected to root fan out
-    leafFanOut       = min(Build.leafFanOut,   maxLeafSize);                                                            // Fan out at leaf if requested
-    branchFanOut     = min(Build.branchFanOut, maxBranchSize);                                                          // Fan out at branch if requested
     memoryFile       = Build.memoryFile;                                                                                // Load tree memory from this file if supplied
 
     final String  m  = "The maximum ";
