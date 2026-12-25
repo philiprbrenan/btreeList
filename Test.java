@@ -369,11 +369,11 @@ public class Test                                                               
 
   static int powerTwo (int n) {return 1 << n;}                                                                          // Power of 2
 
-  static int powerOf (int a, int b)                                                                                     // Raise a to the power b
+  static int powerOf (int a, int b)                                                                                     // Raise an integer to the specified power
    {int v = 1; for (int i = 0; i < b; ++i) v *= a; return v;
    }
 
-  static int modZero (int i, int m) {return i % m  == 0 ? i : i + m - (i % m);}                                         // Next integer conguent to zero modulus the specified base
+  static int modZero (int i, int m) {return i % m  == 0 ? i : i + m - (i % m);}                                         // Next integer congruent to zero modulus the specified base
 
   static int hexToInt (String hex)                                                                                      // Convert a hexadecimal string to int
    {return Integer.parseInt(hex.replaceAll("[^0-9A-Fa-f]", ""), 16);
@@ -453,7 +453,7 @@ public class Test                                                               
     return b.toString();
    }
 
-  static String traceBack (Exception e)                                                                                 // Get an abbrieviated stack trace that we can use in Geany
+  static String traceBack (Exception e)                                                                                 // Get an abbreviated stack trace that we can use in Geany
    {final int Skip = 1;
     final StackTraceElement[]  t = e.getStackTrace();
     final StringBuilder        b = new StringBuilder();
@@ -568,7 +568,7 @@ public class Test                                                               
     return null;                                                                                                        // No method written in camel case
    }
 
-  static String callerName ()                                                                                           // Looks for the first method aboce this one that is not an initializer of a class
+  static String callerName ()                                                                                           // Looks for the first method above this one that is not an initializer of a class
    {final StackTraceElement[] T = Thread.currentThread().getStackTrace();                                               // Current stack trace
     for (StackTraceElement t : T)
      {final String c = t.getMethodName();
@@ -1155,7 +1155,7 @@ public class Test                                                               
   static void sleep(double TimeOut)                                                                                     // Sleep for seconds
    {final int t = (int)(TimeOut * 1000);                                                                                // Time is specified in seconds which should be converted to milliseconds
     try {Thread.sleep(t);}                                                                                              // Wait briefly before checking again
-    catch (Exception E) {stop("Unable to sleep for specified time in millisecond:", TimeOut);}                          // Describe any errors thata rose
+    catch (Exception E) {stop("Unable to sleep for specified time in millisecond:", TimeOut);}                          // Describe any errors that arose
    }
 
 //D1 Memory                                                                                                             // Print log messages
@@ -1526,7 +1526,7 @@ public class Test                                                               
     final boolean             onServer;                                                                                 // Whether we are on the server
     final boolean             onClient;                                                                                 // Whether we are on the client
     final SocketChannel         socket;                                                                                 // Client socket
-    final int                     area;                                                                                 // A nunber supplied by the caller to identify the sever
+    final int                     area;                                                                                 // A number supplied by the caller to identify the sever
 
     UnixDomainServer (int Area)                                                                                         // Run a unix domain server that accepts integer messages from a single client, processes them and return the results to the client.  Messages are encoded as an integer giving the total message length followed by the bytes of the message. The area parameter supplies  a unique number to each server started
      {final String server = mainArg(serverKeyWord);                                                                     // Server socket file name
@@ -1570,7 +1570,7 @@ public class Test                                                               
      {final ByteBuffer b = ByteBuffer.allocate(Integer.BYTES);                                                          // Sample output message
       b.putInt(42);                                                                                                     // Load message
       b.flip();                                                                                                         // Make the buffer ready for sending
-      return b;                                                                                                         // Return the resulting messsage
+      return b;                                                                                                         // Return the resulting message
      }
 
     static ByteBuffer readMessageFromSocket (SocketChannel Socket)                                                      // Read a message whose entire length is expressed in an integer at the start of a message
@@ -1602,7 +1602,7 @@ public class Test                                                               
      }
 
     static void writeMessageToSocket (SocketChannel Socket, ByteBuffer Message)                                         // Write a message preceded by its entire length
-     {final ByteBuffer m = Message;                                                                                     // Message, whichm ight be null if no message is being supplied
+     {final ByteBuffer m = Message;                                                                                     // Message, which may be null if no message is being supplied
       final int        H = Integer.BYTES;                                                                               // Size of header
       try
        {final ByteBuffer h = ByteBuffer.allocate(H);                                                                    // Allocate buffer for header
