@@ -1685,12 +1685,12 @@ public class Program extends Test                                               
       return ""+s;
      }
 
-    void dumpMemory(DataOutputStream Out) throws Exception                                                              // Write memory into an output stream
+    void dumpMemory (DataOutputStream Out) throws Exception                                                             // Write memory into an output stream
      {Out.writeInt(units.length);
       for (int a : units) Out.writeInt(a);
      }
 
-    void dumpMemory(String File)                                                                                        // Write memory into a file
+    void dumpMemory (String File)                                                                                       // Write memory into a file
      {makePath(fpx(File));
       try (DataOutputStream out = new DataOutputStream(Files.newOutputStream(Path.of(File))))
        {dumpMemory(out);
@@ -1698,13 +1698,13 @@ public class Program extends Test                                               
       catch(Exception E) {stop("Unable to write memory into file:", File,  E, traceBack(E));}
      }
 
-    void loadMemory(DataInputStream In) throws Exception                                                                // Load memory from an input stream
+    void loadMemory (DataInputStream In) throws Exception                                                               // Load memory from an input stream
      {final int N = In.readInt();
       units = new int[N];
       for (int i = 0; i < N; i++) units[i] = In.readInt();
      }
 
-    void loadMemory(String File)                                                                                        // Load memory from a file if supplied
+    void loadMemory (String File)                                                                                       // Load memory from a file if supplied
      {if (File == null) return;
       try (DataInputStream in = new DataInputStream(Files.newInputStream(Path.of(File))))
        {loadMemory(in);
@@ -1712,12 +1712,12 @@ public class Program extends Test                                               
       catch(Exception E) {stop("Unable to read memory from file:", File,  E, traceBack(E));}
      }
 
-    void dumpMemoryInstruction(String File)                                                                             // Dump memory from a file if supplied
+    void dumpMemoryInstruction (String File)                                                                            // Dump memory from a file if supplied
      {if (File == null) return;
       new I() {void a() {dumpMemory(File);}  boolean trace() {return false;}};
      }
 
-    void loadMemoryInstruction(String File)                                                                             // Load memory from a file if supplied
+    void loadMemoryInstruction (String File)                                                                            // Load memory from a file if supplied
      {if (File == null) return;
       new I() {void a() {loadMemory(File);} boolean trace() {return false;}};
      }
@@ -2025,8 +2025,8 @@ endmodule
 
   void freeArea (Int Area) {mainMemory().freeArea(Area);}                                                               // Create an instruction to free a lock held by the current transaction on the specified memory area
 
-  void loadMemory(String File) {mainMemory.loadMemoryInstruction(File);}                                                // Load memory from a file
-  void dumpMemory(String File) {mainMemory.dumpMemoryInstruction(File);}                                                // Save memory to a file
+  void loadMemory (String File) {mainMemory.loadMemoryInstruction(File);}                                               // Load memory from a file
+  void dumpMemory (String File) {mainMemory.dumpMemoryInstruction(File);}                                               // Save memory to a file
 
 //D1 Machine Code                                                                                                       // Generate machine code instructions to implement the program
 
