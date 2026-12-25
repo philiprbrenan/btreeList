@@ -93,8 +93,8 @@ class Leaf extends Program implements Program.Locatable                         
   void               copy (Leaf Source)          {mainMemoryRef.copy(Source.mainMemoryRef, bytesNeeded());}             // Copy one leaf into another leaf
 
   private Bint  firstSlot ()                     {return slots.firstSlot();}                                            // First occupied slot
-  private Bint   nextSlot (Int Pos)              {return slots.nextSlot(Pos);}                                          // Next occupied slot after the given slot
-  private Bint   prevSlot (Int Pos)              {return slots.prevSlot(Pos);}                                          // Previous occupied slot before the given slot
+//private Bint   nextSlot (Int Pos)              {return slots.nextSlot(Pos);}                                          // Next occupied slot after the given slot
+//private Bint   prevSlot (Int Pos)              {return slots.prevSlot(Pos);}                                          // Previous occupied slot before the given slot
   private Bint   lastSlot ()                     {return slots.lastSlot();}                                             // Last occupied slot
 
 //Bint            lastKey ()                                                                                            // Last key in leaf if there is one
@@ -187,7 +187,7 @@ class Leaf extends Program implements Program.Locatable                         
   public Bint              find (Int Key)   {return getDataFromKey(Key, false);}                                        // Get the data associated with a key
   public Bint            delete (Int Key)   {return getDataFromKey(Key, true);}                                         // Get the data associated with a key and delete the key if it exists.  At this point we do not clean up the value corresponding to the key because the determination of whether the value is valid or not is done solely in the slots and, as there is no preferred value to set into the values array to mark it as not in use, it is sufficient to leave the existing value there.
   private void       deleteSlot (Int Slot)  {slots.delete(Slot);}                                                       // Delete a slot in the leaf given the index of the slot
-  private void deleteSlotAndKey (Int Slot)  {slots.delSlotAndKey(Slot);}                                                // Delete the slot and its associated key
+//private void deleteSlotAndKey (Int Slot)  {slots.delSlotAndKey(Slot);}                                                // Delete the slot and its associated key
   private Int          keyIndex (Int Index) {return slots.getSlotToKeyIndex(Index);}                                    // The index of the key from the index of the slot in the leaf
   private Int          keyValue (Int Index) {return slots.getSlotToKeyValue(Index);}                                    // The value of the key from the index of the slot in the leaf
 
@@ -370,29 +370,29 @@ class Leaf extends Program implements Program.Locatable                         
     return new Bit(new Bit.Constant(), "r", r);
    }
 
-  int splitSize () {return maxSize()>>>1;}                                                                              // Size of a split leaf
+//int splitSize () {return maxSize()>>>1;}                                                                              // Size of a split leaf
 
 //D1 Iterate                                                                                                            // Iterate over a leaf
 
-  interface Iterator {void process(Int Key, Int Data);}                                                                 // Process a key,data pair when iterating over the leaf
-
-  void iterate (Iterator Iterator)                                                                                      // Iterate over a leaf
-   {final Bint f = slots.firstSlot().dup();
-    new If (f.valid())
-     {void Then()
-       {new For(maxSize)
-         {void body(Int Index, Bit Continue)
-           {final Int i = f.i();
-            final Int k = new Int(new Int.Constant(), "k", keyValue(i));
-            final Int d = new Int(new Int.Constant(), "d", data(keyIndex(i)));
-            new I() {void a() {Iterator.process(k, d);}  boolean trace() {return false;}};
-            f.copy(slots.nextSlot(i));
-            Continue.set(f.valid());
-           }
-         };
-       }
-     };
-   }
+//interface Iterator {void process(Int Key, Int Data);}                                                                 // Process a key,data pair when iterating over the leaf
+//
+//void iterate (Iterator Iterator)                                                                                      // Iterate over a leaf
+// {final Bint f = slots.firstSlot().dup();
+//  new If (f.valid())
+//   {void Then()
+//     {new For(maxSize)
+//       {void body(Int Index, Bit Continue)
+//         {final Int i = f.i();
+//          final Int k = new Int(new Int.Constant(), "k", keyValue(i));
+//          final Int d = new Int(new Int.Constant(), "d", data(keyIndex(i)));
+//          new I() {void a() {Iterator.process(k, d);}  boolean trace() {return false;}};
+//          f.copy(slots.nextSlot(i));
+//          Continue.set(f.valid());
+//         }
+//       };
+//     }
+//   };
+// }
 
 //D1 Print                                                                                                              // Print the leaf
 
@@ -878,18 +878,18 @@ Leaf           size:   8, count:   8
    5     7    77
    7     8    88
 """);
-        final StringBuilder s = new StringBuilder();
-        iterate((k,d)->s.append(f("%4d  %4d\n", k.i(), d.i())));
-        ok(()->s, """
-   1    11
-   2    22
-   3    33
-   4    44
-   5    55
-   6    66
-   7    77
-   8    88
-""");
+//        final StringBuilder s = new StringBuilder();
+//        iterate((k,d)->s.append(f("%4d  %4d\n", k.i(), d.i())));
+//        ok(()->s, """
+//   1    11
+//   2    22
+//   3    33
+//   4    44
+//   5    55
+//   6    66
+//   7    77
+//   8    88
+//""");
 
         maxSteps(999_999);
         execute();
