@@ -394,64 +394,24 @@ public class BitSet extends Program                                             
     hzArray = new ArrayConstant(heightZero).verilog(intMemory().read1Int(), intMemory().writeInt());
    }
 
-  Int lowOne (Int Pos)                                                                                                  // Find the lowest bit position with a one in it below the indicated subtree in the ones tree
-   {checkInActualOrOnes(Pos);
-    if (immediate() && getBitNC(Pos).flip().b()) stop("Cannot go low from Pos:", Pos, this);                            // We can only step down from a one in the ones tree
-    final Int p = new Int("p", Pos);                                                                                    // Position in ones tree
-    new ForCount(heightOne(Pos))                                                                                        // Step down through the ones tree to reach the actual bits
-     {void body(Int Index)
-       {p.set(childLowOne(p));                                                                                          // Lower level bit
-        new If (getBitNC(p))                                                                                            // Take lower bit if possible else upper one
-         {void Then() {p.set(p);}
-          void Else() {p.inc();}
-         };
-       }
-     };
-    return new Int(new Int.Constant(), "p", p);
-   }
+  Int   lowOne (Int Pos) {return descend(Pos, true,  true );}                                                           // Find the lowest bit position with a one in it below the indicated subtree in the ones tree
+  Int  highOne (Int Pos) {return descend(Pos, true,  false);}                                                           // Find the highest bit position with a one in it below the indicated subtree in the ones tree
+  Int  lowZero (Int Pos) {return descend(Pos, false, true );}                                                           // Find the lowest bit position with a zero in it below the indicated subtree in the zeros tree
+  Int highZero (Int Pos) {return descend(Pos, false, false);}                                                           // Find the highest bit position with a zero in it below the indicated subtree in the zeros tree
 
-  Int highOne (Int Pos)                                                                                                 // Find the highest bit position with a one in it below the indicated subtree in the ones tree
-   {checkInActualOrOnes(Pos);
-    if (immediate() && getBitNC(Pos).flip().b()) stop("Cannot go high from Pos:",   Pos, this);                         // We can only step down from a one in the ones tree
-    final Int p = new Int("p", Pos);                                                                                    // Position in ones tree
-    new ForCount(heightOne(Pos))                                                                                        // Step down through the ones tree to reach the actual bits
+  private Int descend (Int Pos, boolean One, boolean Low)                                                               // Find the lowest bit position if Low, else the highest, with a one in it if One, else a zero, below the indicated subtree in the ones or zeros tree
+   {if (One) checkInActualOrOnes(Pos); else checkInActualOrZeros(Pos);
+    if (immediate() && (One ? getBitNC(Pos).flip().b() : getBitNC(Pos).b()))                                            // We can only step down from a bit of the kind being sought in its tree
+     {stop("Cannot go "+(Low ? "low" : "high")+" from Pos:", Pos, this);
+     }
+    final Int p = new Int("p", Pos);                                                                                    // Position in ones or zeros tree
+    new ForCount(One ? heightOne(Pos) : heightZero(Pos))                                                                // Step down through the tree to reach the actual bits
      {void body(Int Index)
-       {p.set(childHighOne(p));                                                                                         // Lower level bit
-        new If (getBitNC(p))                                                                                            // Choose upper bit over lower bit if possible
-         {void Then() {p.set(p);}
-          void Else() {p.dec();}
-         };
-       }
-     };
-    return new Int(new Int.Constant(), "p", p);
-   }
-
-  private Int lowZero (Int Pos)                                                                                         // Find the lowest bit position with a zero in it below the indicated subtree in the zeros tree
-   {checkInActualOrZeros(Pos);
-    if (immediate() && getBitNC(Pos).b()) stop("Cannot go low from Pos:", Pos, this);                                   // We can only step down from a zero in the zeros tree
-    final Int p = new Int("p", Pos);                                                                                    // Position in zeros tree
-    new ForCount (heightZero(Pos))                                                                                      // Step down through the zeros tree to reach the actual bits
-     {void body(Int Index)
-       {p.set(childLowZero(p));                                                                                         // Lower level bit
-        new If (getBitNC(p))                                                                                            // Take lower bit if possible else upper one
-         {void Then() {p.inc();}
-          void Else() {p.set(p);}
-         };
-       }
-     };
-    return new Int(new Int.Constant(), "p", p);
-   }
-
-  private Int highZero (Int Pos)                                                                                        // Find the highest bit position with a zero in it below the indicated subtree in the zeros tree
-   {checkInActualOrZeros(Pos);
-    if (immediate() && getBitNC(Pos).b()) stop("Cannot go high from Pos:", Pos, this);                                  // We can only step down from a zero in the zeros tree
-    final Int p = new Int("p", Pos);                                                                                    // Position in zeros tree
-    new ForCount (heightZero(Pos))                                                                                      // Step down through the zeros tree to reach the actual bits
-     {void body(Int Index)
-       {p.set(childHighZero(p));                                                                                        // Lower  level bit
-        new If (getBitNC(p))                                                                                            // Take upper bit if possible else lower one
-         {void Then() {p.dec();}
-          void Else() {p.set(p);}
+       {p.set(One ? (Low ? childLowOne(p)  : childHighOne(p))                                                           // Lower level bit
+                  : (Low ? childLowZero(p) : childHighZero(p)));
+        new If (getBitNC(p))                                                                                            // Take the preferred side if it holds the bit being sought, else step sideways to the other side
+         {void Then() {if (One)  p.set(p); else if (Low) p.inc(); else p.dec();}
+          void Else() {if (!One) p.set(p); else if (Low) p.inc(); else p.dec();}
          };
        }
      };
