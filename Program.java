@@ -6,7 +6,6 @@
 // Add current transaction field to the end of memory after height so that each memory area can record the transaction currently being used to process it and thus make the memory area wait for a transaction to finish before another transaction can start processing the same block of memory
 // Reduce memory used by InstructionMatches
 // How many variables are actually used on the servers versus the client?
-// If remote within remote works replace original versions with *Remote versions
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
@@ -164,7 +163,6 @@ public class Program extends Test                                               
     clientServerMode    = remoteExecutionMode != RemoteExecution.Modes.Local;                                           // Local execution as opposed to client / server execution. On the server there is only one server, but the client has access to all the servers.
     if (Build.parentProgram == null && clientServerMode)
      {if (build.addressToArea == null) stop("Address to area required in client server mode");
-      //if (!checkLocks)                 stop("Lock checking required in client server mode");
      }
     initializationCodeSize = codeSize();                                                                                // The upper limit of the initialization code
     code();                                                                                                             // Load or execute the code associated with this program
@@ -220,7 +218,9 @@ public class Program extends Test                                               
       if (clientServerMode())
        {m.append(", remote area: "+remoteExecutionArea()+", remoteExecutionMode: "+remoteExecutionMode());
        }
-      if (inRemoteExecution() != null) m.append("\nIn remote execution defined at:\n"+inRemoteExecution().traceBack+"\n====\n");
+      if (inRemoteExecution() != null)
+       {m.append("\nIn remote execution defined at:\n"+inRemoteExecution().traceBack+"\n====\n");
+       }
       stop(m);
      }
    }
@@ -424,8 +424,8 @@ public class Program extends Test                                               
 
 //D2 Server, Client Local If                                                                                            // If Server|Client|Local execution
 
-  abstract class IfSLC                                                                                                  // If statement to locate server, client or local execution mode. Having a specific if statement to detect this situation avoids having to declare an extra variable
-   {IfSLC ()
+  abstract class IfS                                                                                                    // If statement to locate server, client or local execution mode. Having a specific if statement to detect this situation avoids having to declare an extra variable
+   {IfS ()
      {if (immediate())                                                                                                  // Immediate execution
        {if (condition()) Then();
         else             Else();
@@ -460,9 +460,9 @@ public class Program extends Test                                               
     abstract boolean condition();
    } // IfSLC
 
-  abstract class IfServer extends IfSLC{boolean condition() {return remoteExecutionMode()==RemoteExecution.Modes.Server;}}// If statement to locate server code
-  abstract class IfClient extends IfSLC{boolean condition() {return remoteExecutionMode()==RemoteExecution.Modes.Client;}}// If statement to locate client code
-  abstract class IfLocal  extends IfSLC{boolean condition() {return remoteExecutionMode()==RemoteExecution.Modes.Local ;}}// If statement to locate local code
+  abstract class IfServer extends IfS{boolean condition() {return remoteExecutionMode()==RemoteExecution.Modes.Server;}}// If statement to locate server code
+  abstract class IfClient extends IfS{boolean condition() {return remoteExecutionMode()==RemoteExecution.Modes.Client;}}// If statement to locate client code
+  abstract class IfLocal  extends IfS{boolean condition() {return remoteExecutionMode()==RemoteExecution.Modes.Local ;}}// If statement to locate local code
 
 //D1 Computable                                                                                                         // Computable operations on boolean and integer data
 
@@ -1933,7 +1933,7 @@ endmodule
        };
      }
 
-    void freeAllLocksExcept (String TraceBack, Int...Areas)                                                             // Free all the locks held by a transaction except the specifed ones
+    void freeAllLocksExcept (String TraceBack, Int...Areas)                                                             // Free all the locks held by a transaction except the specifIed ones
      {zz();
       if (!checkLocks) return;                                                                                          // Ignoring locking
       final TreeSet<Integer> x = new TreeSet<>();
@@ -2241,7 +2241,7 @@ endmodule
     if (subs .size() > 0) stop("Subroutine starts contains:",  subs);                                                   // Confirm that all subroutine opens had matching closes
     if (checkLocks) checkAllLocksHaveBeenReleased();                                                                    // Optionally confirm that all locks have been released
 
-    UnixDomainServer.closeClientUnixDomainSockets();                                                                    // Close all opened sockets to servbers
+    UnixDomainServer.closeClientUnixDomainSockets();                                                                    // Close all opened sockets to servers
 
     printProgramExecutionStatistics();                                                                                  // Statistics on program and its execution
 
@@ -2325,7 +2325,7 @@ cd {f}; yosys -q {y}                                                            
    }
 
   void variableNotSet (String Type, String Name, int Id, boolean Constant, String TraceBack)                            // Variable not yet set message
-   {final I i = executing();                                                                                            // Instruction executing refence to unset variable
+   {final I i = executing();                                                                                            // Instruction executing reference to unset variable
     final StringBuilder m = new StringBuilder(Type+" variable not yet set!");                                           // Message
     m.append(" Id: "+Id);                                                                                               // Id of variable
     if (clientServerMode) m.append(", remote mode: "+remoteExecutionMode+", Area: "+remoteExecutionArea);               // Execution mode
@@ -3346,7 +3346,7 @@ endmodule
 
     class RemoveDependentAreas                                                                                          // Remove the computable from any related areas
      {RemoveDependentAreas(long Areas, Computable c)
-       {Areas = clrBit(Areas, primaryArea);                                                                             // Removing the primary area is handled by the caller after it has processed all of its enbtries
+       {Areas = clrBit(Areas, primaryArea);                                                                             // Removing the primary area is handled by the caller after it has processed all of its entries
         for(int i = 0; i < Long.SIZE && Areas != 0; ++i)                                                                // Each area associated with the computable being invalidated
          {final int a = Long.numberOfLeadingZeros(Areas);                                                               // First set bit indicating the first related area
           Areas = clrBit(Areas, a);                                                                                     // Remove first set bit
@@ -4054,7 +4054,7 @@ writeIntEnable =        0
             m.getBit(new Int(32)).ok(false);
             m.getBit(new Int(33)).ok(true );
             m.getBit(new Int(34)).ok(true);
-            m.getInt (new Int( 1)).ok(6);
+            m.getInt(new Int( 1)).ok(6);
             //stop(nws(M.dumpJavaMemoryInDecimal()));
             ok(()->nws(M.dumpJavaMemoryInDecimal()), """
 Memory 2 program
