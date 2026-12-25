@@ -28,6 +28,41 @@ because it says it everywhere consistently. This note is the key.
   Capital = slot, lower case = node. (This one is worth knowing cold:
   confusing a slot with a node index is the classic bug here.)
 
+## The space before the parameter list
+
+A method definition has a space before its parameter list; a call does
+not:
+
+```java
+private void mergeLeft (Branch Parent, Bint Pos, Merge Merge)   // definition
+mergeLeft(p, d.slot, m);                                        // call
+```
+
+This is a search convention, and it pays off in an editor like Geany
+where plain text search is the main navigation tool. Searching for
+`mergeLeft (` â name, space, bracket â finds the definition and only
+the definition. Searching for `mergeLeft(` finds the calls and only
+the calls. No regular expression, no symbol index, no language server:
+the distinction between "where is this defined" and "where is this
+used" is carried in the text itself, so it works in Geany's find bar,
+in `grep`, and in any tool that can search for a literal string. It
+also makes rename-by-search-and-replace safe to scope: replace the
+spaced form to change the definition, the unspaced form to change the
+calls, and you can count each set before touching either.
+
+The space does a second job visually. Definitions are laid out in
+columns â return type, name, parameter list, then the comment far to
+the right â and the space is what lets the parameter lists start in a
+consistent column while the names vary in length. Scanning down a
+file, the eye reads the name column and the parameter column
+separately, which is how a file of several thousand lines stays
+navigable without folding or an outline view.
+
+Constructors of the generated-language statements follow the same
+rule from the other side: `new If (cond)`, `new ForCount (n)` take the
+space because they are declarations of generated code, not ordinary
+calls â the space marks "a statement is being defined here".
+
 ## The generated-program vocabulary
 
 This code writes a program that runs in three modes â immediately in
