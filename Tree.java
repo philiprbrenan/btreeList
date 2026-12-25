@@ -435,94 +435,6 @@ class Tree extends Program                                                      
     return s;
    }
 
-  void dumpMainMemory(String File) {dumpMainMemory(File, null);}                                                        // Write main memory memory into a file
-  void dumpMainMemory(String File, Int FileNo)                                                                          // Write main memory memory into an indexed file
-   {final int[]m = mainMemory.units;
-    final int  N = m.length;
-    final Bint fileNo = new Bint("fileNo");
-    if (FileNo != null) fileNo.set(FileNo);
-
-    class Out
-     {final DataOutputStream out;
-
-      Out() throws IOException
-       {final java.nio.file.Path p = java.nio.file.Path.of(File+(fileNo.valid().b() ? ""+fileNo.ii() : ""));
-        final OpenOption []      o = {StandardOpenOption.CREATE, StandardOpenOption.APPEND};
-        out = new DataOutputStream(Files.newOutputStream(p, o));
-       }
-     }
-
-    class Put
-     {Put(int Area, Int Index, String Title)
-       {new RemoteExecution(new Int(Area), computables(fileNo, Index))
-         {void remoteExecutionBody()
-           {new I()
-             {void a()
-               {try (DataOutputStream out = new Out().out)
-                 {out.writeInt(m[Index.i()]);
-                 }
-                catch(Exception E) {stop("Unable to write", Title, "count to file:", File,  E, traceBack(E));}
-               }
-              boolean trace() {return false;}
-             };
-           }
-         };
-       }
-     }
-
-    if (clientServerMode)                                                                                               // In client server mode we have to go to each server in turn to write the memory it controls
-     {new I()
-       {void a()
-         {makePath(fpx(File));
-          deleteFile(File);
-          try (DataOutputStream out = new Out().out)
-           {out.writeInt(N);                                                                                            // File length
-           }
-          catch(Exception E) {stop("Unable to write memory length to file:", File,  E, traceBack(E));}
-         }
-        boolean trace() {return false;}
-       };
-
-      for(int i = 0; i < numberOfNodes; ++i)                                                                            // Nodes
-       {final int I = i;
-        new RemoteExecution(new Int(i), computables(fileNo))
-         {void remoteExecutionBody()
-           {new I()
-             {void a()
-               {try (DataOutputStream out = new Out().out)
-                 {for(int j = 0; j < nodeSize; ++j) out.writeInt(m[I*nodeSize+j]);
-                 }
-                catch(Exception E) {stop("Unable to write memory from area:", I, "to file:", File,  E, traceBack(E));}
-               }
-              boolean trace() {return false;}
-             };
-           }
-         };
-       }
-
-      new RemoteExecution(usedChainAreaInt, computables(fileNo, refUsedChain.base))
-       {void remoteExecutionBody()
-         {new I()
-           {void a()
-             {try (DataOutputStream out = new Out().out)
-               {final int s = refUsedChain.getStart();
-                for(int i = 0; i < build.unitsNeededForFree; ++i) out.writeInt(m[s+i]);
-               }
-              catch(Exception E) {stop("Unable to write free chain to file:", File,  E, traceBack(E));}
-             }
-            boolean trace() {return false;}
-           };
-         }
-       };
-      new Put( countArea(), refCount .getCurrentStart(), "count");
-      new Put(heightArea(), refHeight.getCurrentStart(), "height");
-      freeAllLocks();
-     }
-    else                                                                                                                // Dump memory in non client server mode
-     {dumpMemory(File+(FileNo != null ? FileNo.i() : ""));
-     }
-   }
-
 //D1 Private Methods                                                                                                    // Private methods supporting Find, insert and delete
 
   final class FirstEntry                                                                                                // Locate the first entry in the tree and return its key and data
@@ -1503,6 +1415,94 @@ class Tree extends Program                                                      
 
 //D1 Save and reload                                                                                                    // Save a tree running in immediate mode or delayed mode to a file and then restore it as a tree executing in immediate mode to enable diagnostics to be performed on the tree more easily in immediate mode rather than in the more stringent delayed mode.
 
+  void dumpMainMemory(String File) {dumpMainMemory(File, null);}                                                        // Write main memory memory into a file
+  void dumpMainMemory(String File, Int FileNo)                                                                          // Write main memory memory into an indexed file
+   {final int[]m = mainMemory.units;
+    final int  N = m.length;
+    final Bint fileNo = new Bint("fileNo");
+    if (FileNo != null) fileNo.set(FileNo);
+
+    class Out
+     {final DataOutputStream out;
+
+      Out() throws IOException
+       {final java.nio.file.Path p = java.nio.file.Path.of(File+(fileNo.valid().b() ? ""+fileNo.ii() : ""));
+        final OpenOption []      o = {StandardOpenOption.CREATE, StandardOpenOption.APPEND};
+        out = new DataOutputStream(Files.newOutputStream(p, o));
+       }
+     }
+
+    class Put
+     {Put(int Area, Int Index, String Title)
+       {new RemoteExecution(new Int(Area), computables(fileNo, Index))
+         {void remoteExecutionBody()
+           {new I()
+             {void a()
+               {try (DataOutputStream out = new Out().out)
+                 {out.writeInt(m[Index.i()]);
+                 }
+                catch(Exception E) {stop("Unable to write", Title, "count to file:", File,  E, traceBack(E));}
+               }
+              boolean trace() {return false;}
+             };
+           }
+         };
+       }
+     }
+
+    if (clientServerMode)                                                                                               // In client server mode we have to go to each server in turn to write the memory it controls
+     {new I()
+       {void a()
+         {makePath(fpx(File));
+          deleteFile(File);
+          try (DataOutputStream out = new Out().out)
+           {out.writeInt(N);                                                                                            // File length
+           }
+          catch(Exception E) {stop("Unable to write memory length to file:", File,  E, traceBack(E));}
+         }
+        boolean trace() {return false;}
+       };
+
+      for(int i = 0; i < numberOfNodes; ++i)                                                                            // Nodes
+       {final int I = i;
+        new RemoteExecution(new Int(i), computables(fileNo))
+         {void remoteExecutionBody()
+           {new I()
+             {void a()
+               {try (DataOutputStream out = new Out().out)
+                 {for(int j = 0; j < nodeSize; ++j) out.writeInt(m[I*nodeSize+j]);
+                 }
+                catch(Exception E) {stop("Unable to write memory from area:", I, "to file:", File,  E, traceBack(E));}
+               }
+              boolean trace() {return false;}
+             };
+           }
+         };
+       }
+
+      new RemoteExecution(usedChainAreaInt, computables(fileNo, refUsedChain.base))
+       {void remoteExecutionBody()
+         {new I()
+           {void a()
+             {try (DataOutputStream out = new Out().out)
+               {final int s = refUsedChain.getStart();
+                for(int i = 0; i < build.unitsNeededForFree; ++i) out.writeInt(m[s+i]);
+               }
+              catch(Exception E) {stop("Unable to write free chain to file:", File,  E, traceBack(E));}
+             }
+            boolean trace() {return false;}
+           };
+         }
+       };
+      new Put( countArea(), refCount .getCurrentStart(), "count");
+      new Put(heightArea(), refHeight.getCurrentStart(), "height");
+      freeAllLocks();
+     }
+    else                                                                                                                // Dump memory in non client server mode
+     {dumpMemory(File+(FileNo != null ? FileNo.i() : ""));
+     }
+   }
+
   void saveTree(DataOutputStream Out) throws Exception                                                                  // Write a description of the current state of the tree to an output stream
    {Out.writeBoolean(immediate);
     Out.    writeInt(maxLeafSize);
@@ -1683,7 +1683,7 @@ Height        :    1
     test_tree(false);
    }
 
-  static void test_insert (boolean Ex)
+  static void test_insertAscending (boolean Ex)
    {sayCurrentTestName();
 
     final int  N = 32;
@@ -1736,6 +1736,7 @@ Height        :    1
         final FindLeafForNextKey n_1 = new FindLeafForNextKey(new Int(1)); n_1.leaf.ok(3);
         final FindLeafForNextKey n_2 = new FindLeafForNextKey(new Int(2)); n_2.leaf.ok(4);
 
+        usedChainCount().ok(21);
         delete(new Int(16));
 
         //stop(printTree());
@@ -1766,8 +1767,9 @@ Height        :    1
 (3,9,0)       (4,9,1)       (7,9,5)         (8,9)      (10,14,0)        (6,14,1)           (12,14)       (15,21,0)        (11,21,1)        (17,21,5)           (18,21)         (22,5,0)       (16,5,1)       (24,5,5)         (2,5)|
 """);
 
-        ok(()->mainMemoryMd5Sum(), "174b896e6f6bb015d1fcb6030f6835ac");                                                 // Confirm that main memory in immediate and delayed modes arrives at the same state
+        ok(()->mainMemoryMd5Sum(), "8dc6fda582ce0936820c4c64d964d278");                                                 // Confirm that main memory in immediate and delayed modes arrives at the same state
 
+        usedChainCount().ok(20);
         freeAllLocks();
         maxSteps(9_999_999);
         execute();
@@ -1775,9 +1777,9 @@ Height        :    1
      };
    }
 
-  static void test_insert ()
-   {          test_insert(true);
-              test_insert(false);
+  static void test_insertAscending()
+   {          test_insertAscending(true);
+              test_insertAscending(false);
    }
 
   static void test_insertMerged(boolean Ex)
@@ -1815,6 +1817,7 @@ Height        :    1
 1,2,3,4    5,6,7,8    9,10,11,12    13,14,15,16    17,18,19,20    21,22,23,24    25,26,27,28    29,30,31,32|
 """);
 
+        usedChainCount().ok(11);
         maxSteps(9_999_999);
         execute();
        }
@@ -1860,6 +1863,7 @@ Height        :    1
 1,2,3,4    5,6,7,8    9,10,11,12    13,14,15,16    17,18,19,20    21,22,23,24    25,26,27,28    29,30,31,32|
 """);
 
+        usedChainCount().ok(11);
         maxSteps(9_999_999);
         execute();
        }
@@ -1918,6 +1922,7 @@ Height        :    1
 """);
 
         freeAllLocks();
+        usedChainCount().ok(15);
         maxSteps(9_999_999);
         execute();
        }
@@ -4448,7 +4453,7 @@ Leaf   at:  12 size:   2, count:   2
 
   static void oldTests()                                                                                                // Tests thought to be in good shape
    {if (runTest( 1)) test_tree();
-    if (runTest( 2)) test_insert();
+    if (runTest( 2)) test_insertAscending();
     if (runTest( 3)) test_insertMerged();
     if (runTest( 4)) test_insertReverse();
     if (runTest( 5)) test_insertRandom32();
@@ -4483,8 +4488,7 @@ Leaf   at:  12 size:   2, count:   2
 
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
-    //test_saveReload();
-    test_deleteRandom32();
+    test_insertAscending();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
