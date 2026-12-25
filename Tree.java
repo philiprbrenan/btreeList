@@ -1695,6 +1695,7 @@ Height        :    1
        {new ForCount(One, new Int(N+1))
          {void body(Int Index)
            {insert(Index, Index.Mul(11));
+            count().ok(Index);
             dumpProgramState("AAAA");
            }
          };
@@ -1793,9 +1794,11 @@ Height        :    1
        {new ForCount(One, new Int(N+1))
          {void body(Int Index)
            {insert(Index, Index);
+            count().ok(Index);
             dumpProgramState("AAAA");
            }
          };
+        count().ok(N);
 
         //stop(mainMemoryMd5Sum(), printTree(), showTree());
         ok(()->mainMemoryMd5Sum(), "5ef587a3fbfafdd67e8f1fda4650a7e2");
@@ -1839,10 +1842,12 @@ Height        :    1
      {protected void treeCode()
        {new ForCount(new Int(N))
          {void body(Int Index)
-           {insert(new Int(N).Sub(Index), Index);
+           {count().ok(Index);
+            insert(new Int(N).Sub(Index), Index);
             dumpProgramState("AAAA");
            }
          };
+        count().ok(N);
 
         //stop(mainMemoryMd5Sum(), printTree(), showTree());
         ok(()->mainMemoryMd5Sum(), "c77be477fa2908e48dd37521163e1612");
@@ -1897,10 +1902,12 @@ Height        :    1
               boolean trace() {return false;}
              };
             k.TW();                                                                                                     // Write key into variable
+            count().ok(Index);
             insert(k, Index);
             dumpProgramState("AAAA");
            }
          };
+        count().ok(N);
 
         //stop(mainMemoryMd5Sum(), printTree(), showTree());
         ok(()->mainMemoryMd5Sum(), "3531d261f12854c8f0c995f8314c29be");
@@ -1960,6 +1967,7 @@ Height        :    1
                }
              }
            };
+          count().ok(N);
           dumpMemory(saveFile);
          }
         dumpProgramState("BBBB");
@@ -1972,6 +1980,7 @@ Height        :    1
            {final Int k = Index.Inc();
             final FirstEntry f = new FirstEntry();
             f.key.ok(k);
+            count().ok(new Int(N).sub(Index));
             delete(k).ok(k.Mul(11));
             if (Ex) s.append(printTree());
 
@@ -2001,6 +2010,7 @@ Height        :    1
              }
            }
          };
+        count().ok(0);
         final FirstEntry F = new FirstEntry(); F.key.valid().ok(false);
 
         //stop(m);
@@ -2273,6 +2283,7 @@ f0bdec5c2662636da2e1303857c62718
         new ForCount(new Int(N))
          {void body(Int Index)
            {final Int k = new Int(N).Sub(Index);
+            count().ok(k);
             delete(k).ok(k.Mul(11));
             if (Ex) s.append(printTree());
             new I() {void a() {m.append(mainMemoryMd5Sum()+"\n");} boolean trace() {return false;}};
@@ -2295,6 +2306,7 @@ f0bdec5c2662636da2e1303857c62718
             dumpProgramState("BBBB");
            }
          };
+        count().ok(0);
 
         //stop(m);
         ok(()->m, """
@@ -3083,6 +3095,7 @@ Leaf   at:  12 size:   2, count:   2
        {new ForCount(One, new Int(N+1))
          {void body(Int Index)
            {insert(Index, Index.Mul(11));
+            count().ok(Index);
             new I() {void a() {ok(countLocks(), 1); } boolean trace() {return false;}};
             freeAllLocks();
            }
@@ -3164,10 +3177,12 @@ Leaf   at:  12 size:   2, count:   2
          {void body(Int Index)
            {final Int k = new Int(N+1).Sub(Index);
             insert(Index, Index.Mul(11));
+            count().ok(Index);
             new I() {void a() {ok(countLocks(), 1); } boolean trace() {return false;}};
             freeAllLocks();
            }
          };
+        count().ok(0);
         dumpMainMemory(resultsFile);
         maxSteps(9_999_999);
         execute();
@@ -3257,6 +3272,7 @@ Leaf   at:  12 size:   2, count:   2
 
             final Int d = k.Mul(11);
             insert(k, d);
+            count().ok(Index);
             new I() {void a() {ok(countLocks(), 1); } boolean trace() {return false;}};
             freeAllLocks();
            }
@@ -3336,13 +3352,15 @@ Leaf   at:  12 size:   2, count:   2
        {dumpMainMemory(f, new Int("FileNo").set(0));
         new ForCount(One, new Int("FileNo").set(N+1))
          {void body(Int Index)
-           {final Bint d = delete(Index);
+           {count().ok(new Int(N).sub(Index));
+            final Bint d = delete(Index);
             d.i().ok(Index.Mul(11));
             new I() {void a() {ok(countLocks(), 0); } boolean trace() {return false;}};
 
             dumpMainMemory(f, Index);
            }
          };
+        count().ok(0);
         maxSteps(9_999_999);
         execute();
        }
@@ -3704,11 +3722,13 @@ Leaf   at:  12 size:   2, count:   2
           dumpMainMemory(F, new Int("FileNo").set(0));
           new ForCount(One, new Int(N+1))
            {void body(Int Index)
-             {delete(Index).i().ok(Index.Mul(11));
+             {count().ok(new Int(N).sub(Index));
+              delete(Index).i().ok(Index.Mul(11));
               new I() {void a() {ok(countLocks(), 0); } boolean trace() {return false;}};
               dumpMainMemory(F, Index);
              }
            };
+          count().ok(0);
          }
        };
      }
@@ -3727,13 +3747,15 @@ Leaf   at:  12 size:   2, count:   2
        {dumpMainMemory(f, new Int("FileNo").set(0));
         new ForCount(One, new Int("FileNo").set(N+1))
          {void body(Int Index)
-           {final Int k = new Int(N).Sub(Index).inc();
+           {count().ok(new Int(N).sub(Index));
+            final Int k = new Int(N).Sub(Index).inc();
             final Bint d = delete(k);
             d.i().ok(k.Mul(11));
 
             dumpMainMemory(f, Index);
            }
          };
+        count().ok(0);
         maxSteps(9_999_999);
         execute();
         //say("AAAA", printTree());
@@ -4129,12 +4151,14 @@ Leaf   at:  12 size:   2, count:   2
               boolean trace() {return false;}
              };
             k.TW();                                                                                                     // Write key into variable
+            count().ok(new Int(N).sub(Index));
             delete(k).ok(k.Mul(11));
             new I() {void a() {ok(countLocks(), 0); } boolean trace() {return false;}};
 
             dumpMainMemory(f, Index);
            }
          };
+        count().ok(0);
         maxSteps(9_999_999);
         execute();
         //say("AAAA", printTree());
@@ -4491,7 +4515,9 @@ Leaf   at:  12 size:   2, count:   2
 
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
-    test_csInsertAscending();
+    //test_csInsertAscending();
+    test_insertAscending();
+    test_deleteDescending();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
