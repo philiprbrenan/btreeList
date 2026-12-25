@@ -410,8 +410,8 @@ public class BitSet extends Program                                             
        {p.set(One ? (Low ? childLowOne(p)  : childHighOne(p))                                                           // Lower level bit
                   : (Low ? childLowZero(p) : childHighZero(p)));
         new If (getBitNC(p))                                                                                            // Take the preferred side if it holds the bit being sought, else step sideways to the other side
-         {void Then() {if (One)  p.set(p); else if (Low) p.inc(); else p.dec();}
-          void Else() {if (!One) p.set(p); else if (Low) p.inc(); else p.dec();}
+         {void Then() {if ( One) {} else if (Low) p.inc(); else p.dec();}
+          void Else() {if (!One) {} else if (Low) p.inc(); else p.dec();}
          };
        }
      };
