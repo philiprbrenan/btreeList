@@ -897,7 +897,7 @@ class Tree extends Program                                                      
                  }
                 void Else()
                  {b.stepDownAndDeleteRemote(key);                                                                       // The empty stalk terminates in the body of a branch so we can remove it
-                  free(q);                                                                                              // Free the empty child
+                  new If (q.ne(0)) {void Then() {free(q);}};                                                            // Free the empty child, unless it is the root which squashRoot will deal with
                  }
                };
              }
@@ -1555,10 +1555,10 @@ class Tree extends Program                                                      
   static void test_tree(boolean Ex)
    {sayCurrentTestName();
     final Tree t = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(4).immediate(Ex));
-                                           t.usedChain.countAllOnes().ok(1);
-    final Leaf   a = t.leaf(t.root());     t.usedChain.countAllOnes().ok(1);
-    final Leaf   b = t.leaf();             t.usedChain.countAllOnes().ok(2);
-    final Branch c = t.branch();           t.usedChain.countAllOnes().ok(3);
+                                           t.usedChainCount().ok(1);
+    final Leaf   a = t.leaf(t.root());     t.usedChainCount().ok(1);
+    final Leaf   b = t.leaf();             t.usedChainCount().ok(2);
+    final Branch c = t.branch();           t.usedChainCount().ok(3);
     a.insert(t.new Int(2), t.new Int(22)); t.countInc();
     b.insert(t.new Int(4), t.new Int(44)); t.countInc();
     c.insert(t.new Int(5), t.new Int(55));
@@ -1965,6 +1965,23 @@ Height        :    1
             f.key.ok(k);
             delete(k).ok(k.Mul(11));
             if (Ex) s.append(printTree());
+
+            final Int c = usedChainCount();                                                                             // Check the used chain counts
+            new I()
+             {void a()
+               {final int i = Index.i(), C = c.i();
+                if (i >=  0 && i <=  2) ok(C, 11);
+                if (i >=  3 && i <=  6) ok(C, 10);
+                if (i >=  7 && i <= 10) ok(C,  9);
+                if (i >= 11 && i <= 14) ok(C,  8);
+                if (i >= 15 && i <= 18) ok(C,  5);
+                if (i >= 19 && i <= 22) ok(C,  4);
+                if (i >= 23 && i <= 26) ok(C,  3);
+                if (i >= 27)            ok(C,  1);
+               }
+              boolean trace() {return false;}
+             };
+
             new I() {void a() {m.append(mainMemoryMd5Sum()+"\n");} boolean trace() {return false;}};
             dumpProgramState("BBBB");
             if (immediate())
@@ -1979,6 +1996,9 @@ Height        :    1
 
         //stop(m);
         ok(()->m, """
+c05dab754b505f7ec214edf8124752e7
+e46c186c5f519a1d572dff26edb6b8aa
+eb673f653bf8cc598d19cc5c919228b4
 85b9e5824cfbe274e0c9149884151b68
 7503cb1af2aa0bb0469fa816ba075543
 c4389fae0ae1aed316d01f4cad2d3c02
@@ -2247,6 +2267,22 @@ f0bdec5c2662636da2e1303857c62718
             delete(k).ok(k.Mul(11));
             if (Ex) s.append(printTree());
             new I() {void a() {m.append(mainMemoryMd5Sum()+"\n");} boolean trace() {return false;}};
+            final Int c = usedChainCount();                                                                             // Check the used chain counts
+say("AAAA", k.i(), c.i());
+//            new I()
+//             {void a()
+//               {final int i = Index.i(), C = c.i();
+//                if (i >=  0 && i <=  2) ok(C, 11);
+//                if (i >=  3 && i <=  6) ok(C, 10);
+//                if (i >=  7 && i <= 10) ok(C,  9);
+//                if (i >= 11 && i <= 14) ok(C,  8);
+//                if (i >= 15 && i <= 18) ok(C,  5);
+//                if (i >= 19 && i <= 22) ok(C,  4);
+//                if (i >= 23 && i <= 26) ok(C,  3);
+//                if (i >= 27)            ok(C,  1);
+//               }
+//              boolean trace() {return false;}
+//             };
 
             dumpProgramState("BBBB");
            }
@@ -4432,7 +4468,7 @@ Leaf   at:  12 size:   2, count:   2
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
     //test_saveReload();
-    test_deleteAscending();
+    test_deleteDescending();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
