@@ -316,15 +316,25 @@ public class BitSet extends Program                                             
   private int      base_zero ()        {return posZero(0);}                                                             // Start of the zeros tree
   private int       base_one ()        {return posOne (0);}                                                             // Start of the ones tree
 
-  private final boolean F = false;                                                                                      // No need to load the target value as we are going to overwrite it so we only need to address it
-  private Int       pos_zero (Int P) {final Int r = new Int("pos_zero" );         P.S(); new I() {void a() {jt(r, posZero        [P.sourceInt()]);} String v() {return vt(r, pzArray );}}; r.TW(); return new Int(new Int.Constant(), "pos_zero",         r);} // Position in the current row in the zeros tree
-  private Int        pos_one (Int P) {final Int r = new Int("pos_one"  );         P.S(); new I() {void a() {jt(r, posOne         [P.sourceInt()]);} String v() {return vt(r, poArray );}}; r.TW(); return new Int(new Int.Constant(), "pos_one",          r);} //N Position in the current row in the ones tree
-  private Int  limitUpperOne (Int P) {final Int r = new Int("one  upper limit" ); P.S(); new I() {void a() {jt(r, limitsUpperOne [P.sourceInt()]);} String v() {return vt(r, luoArray);}}; r.TW(); return new Int(new Int.Constant(), "one  upper limit", r);} // Upper limit of the current row in the ones tree
-  private Int limitUpperZero (Int P) {final Int r = new Int("zero upper limit");  P.S(); new I() {void a() {jt(r, limitsUpperZero[P.sourceInt()]);} String v() {return vt(r, luzArray);}}; r.TW(); return new Int(new Int.Constant(), "zero upper limit", r);} // Upper limit of the current row in the zeros tree
-  private Int  limitLowerOne (Int P) {final Int r = new Int("one  lower limit" ); P.S(); new I() {void a() {jt(r, limitsLowerOne [P.sourceInt()]);} String v() {return vt(r, lloArray);}}; r.TW(); return new Int(new Int.Constant(), "one  lower limit", r);} // Lower limit of the current row in the ones tree
-  private Int limitLowerZero (Int P) {final Int r = new Int("zero lower limit");  P.S(); new I() {void a() {jt(r, limitsLowerZero[P.sourceInt()]);} String v() {return vt(r, llzArray);}}; r.TW(); return new Int(new Int.Constant(), "zero lower limit", r);} //N Lower limit of the current row in the zeros tree
-  private Int      heightOne (Int P) {final Int r = new Int("one  height" );      P.S(); new I() {void a() {jt(r, heightOne      [P.sourceInt()]);} String v() {return vt(r, hoArray );}}; r.TW(); return new Int(new Int.Constant(), "one  height",      r);} // Height of the specified position in the ones tree
-  private Int     heightZero (Int P) {final Int r = new Int("zero height");       P.S(); new I() {void a() {jt(r, heightZero     [P.sourceInt()]);} String v() {return vt(r, hzArray );}}; r.TW(); return new Int(new Int.Constant(), "zero height",      r);} // Height of the specified position in the zeros tree
+  private Int       pos_zero (Int P) {return table(P, "pos_zero",         posZero,         pzArray);}                   // Position in the current row in the zeros tree
+  private Int        pos_one (Int P) {return table(P, "pos_one",          posOne,          poArray);}                   // Position in the current row in the ones tree
+  private Int  limitUpperOne (Int P) {return table(P, "one  upper limit", limitsUpperOne,  luoArray);}                  // Upper limit of the current row in the ones tree
+  private Int limitUpperZero (Int P) {return table(P, "zero upper limit", limitsUpperZero, luzArray);}                  // Upper limit of the current row in the zeros tree
+  private Int  limitLowerOne (Int P) {return table(P, "one  lower limit", limitsLowerOne,  lloArray);}                  // Lower limit of the current row in the ones tree
+  private Int limitLowerZero (Int P) {return table(P, "zero lower limit", limitsLowerZero, llzArray);}                  // Lower limit of the current row in the zeros tree
+  private Int      heightOne (Int P) {return table(P, "one  height",      heightOne,       hoArray );}                  // Height of the specified position in the ones tree
+  private Int     heightZero (Int P) {return table(P, "zero height",      heightZero,      hzArray );}                  // Height of the specified position in the zeros tree
+
+  private Int table (Int P, String Name, int[] Table, String Verilog)                                                   // Look up the specified position in the specified table
+   {final Int r = new Int(Name);
+    P.S();                                                                                                              // Load the value of the source domain value to be mapped to the target range
+    new I()                                                                                                             // Look up the target corresponding to the source
+     {void a() {jt(r, Table[P.sourceInt()]);}
+      String v() {return vt(r, Verilog);}
+     };
+    r.TW();                                                                                                             // Save the looked up value
+    return new Int(new Int.Constant(), Name, r);                                                                        // Return the looked up value as a constant
+   }
 
   private void   jt (Int R, int I)    {R.targetInt(I); R.setValid(); jTrace(f("%8d "+R.name, currentPc()));}            // Java trace of array lookups
   private String vt (Int R, String V) {return V +                    vTrace(  "%8d "+R.name, "pc"        );}            // Verilog trace of array lookup - cannot get the looked up value yet because of non blocking assign
