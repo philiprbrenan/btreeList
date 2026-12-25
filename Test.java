@@ -149,8 +149,8 @@ public class Test                                                               
        {treeMap.put(key.trim(), properties.getProperty(key).trim());                                                    // Normalize keys and values
        }
      }
-    catch(Exception E)
-     {stop("Unable to read properties:", E, traceBack(E));
+    catch(Exception X)
+     {stop("Unable to read properties:", X, traceBack(X));
      }
     return treeMap;                                                                                                     // Return treemap
    }
@@ -161,7 +161,9 @@ public class Test                                                               
       final byte[]        b = m.digest(text.getBytes("UTF-8"));
       return HexFormat.of().formatHex(b);
      }
-    catch(Exception e) {stop(e);}
+    catch (Exception X)
+     {stop("Unable to create md5 sum of text", X, traceBack(X));
+     }
     return null;
    }
 
@@ -173,7 +175,9 @@ public class Test                                                               
       final byte[] b = m.digest((""+s).getBytes("UTF-8"));
       return HexFormat.of().formatHex(b);
      }
-    catch(Exception e) {stop(e);}
+    catch (Exception X)
+     {stop("Unable to create md5 sum of array.", X, traceBack(X));
+     }
     return null;
    }
 
@@ -181,7 +185,9 @@ public class Test                                                               
    {try
      {return HexFormat.of().formatHex(MessageDigest.getInstance("MD5").digest(Files.readAllBytes(Path.of(File))));
      }
-    catch(Exception e) {stop(e);}
+    catch (Exception X)
+     {stop("Unable to create md5 sum of file:", File, X, traceBack(X));
+     }
     return null;
    }
 
@@ -834,8 +840,8 @@ public class Test                                                               
          }
         matches = true;                                                                                                 // Files are identical
        }
-      catch (IOException e)
-       {stop(e);
+      catch (IOException X)
+       {stop("Unable to compare files:", a, b, X, traceBack(X));
        }
      }
    }
@@ -846,8 +852,8 @@ public class Test                                                               
       for(String s:  Files.readAllLines(Paths.get(FilePath))) S.push(s);
       return S;
      }
-    catch (Exception e)
-     {stop("Cannot read file", FilePath, e);
+    catch (Exception X)
+     {stop("Unable to read file:", FilePath, X, traceBack(X));
      }
     return null;
    }
@@ -859,7 +865,7 @@ public class Test                                                               
 
   static String tempFile ()                                                                                             // Create a temporary file
    {try  {return ""+File.createTempFile("zzz", "111");}
-    catch(Exception e) {stop(e);}
+    catch(Exception X) {stop("Unable to make temporary file:", X, traceBack(X));}
     return null;
    }
 
@@ -869,13 +875,22 @@ public class Test                                                               
       Files.write(Paths.get(FilePath), (""+String).getBytes(), StandardOpenOption.CREATE, StandardOpenOption.APPEND);
       filesWritten.add     (FilePath);
      }
-    catch (Exception e)
-     {stop("Cannot append to file", FilePath, e);
+    catch (Exception X)
+     {stop("Unable to append to file:", FilePath, X, traceBack(X));
      }
    }
 
   static void appendFile (String FilePath, String String)                                                               // Append a string to a file
    {appendFile(FilePath, new StringBuilder(String));
+   }
+
+  static void addToFile (String Target, String Source)                                                                  // Append the source file to the target file
+   {try
+     {Files.write(Path.of(Target), Files.readAllBytes(Path.of(Source)), StandardOpenOption.APPEND);
+     }
+    catch (Exception X)
+     {stop("Unable to add this file to the file specified:", Source, Target, X, traceBack(X));
+     }
    }
 
   static String writeFile (String FilePath, StringBuilder String)                                                       // Write a string builder to a file
@@ -884,8 +899,8 @@ public class Test                                                               
       Files.write(Paths.get(FilePath), String.toString().getBytes());
       filesWritten.add(FilePath);
      }
-    catch (Exception e)
-     {stop("Cannot write file", FilePath, e);
+    catch (Exception X)
+     {stop("Unable to write to file:", FilePath, X, traceBack(X));
      }
     return FilePath;
    }
@@ -898,8 +913,8 @@ public class Test                                                               
    {try
      {Files.delete(Paths.get(FilePath));
      }
-    catch (Exception e)
-     {if (required) stop("Cannot delete file", FilePath, e);
+    catch (Exception X)
+     {if (required) stop("Cannot delete file", FilePath, X, traceBack(X));
      }
     return FilePath;
    }
@@ -910,11 +925,11 @@ public class Test                                                               
    {try
      {Files.createDirectories(Paths.get(Folder));
      }
-    catch (FileAlreadyExistsException e)
-     {stop("Cannot make path", Folder, e);
+    catch (FileAlreadyExistsException X)
+     {stop("Cannot make path", Folder, X, traceBack(X));
      }
-    catch (Exception e)
-     {stop("Cannot make path", Folder, e);
+    catch (Exception X)
+     {stop("Cannot make path", Folder, X, traceBack(X));
      }
     return Folder;
    }
@@ -957,10 +972,10 @@ public class Test                                                               
          }
        });
      }
-    catch (NoSuchFileException        e) {}                                                                             // Folder does not exist
-    catch (DirectoryNotEmptyException e) {}                                                                             // Folder exists but is not empty
-    catch (Exception                  e)
-     {stop("Cannot find files under", FilePath, e);
+    catch (NoSuchFileException        X) {}                                                                             // Folder does not exist
+    catch (DirectoryNotEmptyException X) {}                                                                             // Folder exists but is not empty
+    catch (Exception                  X)
+     {stop("Unable to find files under:", FilePath, X, traceBack(X));
      }
    }
 
@@ -1122,8 +1137,8 @@ public class Test                                                               
          }
         message = "Compressed "+read+" bytes from "+sourceFile+" to "+compressedFile;
        }
-      catch (IOException E)
-       {stop("Unable to compress file:", sourceFile, "to", compressedFile, E, traceBack(E));
+      catch (IOException X)
+       {stop("Unable to compress file:", sourceFile, "to", compressedFile, X, traceBack(X));
        }
      }
    }
@@ -1155,7 +1170,7 @@ public class Test                                                               
   static void sleep(double TimeOut)                                                                                     // Sleep for seconds
    {final int t = (int)(TimeOut * 1000);                                                                                // Time is specified in seconds which should be converted to milliseconds
     try {Thread.sleep(t);}                                                                                              // Wait briefly before checking again
-    catch (Exception E) {stop("Unable to sleep for specified time in millisecond:", TimeOut);}                          // Describe any errors that arose
+    catch (Exception X) {stop("Unable to sleep for specified time in millisecond:", TimeOut, X, traceBack(X));}         // Describe any errors that arose
    }
 
 //D1 Memory                                                                                                             // Print log messages
