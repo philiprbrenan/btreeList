@@ -359,42 +359,6 @@ class Slots extends Program                                                     
 
 //D4 Compact                                                                                                            // Compact slots to the left or right
 
-  void compactSlotsLeft ()                                                                                              // Compact the slots to the left hand side
-   {new RemoteExecution(at, computables(mainMemoryRef))
-     {void remoteExecutionBody()
-       {new If (empty().flip())                                                                                         // Compact slots
-         {void Then() {}                                                                                                // Nothing to compact as empty
-           {new For(NumberOfKeys)                                                                                       // No need to make any more than this number of moves
-             {void body(Int Index, Bit Continue)
-               {final Bint s = usedSlotsToKeys.firstZero();                                                             // First empty slot which will be different each time
-                final Bint S = usedSlotsToKeys.nextOne(s.i());                                                          // Next used slot beyond first empty slot
-                moveSlot(s, S, Continue);
-               }
-             };
-           }
-         };
-       }
-     };
-   }
-
-  void compactSlotsRight ()                                                                                             // Compact the slots to the right hand side
-   {new RemoteExecution(at, computables(mainMemoryRef))
-     {void remoteExecutionBody()
-       {new If (empty().flip())                                                                                         // Compact slots
-         {void Then() {}                                                                                                // Nothing to compact as empty
-           {new For(NumberOfKeys)                                                                                       // No need to make any more than this number of moves
-             {void body(Int Index, Bit Continue)
-               {final Bint s = usedSlotsToKeys.lastZero();                                                              // Last empty slot
-                final Bint S = usedSlotsToKeys.prevOne(s.i());                                                          // Previously used slot beyond last empty one
-                moveSlot(s, S, Continue);
-               }
-             };
-           }
-         };
-       }
-     };
-   }
-
   abstract class CompactData                                                                                            // Compact the data associated with a set of slots to match the keys
    {final Int source = new Int("source position");
     final Int target = new Int("target position");
@@ -402,8 +366,31 @@ class Slots extends Program                                                     
     void set(Int Source, Int Target) {source.set(Source); target.set(Target);}
    }
 
-//void compactKeysLeft () {compactKeysLeft(null);}                                                                      // Compact the keys to the left using as few moves as possible
-  void compactKeysLeft (CompactData CompactData)                                                                        // Compact the keys to the left using as few moves as possible while allowing the caller to observe the moves made
+  void  compactSlotsLeft () {compactSlots(true );}                                                                      // Compact the slots to the left hand side
+  void compactSlotsRight () {compactSlots(false);}                                                                      // Compact the slots to the right hand side
+
+  private void compactSlots (boolean Left)                                                                              // Compact the slots to the left hand side if Left, else to the right hand side
+   {new RemoteExecution(at, computables(mainMemoryRef))
+     {void remoteExecutionBody()
+       {new If (empty().flip())                                                                                         // Compact slots
+         {void Then() {}                                                                                                // Nothing to compact as empty
+           {new For(NumberOfKeys)                                                                                       // No need to make any more than this number of moves
+             {void body(Int Index, Bit Continue)
+               {final Bint s = Left ? usedSlotsToKeys.firstZero()    : usedSlotsToKeys.lastZero();                      // First empty slot from the left, or last empty slot from the right, which will be different each time
+                final Bint S = Left ? usedSlotsToKeys.nextOne(s.i()) : usedSlotsToKeys.prevOne(s.i());                  // Next used slot beyond the empty slot towards the side being compacted from
+                moveSlot(s, S, Continue);
+               }
+             };
+           }
+         };
+       }
+     };
+   }
+
+  void compactKeysLeft  (CompactData CompactData) {compactKeys(true,  CompactData);}                                    // Compact the keys to the left using as few moves as possible while allowing the caller to observe the moves made
+  void compactKeysRight (CompactData CompactData) {compactKeys(false, CompactData);}                                    // Compact the keys to the right using as few moves as possible while allowing the caller to observe the moves made
+
+  private void compactKeys (boolean Left, CompactData CompactData)                                                      // Compact the keys to the left if Left, else to the right, using as few moves as possible while allowing the caller to observe the moves made
    {new RemoteExecution(at, computables(mainMemoryRef))
      {void remoteExecutionBody()
        {new If (empty().flip())                                                                                         // Keys cannot be compacted if the slots are full or empty
@@ -412,9 +399,9 @@ class Slots extends Program                                                     
              {void Then()
                {new For(NumberOfKeys)                                                                                   // No need to make any more than this number of moves
                  {void body(Int Index, Bit Continue)
-                   {final Bint k = usedKeys .firstZero();                                                               // First empty key
-                    final Bint K = usedKeys .lastOne();                                                                 // Last used key so we get the longest possible move
-                    new If (K.i().gt(k.i()))                                                                            // Compaction possible
+                   {final Bint k = Left ? usedKeys.firstZero() : usedKeys.lastZero();                                   // First empty key from the left, or last empty key from the right
+                    final Bint K = Left ? usedKeys.lastOne()   : usedKeys.firstOne();                                   // Furthest used key so we get the longest possible move
+                    new If (Left ? K.i().gt(k.i()) : K.i().lt(k.i()))                                                   // Compaction possible
                      {void Then()
                        {moveKey(k, K, Continue);
                         if (CompactData != null)                                                                        // Compact the data to match
@@ -433,35 +420,7 @@ class Slots extends Program                                                     
      };
    }
 
-  void compactKeysRight (CompactData CompactData)                                                                       // Compact the keys to the right using as few moves as possible while allowing the caller to observe the moves made
-   {new RemoteExecution(at, computables(mainMemoryRef))
-     {void remoteExecutionBody()
-       {new If (empty().flip())                                                                                         // Keys cannot be compacted if the slots are full or empty
-         {void Then()
-           {new If (full().flip())                                                                                      // Keys cannot be compacted if the slots are full or empty
-             {void Then()
-               {new For(NumberOfKeys)                                                                                   // No need to make any more than this number of moves
-                 {void body(Int Index, Bit Continue)
-                   {final Bint k = usedKeys .lastZero();                                                                // Last empty key
-                    final Bint K = usedKeys .firstOne();                                                                // First used key so we get the longest possible move
-                    new If (K.i().lt(k.i()))                                                                            // Compaction possible
-                     {void Then()
-                       {moveKey(k, K, Continue);
-                        if (CompactData != null)                                                                        // Compact the data to match
-                         {CompactData.set(K.i(), k.i());
-                          CompactData.update();
-                         }
-                       }
-                     };
-                   }
-                 };
-               }
-             };
-           }
-         };
-       }
-     };
-   }
+//D4 Redistribute                                                                                                       // Redistribute slots to leave room for nearby future insertions, ideally compacting only congested areas to the left or right rather than redistributing the entire node.
 
   void redistribute ()                                                                                                  // Improve insert performance by making the slots sparse while leaving the keys in their current positions
    {new RemoteExecution(at, computables(mainMemoryRef))
