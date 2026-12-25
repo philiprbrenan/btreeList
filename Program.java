@@ -3275,7 +3275,7 @@ endmodule
      }
 
     ByteBuffer packResponse ()                                                                                          // Pack the response from the server and send it back to the client
-     {final ByteBuffer b = ByteBuffer.allocate(1<<10);
+     {final ByteBuffer b = ByteBuffer.allocate(remoteExecutionBufferSize);
       pack(b, outParameters, false);
       return b;
      }                                                                                                                  // Format the request and end it to the server
