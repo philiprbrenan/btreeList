@@ -55,7 +55,7 @@ class Tree extends Program                                                      
     Branch.Build             branch;
     Leaf  .Build               leaf;
     int         unitsNeededForNodes;                                                                                    // Bytes needed for all the nodes
-    int          unitsNeededForFree;                                                                                    // Bytes needed for free chain
+    int          unitsNeededForFree;                                                                                    // Bytes needed for used chain
     AddressToArea     addressToArea;                                                                                    // Translate addresses in main memory to areas of memory controlled by each server
     MemoryPositions memoryPositions;                                                                                    // Layout of memory
 
@@ -69,7 +69,7 @@ class Tree extends Program                                                      
 
     Program.Build build()                                                                                               // Describe the program used to execute the tree algorithm
      {final Program.Build p = new Program.Build();                                                                      // Description of containing program
-      usedChain             = new BitSet .Build().bitSize(numberOfNodes); usedChain.build();                            // Size of free chain
+      usedChain             = new BitSet .Build().bitSize(numberOfNodes); usedChain.build();                            // Size of used chain
       branch                = new Branch .Build().maxSize(maxBranchSize); branch   .build();                            // Size of a branch
       leaf                  = new Leaf   .Build().maxSize(maxLeafSize)  ; leaf     .build();                            // Size of a leaf
       leafSize              = leaf.size();
@@ -92,7 +92,7 @@ class Tree extends Program                                                      
 
     class MemoryPositions                                                                                               // Layout of memory
      {final int posNodes     = 0;                                                                                       // A tree consists of nodes: leaves and branches. This field tells us which one we have
-      final int posUsedChain = posNodes     + unitsNeededForNodes;                                                      // Free chain
+      final int posUsedChain = posNodes     + unitsNeededForNodes;                                                      // Used chain
       final int posCount     = posUsedChain + unitsNeededForFree;                                                       // Number of key/value pairs
       final int posHeight    = posCount     + 1;                                                                        // Height of tree
       final int size         = posHeight    + 1;                                                                        // Size of memory holding tree
@@ -103,14 +103,14 @@ class Tree extends Program                                                      
     class AddressToArea extends Program.AddressToArea                                                                   // Translate addresses into areas in memory to be locked
      {Program program;
       final int logTwo;                                                                                                 // Lock number is normally the index of the node
-      final int usedChain;                                                                                              // Lock number for free chain
+      final int usedChain;                                                                                              // Lock number for used chain
       final int count;                                                                                                  // Lock number for count field
       final int height;                                                                                                 // Lock number for height field
       final int nodes;                                                                                                  // Lock number for height field
 
       AddressToArea()                                                                                                   // Overridable convert an address in memory to a lock index
        {logTwo    = logTwoSizeOfNode;                                                                                   // Lock number is normally the index of the node
-        usedChain = memoryPositions.posUsedChain;                                                                       // Lock number for free chain
+        usedChain = memoryPositions.posUsedChain;                                                                       // Lock number for used chain
         count     = memoryPositions.posCount;                                                                           // Lock number for count field
         height    = memoryPositions.posHeight;                                                                          // Lock number for height field
         nodes     = numberOfNodes;                                                                                      // Lock number for height field
@@ -118,7 +118,7 @@ class Tree extends Program                                                      
 
       int addressToArea(int Address)                                                                                    // Overridable convert an address in memory to a lock index
        {if (Address < usedChain) return Address >>> logTwoSizeOfNode;                                                   // Lock number is normally the index of the node
-        if (Address < count)     return numberOfNodes + usedChainOffset;                                                // Lock number for free chain
+        if (Address < count)     return numberOfNodes + usedChainOffset;                                                // Lock number for used chain
         if (Address < height)    return numberOfNodes + countOffset;                                                    // Lock number for count field
                                  return numberOfNodes + heightOffset;                                                   // Lock number for height field
        }
@@ -131,7 +131,7 @@ class Tree extends Program                                                      
          {void Then() {a.down(logTwoSizeOfNode);}                                                                       // Nodes
           void Else()
            {P.new If (Address.lt(count))
-             {void Then() {a.set(numberOfNodes + usedChainOffset);}                                                     // Free chain
+             {void Then() {a.set(numberOfNodes + usedChainOffset);}                                                     // Used chain
               void Else()
                {P.new If (Address.lt(height))
                  {void Then() {a.set(numberOfNodes + countOffset);}                                                     // Count
@@ -171,7 +171,7 @@ class Tree extends Program                                                      
     logTwoSizeOfNode = logTwo(nodeSize);                                                                                // Size of a node in the tree
     mainMemoryRef    = mainMemory.new Ref();                                                                            // Memory used by tree
     refNodes         = mainMemoryRef.step(build.memoryPositions.posNodes);                                              // Memory for nodes
-    refUsedChain     = mainMemoryRef.step(build.memoryPositions.posUsedChain);                                          // Memory for free chain
+    refUsedChain     = mainMemoryRef.step(build.memoryPositions.posUsedChain);                                          // Memory for used chain
     refCount         = mainMemoryRef.step(build.memoryPositions.posCount);                                              // Memory for key count
     refHeight        = mainMemoryRef.step(build.memoryPositions.posHeight);                                             // Memory for height of tree
     mergePath        = new Memory(mnl2(), "mergePath", new Memory.ReadWrite(), null, null);                             // Memory for the steps taken along the merge path - each integer corresponds to the location of a branch in the path from the root to the leaf that should contain the key
@@ -194,14 +194,14 @@ class Tree extends Program                                                      
 
   protected void treeCode () {}                                                                                         // Override to apply code to the tree
 
-  int usedChainArea () {return numberOfNodes + usedChainOffset;}                                                        // Lock number / area for free chain
+  int usedChainArea () {return numberOfNodes + usedChainOffset;}                                                        // Lock number / area for used chain
   int     countArea () {return numberOfNodes + countOffset;}                                                            // Lock number / area for count field
   int    heightArea () {return numberOfNodes + heightOffset;}                                                           // Lock number / area for height field
 
   private int   mnl () {return maximumNumberOfLevels;}                                                                  // Maximum number of levels
   private int  mnl2 () {return maximumNumberOfLevels << 1;}                                                             // Twice the maximum number of levels to make sure that we really do have enough space to describe a path through the tree
 
-  private Int      allocate ()                                                                                          // Allocate a leaf or a branch using the first free node on the free chain
+  private Int      allocate ()                                                                                          // Allocate a leaf or a branch using the first free node on the used chain
    {final Int a = new Int("allocated node");
 
     new RemoteExecution(usedChainAreaInt, false, computables(), a)                                                      // Return index of allocated area
@@ -231,7 +231,7 @@ class Tree extends Program                                                      
 
   private void free (Locatable Free) {free(Free.getLocation());}                                                        // Free a leaf or a branch and invalidate its contents
 
-  Int usedChainCount()                                                                                                  // Count the number of entries on the free chain
+  Int usedChainCount()                                                                                                  // Count the number of entries on the used chain
    {final Int c = new Int("used chain count");
     new RemoteExecution(usedChainAreaInt, false, computables(), c)
      {void remoteExecutionBody()
@@ -291,12 +291,9 @@ class Tree extends Program                                                      
   private Bit isBranch (Int Node) {return checkType(Node, BranchOrLeaf.branch);}                                        // Whether the indexed node a branch
   private Bit   isLeaf (Int Node) {return checkType(Node, BranchOrLeaf.leaf  );}                                        // Whether the indexed node a leaf
 
-  private Bit isBranchLocal (Int Node) {return checkType(Node, BranchOrLeaf.branch);}                                   // Whether the indexed node a branch
-  private Bit   isLeafLocal (Int Node) {return checkType(Node, BranchOrLeaf.leaf  );}                                   // Whether the indexed node a leaf
-
   private Leaf leaf (Int Node) {return leaf(Node, true);}                                                               // Index an existing leaf in memory            confirming that it really is a leaf
   private Leaf leaf (Int Node, boolean Check)                                                                           // Index an existing leaf in memory optionally confirming that it really is a leaf
-   {if (immediate() && Check && !isLeafLocal(Node).b()) stop("Not a leaf:", Node);                                      // Check the location actually holds a leaf
+   {if (immediate() && Check && !isLeaf(Node).b()) stop("Not a leaf:", Node);                                           // Check the location actually holds a leaf
     final Memory.Ref r = mainMemory.new Ref(false).setBase(nodeAddress(Node));                                          // Address leaf
     final Tree    tree = this;                                                                                          // Current tree
 
@@ -320,7 +317,7 @@ class Tree extends Program                                                      
   private Branch branch (Int Node) {return branch(Node, true);}                                                         // Describe an existing branch in memory            confirming that it really is a branch
 
   private Branch branch (Int Node, boolean Check)                                                                       // Describe an existing branch in memory optionally confirming that it really is a branch. This produces a small number of branches in delayed execution mode because branches are reused. In immediate execution mode it produces 15 times as may but as they are released promptly they have little effect on memory usage.  In either case the number of branches produced does not depend on the number of nodes in the tree or the width of a node.   Similar comments apply to leaves.
-   {if (immediate() && Check && !isBranchLocal(Node).b()) stop("Not a branch:", Node);                                  // Check the location actually holds a branch
+   {if (immediate() && Check && !isBranch(Node).b()) stop("Not a branch:", Node);                                       // Check the location actually holds a branch
     final Memory.Ref r = mainMemory.new Ref(false).setBase(nodeAddress(Node));                                          // Address branch
     final Tree   tree = this;                                                                                           // Current tree
 
@@ -694,7 +691,6 @@ class Tree extends Program                                                      
     final Int         leaf = new  Int("leaf");                                                                          // Leaf that should contain the key
     final Int        start = new  Int("start").set(1);                                                                  // Current start position for entries in the path.  We leave some space at the front to insert the details of a split root branch if necessary
     final Int         step = new  Int("step");                                                                          // Current step in the path
-    final Int lastLeftStep = new  Int("last left step");                                                                // The node we arrived at when we last stepped left
     final Bint       split = new Bint("split");                                                                         // The splitting branch is the uppermost branch directly connected to the leaf by intervening full branches which will all have to be split from the top down to permit the splitting of a full leaf
     final Bint        over = new Bint("over");                                                                          // The splitting branch is the uppermost branch directly connected to the leaf by intervening full branches which will all have to be split from the top down to permit the splitting of a full leaf
     final Bit        eqKey = new  Bit("equal key");                                                                     // A branch has a key that is equal to the search key
@@ -708,7 +704,6 @@ class Tree extends Program                                                      
       step.set(start);                                                                                                  // Start recording entries in the path at this point beginning with the root
       mergePath.clear();                                                                                                // Clear the path
       eqKey    .clear();                                                                                                // Clear the equal key indicator to show that so far we have not encountered a branch entry containing the search key
-      lastLeftStep.set(p);
 
       new For(mnl())                                                                                                    // Step down from branch to branch
        {void body(Int Index, Bit Continue)
@@ -858,7 +853,6 @@ class Tree extends Program                                                      
       s.append("split    : "+split+"\n");                                                                               // The splitting branch is the uppermost branch directly connected to the leaf by intervening full branches which will all have to be split from the top down to permit the splitting of a full leaf
       s.append("over     : "+over +"\n");                                                                               // The splitting branch is the uppermost branch directly connected to the leaf by intervening full branches which will all have to be split from the top down to permit the splitting of a full leaf
       s.append("equal key: "+eqKey+"\n");                                                                               // A branch has a key that is equal to the search key
-      s.append("last left: "+lastLeftStep+"\n");                                                                        // The node we stepped into on the last left turn
 
       s.append("Step  Node\n");                                                                                         // Steps along the path
       new ForCount(start, step)
@@ -1490,7 +1484,7 @@ class Tree extends Program                                                      
                {final int s = refUsedChain.getStart();
                 for(int i = 0; i < build.unitsNeededForFree; ++i) out.writeInt(m[s+i]);
                }
-              catch(Exception E) {stop("Unable to write free chain to file:", File,  E, traceBack(E));}
+              catch(Exception E) {stop("Unable to write used chain to file:", File,  E, traceBack(E));}
              }
             boolean trace() {return false;}
            };
@@ -4511,9 +4505,9 @@ Leaf   at:  12 size:   2, count:   2
 
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
-    //test_csInsertAscending();
+    test_csInsertAscending();
     //test_insertAscending();
-    test_csDeleteDescending();
+    //test_csDeleteDescending();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
