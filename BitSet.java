@@ -517,7 +517,6 @@ public class BitSet extends Program                                             
 
   public Bint nextOne (Int Start)                                                                                       // Find the index of the next set bit above the specified start bit. This is the most heavily used routine by far
    {checkInActual(Start);
-    if (immediate()) checkInActual(Start);
     final Bint Next = new Bint("Next");                                                                                 // Next one if any
     final Int  p    = new Int("p").set(Start);                                                                          // Start position
 
@@ -555,7 +554,7 @@ public class BitSet extends Program                                             
    }
 
   public Bint prevOne (Int Start)                                                                                       // Find the index of the previous set bit below the specified bit
-   {if (immediate()) checkInActual(Start);
+   {checkInActual(Start);
     final Bint Prev = new Bint();                                                                                       // Invalid indicates not found
     final Int p     = new Int(Start);                                                                                   // Start position
 
@@ -604,7 +603,6 @@ public class BitSet extends Program                                             
   public Bint nextZero (Int Start)                                                                                      // Find the index of the next clear bit above the specified bit
    {checkInActual(Start);
 
-    if (immediate()) checkInActual(Start);
     final Bint Next = new Bint();                                                                                       // Invalid indicates not found
     final Int  p    = new Int(Start);                                                                                   // Start position
     final Int  Q    = new Int(new Int.Constant(), "Q", p.Inc());
@@ -655,7 +653,6 @@ public class BitSet extends Program                                             
 
   public Bint prevZero (Int Start)                                                                                      // Find the index of the previous clear bit below the specified bit
    {checkInActual(Start);
-    if (immediate()) checkInActual(Start);
     final Bint Prev = new Bint();                                                                                       // Location of previous zero or invalid if there is not one
     final Int  p    = new Int(Start);                                                                                   // Start position in body of bitset
     new If (p.gt(0))                                                                                                    // Not at the start of bitset
