@@ -91,6 +91,24 @@ align perfectly except for the names of the things they act on, that
 is the signal they are one routine written twice and can be collapsed
 without changing the generated code.
 
+Where a routine handles two mirror cases, alignment can go further:
+give each step its own aligned pair of lines, one per direction,
+rather than grouping all of one direction into a block and all of the
+other into another:
+
+```java
+        if (Leaf.this == Left)  Left .copyMergeData(Right, MaxSize.Sub(rc), MaxSize);
+        else                    Right.copyMergeData(Left,  Zero,            lc);
+
+        if (Leaf.this == Left)  Left .slots.mergeFromRightEven(Right.slots);
+        else                    Right.slots.mergeFromLeftEven( Left .slots);
+```
+
+Now the two directions are compared step by step, in adjacent lines,
+with the differing arguments in the same columns. The reader never
+has to hold one block in mind while reading the other, and a step
+that exists in one direction but not the other has nowhere to hide.
+
 Alignment therefore has to be maintained when code is edited, in a
 fixed-width font, comments included. Reformatting that collapses the
 columns â an auto-formatter, a proportional font, tabs rendered at a
