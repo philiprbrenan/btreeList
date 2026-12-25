@@ -3,7 +3,8 @@
 // Philip R Brenan at appaapps dot com, Appa Apps Ltd Inc., 2026
 //----------------------------------------------------------------------------------------------------------------------
 // Optimize merges by merging into the most full node from the least full node
-// use dump memory to improve saveTree so it works in client server mode as well
+// Use dumpMemory to improve saveTree so it works in client server mode as well by using iyt in save tree to produce a empourar file (see Test.java) and then add that file on tot he end of tghe file being produced in TreeSAve instead os just dumpoing meemory from the memory units array
+
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
@@ -197,9 +198,6 @@ class Tree extends Program                                                      
   int     countArea () {return numberOfNodes + countOffset;}                                                            // Lock number / area for count field
   int    heightArea () {return numberOfNodes + heightOffset;}                                                           // Lock number / area for height field
 
-  int   maxLeafSize () {return maxLeafSize;}                                                                            // Maximum size of a leaf
-  int maxBranchSize () {return maxBranchSize;}                                                                          // Maximum size of a branch
-  int numberOfNodes () {return numberOfNodes;}                                                                          // Maximum number of nodes in tree
   private int   mnl () {return maximumNumberOfLevels;}                                                                  // Maximum number of levels
   private int  mnl2 () {return maximumNumberOfLevels << 1;}                                                             // Twice the maximum number of levels to make sure that we really do have enough space to describe a path through the tree
 
@@ -209,7 +207,7 @@ class Tree extends Program                                                      
     new RemoteExecution(usedChainAreaInt, false, computables(), a)                                                      // Return index of allocated area
      {void remoteExecutionBody()
        {final Bint A = usedChain.firstZero();                                                                           // First unused element
-        A.elseStop("No more memory available for allocation of leaves or branches ");                                   // Out of memory check
+        if (immediate() && A.notValid().b()) stop("No more memory available for allocation of leaves or branches");     // Out of memory check
         a.set(A);                                                                                                       // Allocated node
         usedChain.set(a);                                                                                               // Add indexed node to used chain
        }
@@ -4469,7 +4467,7 @@ Leaf   at:  12 size:   2, count:   2
     if (runTest(10)) test_find();
     if (runTest(11)) test_traverse();
     if (runTest(12)) test_csFind();
-    if (runTest(13)) test_csInsertAscending();                                                                          // 993,232 / 932,958 / 872,638 / 799,838 / 778,544 / 757,250 / 742,013 / 726,776 / 699,182 / 665,924 / 654,831
+    if (runTest(13)) test_csInsertAscending();                                                                          // 993,232 / 932,958 / 872,638 / 799,838 / 778,544 / 757,250 / 742,013 / 726,776 / 699,182 / 665,924 / 654,831 / 654,193
     if (runTest(14)) test_csInsertDescending();
     if (runTest(15)) test_csInsertRandom();
     if (runTest(16)) test_csDeleteAscending();
@@ -4493,8 +4491,7 @@ Leaf   at:  12 size:   2, count:   2
 
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
-    test_insertAscending();
-    test_deleteDescending();
+    test_csInsertAscending();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
