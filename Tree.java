@@ -179,7 +179,7 @@ class Tree extends Program                                                      
     countAreaInt     = new Int("count area",      countArea());                                                         // Constant location of count area of memory
     heightAreaInt    = new Int("height area",     heightArea());                                                        // Constant location of height area of memory
 
-    usedChain  = new BitSet(build.usedChain.memory(refUsedChain).parent(this));                                         // Memory for used chain
+    usedChain        = new BitSet(build.usedChain.memory(refUsedChain).parent(this));                                   // Memory for used chain
 
     if (memoryFile == null)                                                                                             // Initialize the tree unless memory has been reloaded from a prior snap shot
      {height(One);                                                                                                      // Current height of the tree is the one leaf root
@@ -506,8 +506,8 @@ class Tree extends Program                                                      
       new Put(heightArea(), refHeight.getCurrentStart(), "height");
       freeAllLocks();
      }
-    else
-     {new I() {void a() {mainMemory.dumpMemory(File+(FileNo != null ? FileNo.i() : ""));} boolean trace() {return false;}};
+    else                                                                                                                // Dump memory in non client server mode
+     {dumpMemory(File+(FileNo != null ? FileNo.i() : ""));
      }
    }
 
@@ -1498,11 +1498,16 @@ class Tree extends Program                                                      
    }
 
   void saveTree(String File)                                                                                            // Write a description of the current state of the tree to a file
-   {makePath(fpx(File));
-    try (DataOutputStream out = new DataOutputStream(Files.newOutputStream(java.nio.file.Path.of(File))))
-     {saveTree(out);
-     }
-    catch(Exception E) {stop("Unable to write tree into file:", File,  E, traceBack(E));}
+   {new I()
+     {void a()
+       {makePath(fpx(File));
+        try (DataOutputStream out = new DataOutputStream(Files.newOutputStream(java.nio.file.Path.of(File))))
+         {saveTree(out);
+         }
+        catch(Exception E) {stop("Unable to write tree into file:", File,  E, traceBack(E));}
+       }
+      boolean trace() {return false;}
+     };
    }
 
   static Tree loadTree(DataInputStream In) throws Exception                                                              // Create a tree from the input stream, always in immediate, non-client-server mode regardless of the modes specified in the description.
@@ -1917,7 +1922,7 @@ Height        :    1
     final Tree t = new Tree(new Build().maxLeafSize(4).maxBranchSize(3).numberOfNodes(N).immediate(Ex))
      {protected void treeCode()
        {if (fileExists(saveFile))
-         {mainMemory.loadMemoryInstruction(saveFile);
+         {loadMemory(saveFile);
          }
         else
          {new ForCount(One, new Int(N+1))
@@ -1932,13 +1937,12 @@ Height        :    1
                }
              }
            };
-          mainMemory.dumpMemory(saveFile);
+          dumpMemory(saveFile);
          }
         dumpProgramState("BBBB");
 
         final StringBuilder s = Ex ? printTree() : null;
         final StringBuilder m = new StringBuilder();
-
 
         new ForCount(new Int(N))
          {void body(Int Index)
@@ -2211,7 +2215,7 @@ b27c324314ed9e321313956ee77ad131
     final Tree t = new Tree(new Build().maxLeafSize(4).maxBranchSize(3).numberOfNodes(N).immediate(Ex))
      {protected void treeCode()
        {if (fileExists(saveFile))
-         {mainMemory.loadMemoryInstruction(saveFile);
+         {loadMemory(saveFile);
          }
         else
          {new ForCount(One, new Int(N+1))
@@ -2489,7 +2493,7 @@ f70cfce825b9976f42910d2b3c60f6ed
     final Tree t = new Tree(new Build().maxLeafSize(4).maxBranchSize(3).numberOfNodes(N).immediate(Ex))
      {protected void treeCode()
        {if (fileExists(saveFile))
-         {mainMemory.loadMemoryInstruction(saveFile);
+         {loadMemory(saveFile);
          }
         else
          {new ForCount(One, new Int(N+1))
@@ -2956,9 +2960,9 @@ Leaf   at:  12 size:   2, count:   2
              {find(Index).i().ok(Index.Mul(11));
              }
            };
+          dumpMemory(saveFile);
           maxSteps(9_999_999);
           execute();
-          mainMemory.dumpMemory(saveFile);
          }
        };
      }
@@ -4312,11 +4316,11 @@ Leaf   at:  12 size:   2, count:   2
 
   static void test_saveReload(boolean Ex)
    {sayCurrentTestName();
-    for (int i : new int[]{2,4,8,16, 32})
-     {final int           N = i;
-      final String saveFile = "/tmp/memory/test_saveReload"+N;
+    for (int i : range(1, 6))
+     {final int           N = powerTwo(i);
+      final String saveFile = "/tmp/memory/test_saveReload"+N+"_"+(Ex ? 1 : 0);                                         // File name reflects test configuration to make sure that a tree is written out in delayed mode
 
-      if (!fileExists(saveFile))                                                                                          // Create a tree and save it to a file
+      if (!fileExists(saveFile))                                                                                        // Create a tree and save it to a file
        {final Tree t = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).immediate(Ex))
          {protected void treeCode()
            {new ForCount(One, new Int(N+1))
@@ -4416,7 +4420,8 @@ Leaf   at:  12 size:   2, count:   2
 
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
-    test_saveReload();
+    //test_saveReload();
+    test_deleteAscending();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
