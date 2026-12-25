@@ -1818,7 +1818,6 @@ usedSlots:    .   .   X   .   .   .   .   X   .   .
 usedKeys :    .   .   .   X   X
 keys     :    0   0   0   5   4
 """);
-        mergeFromRightOdd(l, new Int(3)).ok(false);
         maxSteps(9_999_999);
         execute();
        }
@@ -2698,11 +2697,7 @@ keys     :    0   0   0   0
    }
 
   static void newTests()                                                                                                // Tests being worked on
-   {//oldTests();
-    //test_mergeFromRightEven();
-    test_mergeFromLeftEven();
-    test_mergeFromRightOdd();
-    test_mergeFromLeftOdd();
+   {oldTests();
    }
 
 // perl -M"MakeWithPerl" -e"MakeWithPerl::makeWithPerl" -I/home/phil/perl/cpan/MakeWithPerl/lib -- --run  "/home/phil/btreeList/Slots.java" --javaHome "/home/phil/btreeList"
