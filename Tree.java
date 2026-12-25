@@ -3,6 +3,7 @@
 // Philip R Brenan at appaapps dot com, Appa Apps Ltd Inc., 2026
 //----------------------------------------------------------------------------------------------------------------------
 // Optimize merges by merging into the most full node from the least full node
+// use dump memory to improve saveTree so it works in client server mode as well
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
@@ -217,14 +218,25 @@ class Tree extends Program                                                      
     return a;                                                                                                           // Return index of allocated node
    }
 
-  private void free (Locatable Free)                                                                                    // Free a leaf or a branch and invalidate its contents
-   {final Int a = Free.getLocation();
-    new RemoteExecution(usedChainAreaInt, false, computables(a))
+  private void free (Int Free)                                                                                          // Free a leaf or a branch and invalidate its contents
+   {new RemoteExecution(usedChainAreaInt, false, computables(Free))
      {void remoteExecutionBody()
-       {usedChain.clear(a);                                                                                             // Node no longer in use
+       {usedChain.clear(Free);                                                                                          // Node no longer in use
        }
      };
-    freeLock(a);                                                                                                        // Free any lock on the area
+    freeLock(Free);                                                                                                     // Free any lock on the area
+   }
+
+  private void free (Locatable Free) {free(Free.getLocation());}                                                        // Free a leaf or a branch and invalidate its contents
+
+  Int usedChainCount()                                                                                                  // Count the number of entries on the free chain
+   {final Int c = new Int("used chain count");
+    new RemoteExecution(usedChainAreaInt, false, computables(), c)
+     {void remoteExecutionBody()
+       {c.set(usedChain.countAllOnes());
+       }
+     };
+    return c;
    }
 
   private Bit isAllocated (Int Node)                                                                                    // Check whether a node is allocated
@@ -873,10 +885,11 @@ class Tree extends Program                                                      
               final Int    t = b.top();                                                                                 // Top of remote branch
               new If (t.eq(q))                                                                                          // Child is the top of its parent
                {void Then()
-                 {new If (b.empty())                                                                                    // Parent is now empty and so can also be removed
+                 {new If (b.empty())                                                                                    // Body of parent is now empty and top refers to an empty leaf or branch so the parent branch can be removed as well
                    {void Then()
-                     {q.set(B);                                                                                         // Child is branch made empty by removal of top child
-                      Continue.set();                                                                                   // Continue up until we get to the top or find a parent with an upper moist child in its body
+                     {free(q);                                                                                          // Free the empty child
+                      q.set(B);                                                                                         // Child is a branch made empty by removal of top child
+                      Continue.set();                                                                                   // Continue up until we get to the top or find a parent with an uppermost child in its body
                      }
                     void Else() {b.moveLastChildInBodyOfParentToTop();}                                                 // Move last child in body of parent to top
                    };
@@ -884,6 +897,7 @@ class Tree extends Program                                                      
                  }
                 void Else()
                  {b.stepDownAndDeleteRemote(key);                                                                       // The empty stalk terminates in the body of a branch so we can remove it
+                  free(q);                                                                                              // Free the empty child
                  }
                };
              }
