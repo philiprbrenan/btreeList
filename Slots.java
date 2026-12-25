@@ -2,7 +2,7 @@
 // Distributed sparse slots used to hold the key of the Btree.
 // Philip R Brenan at appaapps dot com, Appa Apps Ltd Inc., 2026
 //----------------------------------------------------------------------------------------------------------------------
-// Improvements Distribute sequential occupied slots across any adjacent empty ones rather than the entire node
+// Distribute sequential occupied slots across any adjacent empty ones rather than the entire node
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
@@ -154,23 +154,16 @@ class Slots extends Program                                                     
    }
 
   Bit     getSlotToKeysInUse (Int Index)    {return usedSlotsToKeys.getBit(Index);}                                     // Check whether a slot is in use
-//Int      getSlotToKeyIndex (Int Index)    {return refSlotsToKeys .getInt(Index);}                                     // Index to keys from slots
   Int      getKeyToSlotIndex (Int Index)    {return refKeysToSlots .getInt(Index);}                                     // Index to slots from keys
-//Int            getKeyValue (Int Index)    {return refKeys        .getInt(Index);}                                     // Value of referenced key
 
   boolean getSlotToKeysInUse (int Index)    {return usedSlotsToKeys.getBitNC(Index);}                                   // Check whether a slot is in use
   int      getSlotToKeyIndex (int Index)    {return refSlotsToKeys .getInt(Index);}                                     // Index to keys from slot
   int      getKeyToSlotIndex (int Index)    {return refKeysToSlots .getInt(Index);}                                     // Index from slots to keys
   int      getKeyValue       (int Index)    {return refKeys        .getInt(Index);}                                     // Value of referenced key
 
-//Int      getSlotToKeyValue (Int Index)    {return getKeyValue(getSlotToKeyIndex(Index));}                             // Value of a key via a specified slot
   int      getSlotToKeyValue (int Index)    {return getKeyValue(getSlotToKeyIndex(Index));}                             // Value of a key via a specified slot
 
-//void    putKeyValue        (Int Index, Int Value) {refKeys.putInt(Index, Value);}                                     // Set the value of a directly indexed key
-
-//Bit                  empty ()             {return usedKeys.empty();}                                                  // All bits in the corresponding bitset are unused so the Slots must be empty
   Bit                   full ()             {return usedKeys.full ();}                                                  // The number of bits in the bitset slots is either equal to or greater than the number of slots so we cannot rely on them being simultaneously full
-//Int                  count ()             {return usedKeys.count();}                                                  // The computed number of keys in the slots
   Int           numberOfKeys ()             {return NumberOfKeys;}                                                      // The number of references in the slots definition
   int    numberOfSlotsToKeys ()             {return numberOfKeys<<1;}                                                   // Number of slots from number of refs
   int    redistributionWidth ()             {return (int)java.lang.Math.sqrt(numberOfKeys);}                            // Redistribute if the next slot is further than this
@@ -178,7 +171,6 @@ class Slots extends Program                                                     
   Bint             firstSlot ()             {return usedSlotsToKeys.firstOne();}                                        // First slot
   Bint              nextSlot (Int Pos)      {return usedSlotsToKeys.nextOne(Pos);}                                      // Next slot
   Bint              prevSlot (Int Pos)      {return usedSlotsToKeys.prevOne(Pos);}                                      // Previous slot
-//Bint              lastSlot ()             {return usedSlotsToKeys.lastOne();}                                         // Last slot
   Bint  locateFirstUnusedKey ()             {return usedKeys.firstZero();}                                              // Absolute position of the first unused key
 
   Int count ()                                                                                                          // The computed number of active keys in the slots
@@ -505,7 +497,7 @@ class Slots extends Program                                                     
 //D5 Even                                                                                                               // Splitting an even number of slots
 
   void redistribute (Slots Left, Slots Right)                                                                           // Redistribute the right and left hand sides of a split
-   {new ForCount(new Int(2))                                                                                            // Redistribute the left and right slots.  A for loop is used so thet the redistribition code is only generated once rather twice - once for each side
+   {new ForCount(new Int(2))                                                                                            // Redistribute the left and right slots.  A for loop is used so that the redistribution code is only generated once - rather than twice - once for each side
      {void body(Int Index)
        {final Int p = new Int("side");
         final Int a = new Int("at");
