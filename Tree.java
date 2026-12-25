@@ -3714,13 +3714,12 @@ Leaf   at:  12 size:   2, count:   2
           dumpMainMemory(F, new Int("FileNo").set(0));
           new ForCount(One, new Int(N+1))
            {void body(Int Index)
-             {count().ok(new Int("count").set(N).sub(Index));
-              delete(Index).i().ok(Index.Mul(11));
+             {delete(Index).i().ok(Index.Mul(11));
+              count().ok(new Int("count").set(N).sub(Index));
               new I() {void a() {ok(countLocks(), 0); } boolean trace() {return false;}};
               dumpMainMemory(F, Index);
              }
            };
-          count().ok(0);
          }
        };
      }
@@ -4505,9 +4504,9 @@ Leaf   at:  12 size:   2, count:   2
 
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
-    test_csInsertAscending();
+    //test_csInsertAscending();
     //test_insertAscending();
-    //test_csDeleteDescending();
+    test_csDeleteDescending();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
