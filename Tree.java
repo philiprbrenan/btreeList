@@ -219,7 +219,11 @@ class Tree extends Program                                                      
    }
 
   private void free (Int Free)                                                                                          // Free a leaf or a branch and invalidate its contents
-   {new RemoteExecution(usedChainAreaInt, false, computables(Free))
+   {if (immediate() && !usedChain.getBit(Free).b())                                                                     // Complain if the node has already been set
+     {stop("Attempting to free a branch or leaf that has already been freed:", Free);
+     }
+
+    new RemoteExecution(usedChainAreaInt, false, computables(Free))
      {void remoteExecutionBody()
        {usedChain.clear(Free);                                                                                          // Node no longer in use
        }
@@ -245,8 +249,8 @@ class Tree extends Program                                                      
 
   private Int nodeAddress (Int Node)                                                                                    // Convert an index to a byte address of node in memory
    {if (immediate())
-     {if (Node.gt(numberOfNodes).b()) stop("Node too big:", Node);                                                      // Check in range
-      if (usedChain.getBit(Node).b()) {} else stop("Attempting to access a branch or leaf that has been freed:", Node); // Complain if the node is not in use
+     {if (Node.gt(numberOfNodes).b())  stop("Node too big:", Node);                                                     // Check in range
+      if (!usedChain.getBit(Node).b()) stop("Attempting to access a branch or leaf that has been freed:", Node);        // Complain if the node is not in use
      }
     return Node.Mul(nodeSize);                                                                                          // Actual byte position of this node in memory
    }
@@ -607,6 +611,7 @@ class Tree extends Program                                                      
            };
          }
        };
+      if (immediate && !leaf.valid().b()) stop("Find fell off the end of tree after this many searches:", mnl());
      }
 
     public String toString ()                                                                                           // Print the find results
