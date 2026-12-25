@@ -885,19 +885,20 @@ class Tree extends Program                                                      
               final Int    t = b.top();                                                                                 // Top of remote branch
               new If (t.eq(q))                                                                                          // Child is the top of its parent
                {void Then()
-                 {new If (b.empty())                                                                                    // Body of parent is now empty and top refers to an empty leaf or branch so the parent branch can be removed as well
+                 {new If (b.empty())                                                                                   // Body of parent is now empty and top refers to an empty leaf or branch so the parent branch can be removed as well
                    {void Then()
                      {free(q);                                                                                          // Free the empty child
                       q.set(B);                                                                                         // Child is a branch made empty by removal of top child
                       Continue.set();                                                                                   // Continue up until we get to the top or find a parent with an uppermost child in its body
                      }
-                    void Else() {b.moveLastChildInBodyOfParentToTop();}                                                 // Move last child in body of parent to top
+                    void Else() {b.moveLastChildInBodyOfParentToTop(); free(q);}                                        // Move last child in body of parent to top
                    };
                   step.dec();                                                                                           // Path is now shorter
                  }
                 void Else()
                  {b.stepDownAndDeleteRemote(key);                                                                       // The empty stalk terminates in the body of a branch so we can remove it
                   new If (q.ne(0)) {void Then() {free(q);}};                                                            // Free the empty child, unless it is the root which squashRoot will deal with
+                  free(l);
                  }
                };
              }
@@ -2268,21 +2269,20 @@ f0bdec5c2662636da2e1303857c62718
             if (Ex) s.append(printTree());
             new I() {void a() {m.append(mainMemoryMd5Sum()+"\n");} boolean trace() {return false;}};
             final Int c = usedChainCount();                                                                             // Check the used chain counts
-say("AAAA", k.i(), c.i());
-//            new I()
-//             {void a()
-//               {final int i = Index.i(), C = c.i();
-//                if (i >=  0 && i <=  2) ok(C, 11);
-//                if (i >=  3 && i <=  6) ok(C, 10);
-//                if (i >=  7 && i <= 10) ok(C,  9);
-//                if (i >= 11 && i <= 14) ok(C,  8);
-//                if (i >= 15 && i <= 18) ok(C,  5);
-//                if (i >= 19 && i <= 22) ok(C,  4);
-//                if (i >= 23 && i <= 26) ok(C,  3);
-//                if (i >= 27)            ok(C,  1);
-//               }
-//              boolean trace() {return false;}
-//             };
+            new I()
+             {void a()
+               {final int i = Index.i(), C = c.i();
+                if (i >=  0 && i <=  2) ok(C, 11);
+                if (i >=  3 && i <=  6) ok(C, 10);
+                if (i >=  7 && i <= 10) ok(C,  9);
+                if (i >= 11 && i <= 14) ok(C,  8);
+                if (i >= 15 && i <= 18) ok(C,  5);
+                if (i >= 19 && i <= 22) ok(C,  4);
+                if (i >= 23 && i <= 26) ok(C,  3);
+                if (i >= 27)            ok(C,  1);
+               }
+              boolean trace() {return false;}
+             };
 
             dumpProgramState("BBBB");
            }
@@ -2293,35 +2293,35 @@ say("AAAA", k.i(), c.i());
 31193ba7d785dd3e26f14e2951be835b
 eef79f962187d03dc18bd9d7ab7e9257
 b70283ba2728af08bbb85d7b595989b4
-463af8c133cecc11e15822eb20edf20f
-bc1ae3b18795f5318f525df1c3a6a19e
-22f72426edfec64b4069aeb4feda7145
-765930f59a88b7f956beb11f59fbb825
-1995b1fc83e042223df9862b25855577
-98811c584afaf896e4dff80575908f4f
-10dc258c5aa57486f4ded9e6e6d3ece4
-ad04acb22adcd39dd9d5b356d871eec6
-449c736ef43f3f89f03a63e7118df81e
-8a8a6c812bb54ace694e8bbdf56c1f46
-e3e5b657915d3e19b91a36fae0a6a336
-5a68c4a67683da7313dde21eebe020cb
-36783d065d5ab1895ad7f4fd01d1db64
-c96eee21b812a019db55fdf920e792b5
-ad66a6a19ca200f5fb2010b52f542afb
-da02afa0eaf3e66471ffacd52716764d
-85fcc68d2159c018b50cb04076113ea4
-887b8045af9058846160a3370df436fc
-7ae7930f99311b2b0c2f320ad41cf871
-0e4de97325b4fa077bb8ff2adca29268
-98d582be3980d17b8778b72fca6b7637
-68d22672b009c819deca6b67effb9db8
-2fad0c16807f47909ef33f1a2e7c0332
-78368a7e6266606f96c9ec5c941a0183
-9eb79b817d78dbb0709814e76e5edbe3
-8dffc0ecc4066193cc90f46f61d9d7df
-1e1c9a746fa68ff8287d0a8f82d78965
-18b80bdc1ecdca21a13f26660b9d7786
-184f7dacf4f871e3d13f5d10d72df608
+e58555f7e60846991d3470c179ce0152
+3de04ae99ce9a1e34316293f9a4f5bb8
+d6784f3f17a9ae7c2ec6481b8250624b
+c78642862333cf893db48aa6cba27ff0
+443ba8571a59d6a69676af70dc643f1a
+09977dfbb9e0a829e5b2916ccd7b4938
+320d3f890d96b4a40cc83ace38924ad5
+ace62cbcd2c51f025538aa527ca76ae1
+ccfb11e4b83750a3d25680d4886f514c
+89b2577b4af61f35f449e5e0f50d589f
+57798d7bf26bd65f48d67af732c4bbc4
+e677590a2c4b08abce2cd64b7379be54
+706be680faf5c93a3b5457595e725daa
+dfa73c442f0defeec5b4b68b96d430d9
+81eaf59b2bfce48a9ad26bcb8b67a15f
+72ee79654349346729dd60c90d63dad4
+80a5a50e0396d83b1e0764a3ff3ad9dd
+06896809366d6f2b735fec6bd403ac62
+4556eea2f1d2ad2c9cd53a1623ad8f67
+8003dff0ae2e584876d8026ce0110249
+dc47b37aa6540527a7f3112f2874a8a9
+f0a2b465e26924fcb7e73d5df00c485c
+97c8c86fbf826b74f365dd84c3c88f4c
+69385423fab39ab96d3014754a76f454
+a9ae48bc765c60110e61ec156c7edef3
+6e239a50a64483e83e6419c55b8c4220
+b41867189918e28b39f4c1cd82b22716
+224065bdca862d70d8a8b734c10cf81e
+61e33d4a4c7dbf954d132d15685037a5
 """);
 
         //stop(s);
@@ -2568,6 +2568,22 @@ da02afa0eaf3e66471ffacd52716764d
              };
             k.TW();                                                                                                     // Write key into variable
             delete(k).ok(k.Mul(11));
+
+             final Int c = usedChainCount();                                                                            // Check used chain counts
+             new I()
+              {void a()
+                {final int i = Index.i(), C = c.i();
+                 if (i >=  0 && i <=  7) ok(C, 11);
+                 if (i >=  8 && i <= 12) ok(C, 10);
+                 if (i >= 13 && i <= 13) ok(C,  9);
+                 if (i >= 14 && i <= 14) ok(C,  8);
+                 if (i >= 15 && i <= 21) ok(C,  5);
+                 if (i >= 22 && i <= 23) ok(C,  4);
+                 if (i >= 24 && i <= 26) ok(C,  3);
+                 if (i >= 27)            ok(C,  1);
+               }
+              boolean trace() {return false;}
+             };
 
             if (Ex) s.append(printTree());
             new I() {void a() {m.append(mainMemoryMd5Sum()+"\n");} boolean trace() {return false;}};
@@ -4468,7 +4484,7 @@ Leaf   at:  12 size:   2, count:   2
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
     //test_saveReload();
-    test_deleteDescending();
+    test_deleteRandom32();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
