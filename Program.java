@@ -1720,14 +1720,14 @@ public class Program extends Test                                               
       catch(Exception E) {stop("Unable to read memory from file:", File,  E, traceBack(E));}
      }
 
+    void dumpMemoryInstruction(String File)                                                                             // Dump memory from a file if supplied
+     {if (File == null) return;
+      new I() {void a() {dumpMemory(File);}  boolean trace() {return false;}};
+     }
+
     void loadMemoryInstruction(String File)                                                                             // Load memory from a file if supplied
      {if (File == null) return;
-      new I()
-       {void a()
-         {loadMemory(File);
-         }
-        boolean trace() {return false;}
-       };
+      new I() {void a() {loadMemory(File);} boolean trace() {return false;}};
      }
 
 //D3 Verilog                                                                                                            // Verilog representation of memory
@@ -2032,6 +2032,9 @@ endmodule
    }
 
   void freeArea (Int Area) {mainMemory().freeArea(Area);}                                                               // Create an instruction to free a lock held by the current transaction on the specified memory area
+
+  void loadMemory(String File) {mainMemory.loadMemoryInstruction(File);}                                                // Load memory from a file
+  void dumpMemory(String File) {mainMemory.dumpMemoryInstruction(File);}                                                // Save memory to a file
 
 //D1 Machine Code                                                                                                       // Generate machine code instructions to implement the program
 
