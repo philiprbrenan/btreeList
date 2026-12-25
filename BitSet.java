@@ -455,22 +455,25 @@ public class BitSet extends Program                                             
 
 //D1 Locate Ones                                                                                                        // Find the first, last, next, previous bit set to one
 
-  public Bint firstOne ()                                                                                               // Find the index of the first set bit
+  public Bint firstOne () {return first(true );}                                                                        // Find the index of the first set bit
+  public Bint lastOne  () {return last (true );}                                                                        // Find the index of the last set bit
+
+  private Bint first (boolean One)                                                                                      // Find the index of the first set bit if One, else the first clear bit
    {final Int  p = Zero;                                                                                                // Offset of first bit
     final Bint r = new Bint();                                                                                          // Result
     new If (getBit(p))                                                                                                  // Try the first bit of the bitset
-     {void Then() {r.set(p);          }                                                                                 // First bit of bitset is set
-      void Else() {r.copy(nextOne(p));}                                                                                 // Find the next set bit if there is one. Use copy because the result might be invalid showing that there is no first one
+     {void Then() {if (One)  r.set(p); else r.copy(nextZero(p));}                                                       // First bit is set: it is the first one, else find the next zero
+      void Else() {if (!One) r.set(p); else r.copy(nextOne (p));}                                                       // First bit is clear: it is the first zero, else find the next one
      };
     return r;                                                                                                           // Result is valid if found
    }
 
-  public Bint lastOne ()                                                                                                // Find the index of the last set bit
+  private Bint last (boolean One)                                                                                       // Find the index of the last set bit if One, else the last clear bit
    {final Int  p = size1;                                                                                               // Offset of last bit
     final Bint r = new Bint();                                                                                          // Result
-    new If (getBit(p))
-     {void Then() {r.set(p);}
-      void Else() {r.copy(prevOne(p));}                                                                                 // Use copy because the result might be invalid showing that there is no last one
+    new If (getBit(p))                                                                                                  // Try the last bit of the bitset
+     {void Then() {if (One)  r.set(p); else r.copy(prevZero(p));}                                                       // Last bit is set: it is the last one, else find the previous zero
+      void Else() {if (!One) r.set(p); else r.copy(prevOne (p));}                                                       // Last bit is clear: it is the last zero, else find the previous one
      };
     return r;                                                                                                           // Result is valid if found
    }
@@ -540,25 +543,8 @@ public class BitSet extends Program                                             
 
 //D1 Locate Zeros                                                                                                       // Find the first, last, next, previous bit set to zero
 
-  public Bint firstZero ()                                                                                              // Find the index of the first clear bit
-   {final Int  p = Zero;
-    final Bint r = new Bint();                                                                                          // Result
-    new If (getBit(p))
-     {void Then() {r.copy(nextZero(p));}                                                                                // Use copy because the result might be invalid showing that there is no first zero
-      void Else() {r.set(p);          }
-     };
-    return r;                                                                                                           // Result is valid if found
-   }
-
-  public Bint lastZero ()                                                                                               // Find the index of the last clear bit
-   {final Int  p = size1;
-    final Bint r = new Bint();                                                                                          // Result
-    new If (getBit(p))
-     {void Then() {r.copy(prevZero(p));}                                                                                // Use copy because the result might be invalid showing that there is no last zero
-      void Else() {r.set(p);           }
-     };
-    return r;                                                                                                           // Result is valid if found
-   }
+  public Bint firstZero () {return first(false);}                                                                       // Find the index of the first clear bit
+  public Bint lastZero  () {return last (false);}                                                                       // Find the index of the last clear bit
 
   public Bint nextZero (Int Start)                                                                                      // Find the index of the next clear bit above the specified bit
    {checkInActual(Start);
