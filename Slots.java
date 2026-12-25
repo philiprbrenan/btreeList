@@ -433,7 +433,6 @@ class Slots extends Program                                                     
      };
    }
 
-//void compactKeysRight () {compactKeysRight(null);}                                                                    // Compact the keys to the right using as few moves as possible
   void compactKeysRight (CompactData CompactData)                                                                       // Compact the keys to the right using as few moves as possible while allowing the caller to observe the moves made
    {new RemoteExecution(at, computables(mainMemoryRef))
      {void remoteExecutionBody()
@@ -511,7 +510,7 @@ class Slots extends Program                                                     
 //D5 Even                                                                                                               // Splitting an even number of slots
 
   Int splitRightEven (Slots Right) {return splitEven(this, Right, "right");}                                            // Split a full set of slots that contains an even number of entries then redistribute the slots. Return the splitting key
-  Int  splitLeftEven (Slots Left)  {return splitEven(Left, this,  "left");}                                             // Split a full set of slots that contains an even number of entries, redistribute the slots. Return the splitting key
+  Int  splitLeftEven (Slots Left)  {return splitEven(Left, this,  "left" );}                                            // Split a full set of slots that contains an even number of entries, redistribute the slots. Return the splitting key
 
   private Int splitEven (Slots Left, Slots Right, String Direction)                                                     // Split a full set of slots that contains an even number of entries then redistribute the slots. Return the splitting key. The slots being split are whichever of Left and Right is this
    {final Int N = count();                                                                                              // Number of keys in use
@@ -541,52 +540,24 @@ class Slots extends Program                                                     
 
 //D5 Odd                                                                                                                // Splitting an odd number of slots
 
-  Int splitRightOdd (Slots Right)                                                                                       // Split a full set of slots that contains an odd number of entries redistributing the slots in the source and target slots. Return the index of the splitting key
+  Int splitRightOdd (Slots Right) {return splitOdd(this, Right, "right");}                                              // Split a full set of slots that contains an odd number of entries redistributing the slots in the source and target slots. Return the index of the splitting key
+  Int  splitLeftOdd (Slots Left)  {return splitOdd(Left, this,  "left" );}                                              // Split a full set of slots that contains an odd number of entries optionally redistributing the slots in the source and target slots. Return the index of the splitting key
+
+  private Int splitOdd (Slots Left, Slots Right, String Direction)                                                      // Split a full set of slots that contains an odd number of entries redistributing the slots in the source and target slots. Return the index of the splitting key. The slots being split are whichever of Left and Right is this
    {final Int N = new Int(new Int.Constant(), "count",             count());                                            // Number of keys is use
     final Int M = new Int(new Int.Constant(), "midPoint",          N.Down());                                           // Mid point
     final Int R = new Int(new Int.Constant(), "right range start", M.Inc());                                            // Start of right range
-    if (immediate() && N.i() < 3) stop("Odd slot set must have at least three keys to be split right");                 // Minimum splittable size
+    if (immediate() && N.i() < 3) stop("Odd slot set must have at least three keys to be split "+Direction);            // Minimum splittable size - this is not magic - just a fact of life
 
-    final Slots left = this;
-    left.compactSlotsLeft();                                                                                            // Compacting the source on the left will not affect the order of the keys
-    Right.copy(left);                                                                                                   // Duplicate left into right
+    compactSlotsLeft();                                                                                                 // Compacting the source on the left will not affect the order of the keys
+    if (this == Left) Right.copy(this); else Left.copy(this);                                                           // Duplicate source into the other side
 
-    final Int sk = new Int(new Int.Constant(), "splitting key index", left.getSlotToKeyIndex(M));                       // Get the index of the splitting key. The actual key can be recovered from the index.
-    final Int sK = new Int(new Int.Constant(), "splitting key value", left.getKeyValue(sk));                            // Value of the splitting key
+    final Int sk = new Int(new Int.Constant(), "splitting key index", getSlotToKeyIndex(M));                            // Get the index of the splitting key. The actual key can be recovered from the index.
+    final Int sK = new Int(new Int.Constant(), "splitting key value", getKeyValue(sk));                                 // Value of the splitting key
 
     new RemoteExecution(Right.at, computables(R, Right.mainMemoryRef))
      {void remoteExecutionBody()
        {new ForCount(R)    {void body(Int Index) {Right.delete(Index);}};                                               // Clear lower half of target right slots
-       }
-     };
-
-    new RemoteExecution(left.at, computables(M, N, left.mainMemoryRef))
-     {void remoteExecutionBody()
-       {new ForCount(M, N) {void body(Int Index) {left .delete(Index);}};                                               // Clear upper half of left slots
-       }
-     };
-
-    left.putKeyValue(sk, sK);                                                                                           // Leave splitting key in position so that the returned splitting key index can still refer to it, but the slot has been marked as free so it is only valid until it is overwritten
-    redistribute(left, Right);                                                                                          // Redistribute the left and right slots.  A for loop is used so that the redistribution code is only generated once rather twice - once for each side
-    return sk;                                                                                                          // Return the index of the splitting key
-   }
-
-  Int splitLeftOdd (Slots Left)                                                                                         // Split a full set of slots that contains an odd number of entries optionally redistributing the slots in the source and target slots. Return the index of the splitting key
-   {final Int N = new Int(new Int.Constant(), "count",             count());                                            // Number of keys is use
-    final Int M = new Int(new Int.Constant(), "midPoint",          N.Down());                                           // Mid point
-    final Int R = new Int(new Int.Constant(), "right range start", M.Inc());                                            // Start of right range
-    if (immediate() && N.i() < 3) stop("Odd slot set must have at least three keys to be split left");                  // Minimum splittable size
-
-    final Slots right = this;
-    right.compactSlotsLeft();                                                                                           // Compacting the source on the left will not affect the order of the keys
-    Left.copy(right);                                                                                                   // Duplicate left into right
-
-    final Int sk = new Int(new Int.Constant(), "splitting key index", right.getSlotToKeyIndex(M));                      // Get the index of the splitting key. The actual key can be recovered from the index.
-    final Int sK = new Int(new Int.Constant(), "splitting key value", right.getKeyValue(sk));                           // Value of the splitting key
-
-    new RemoteExecution(right.at, computables(R, right.mainMemoryRef))                                                  // Clear obsolete entries from right hand side
-     {void remoteExecutionBody()
-       {new ForCount(R)    {void body(Int Index) {right.delete(Index);}};                                               // Clear lower half of target right slots
        }
      };
 
@@ -596,8 +567,8 @@ class Slots extends Program                                                     
        }
      };
 
-    right.putKeyValue(sk, sK);                                                                                          // Leave splitting key in position so that the returned splitting key index can still refer to it, but the slot has been marked as free so it is only valid until it is overwritten
-    redistribute(Left, right);                                                                                          // Redistribute the left and right slots.  A for loop is used so that the redistribution code is only generated once rather twice - once for each side
+    putKeyValue(sk, sK);                                                                                                // Leave splitting key in position so that the returned splitting key index can still refer to it, but the slot has been marked as free so it is only valid until it is overwritten
+    redistribute(Left, Right);                                                                                          // Redistribute the left and right slots.  A for loop is used so that the redistribution code is only generated once rather twice - once for each side
     return sk;                                                                                                          // Return the index of the splitting key
    }
 
