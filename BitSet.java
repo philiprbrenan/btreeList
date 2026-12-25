@@ -634,11 +634,7 @@ public class BitSet extends Program                                             
                }
              };
            }
-          void Else()
-           {new If (Q.le(limitUpperZero(p)))                                                                            // Adjacent bit amongst the actual bits exists and is set so we must search
-             {void Then() {Next.set(Q);}                                                                                // Next slot is zero and so the one we want
-             };
-           }
+          void Else() {Next.set(Q);}                                                                                    // Next slot is zero and so the one we want
          };
        }
      };
