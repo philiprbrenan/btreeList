@@ -1703,7 +1703,7 @@ public class Program extends Test                                               
       try (DataOutputStream out = new DataOutputStream(Files.newOutputStream(Path.of(File))))
        {dumpMemory(out);
        }
-      catch(Exception E) {stop("Unable to read memory from file:", File,  E, traceBack(E));}
+      catch(Exception E) {stop("Unable to write memory into file:", File,  E, traceBack(E));}
      }
 
     void loadMemory(DataInputStream In) throws Exception                                                                // Load memory from an input stream
