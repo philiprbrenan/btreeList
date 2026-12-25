@@ -63,6 +63,42 @@ rule from the other side: `new If (cond)`, `new ForCount (n)` take the
 space because they are declarations of generated code, not ordinary
 calls â the space marks "a statement is being defined here".
 
+## Vertical alignment
+
+Code is laid out in columns, and the alignment is not decoration. It
+is what makes similarity and difference visible at a glance.
+
+Declarations align their types, names, initialisers and comments:
+
+```java
+  final Int N = new Int(new Int.Constant(), "count",             count());
+  final Int M = new Int(new Int.Constant(), "midPoint",          N.Down());
+  final Int R = new Int(new Int.Constant(), "right range start", M.Inc());
+```
+
+Read down any column and you read one aspect of every line: the names,
+the labels, the values. A line that breaks the pattern breaks the
+column, and the eye catches it without reading a word.
+
+The same holds for whole routines. Symmetric routines â left and
+right, even and odd, one and zero â are written with the same shape,
+the same blank lines, the same comment column, so that laying one
+against the other shows exactly where they differ and nowhere else.
+That is how an asymmetry like a missing `free(q)` in one of four merge
+routines, or an extra `putKeyValue` in one of two split routines,
+stands out: the columns stop lining up. Conversely, when two routines
+align perfectly except for the names of the things they act on, that
+is the signal they are one routine written twice and can be collapsed
+without changing the generated code.
+
+Alignment therefore has to be maintained when code is edited, in a
+fixed-width font, comments included. Reformatting that collapses the
+columns â an auto-formatter, a proportional font, tabs rendered at a
+different width â destroys information the layout was carrying, even
+though the text is unchanged. The comment column far to the right is
+part of this: comments form their own readable column, separate from
+the code column, so either can be read down independently.
+
 ## The generated-program vocabulary
 
 This code writes a program that runs in three modes â immediately in
