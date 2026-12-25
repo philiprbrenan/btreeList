@@ -810,7 +810,7 @@ class Tree extends Program                                                      
                 void Else()
                  {b.stepDownAndDeleteRemote(key);                                                                       // The empty stalk terminates in the body of a branch so we can remove it
                   free(q);                                                                                              // Free the empty child
-                  free(l);
+//                free(l);
                  }
                };
              }
@@ -4488,7 +4488,7 @@ Leaf   at:  12 size:   2, count:   2
 
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
-    test_insertAscending();
+    test_deleteDescending();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
