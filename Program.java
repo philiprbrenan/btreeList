@@ -1356,14 +1356,6 @@ public class Program extends Test                                               
     Bint ok (int     Value) {new I() {void a() {Test.ok(i.i(), Value);} boolean trace() {return false;}}; return this;} // Test the integer value of the boolean integer
     Bint ok (Int Value) {new I() {void a() {Test.ok(i.i(), Value.i());} boolean trace() {return false;}}; return this;} // Test the integer value of the boolean integer
 
-    void     stop (Object...O)                                                                                          // Conditionally print a message if false and stop
-     {new If (this) {void Then() {new I() {void a() {Test.stop(O);} boolean trace() {return false;}};}};
-     }
-
-    void elseStop (Object...O)                                                                                          // Conditionally print a message if true and stop
-     {new If (this) {void Then() {} void Else() {new I() {void a() {Test.stop(O);} boolean trace() {return false;}};}};
-     }
-
     public String toString ()                                                                                           // Print the boolean integer
      {final String N = i.name == null ?  "unnamed" : i.name;
       final String V = b.v            ? ""+ii()    : "not set";
