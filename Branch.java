@@ -2,7 +2,7 @@
 // Branch of a btree implemented using distributed sparse slots.
 // Philip R Brenan at appaapps dot com, Appa Apps Ltd Inc., 2026
 //----------------------------------------------------------------------------------------------------------------------
-// Compact left and right should be done in parallel
+// Compact left and right should be done in parallel in client server mode
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
@@ -94,7 +94,7 @@ class Branch extends Program implements Program.Locatable                       
 //void                      top (Int Top)              {refTop  .putInt(Top);}                                          // Set value of top
 //Int                     level ()                     {return refLevel.getInt();}                                      // Get value of level
 //void                    level (Int Level)            {refLevel.putInt(Level);}                                        // Set value of level
-  Branch                 branch ()                     {return this;}                                                   // This branch
+//Branch                 branch ()                     {return this;}                                                   // This branch
 
   Bint                firstSlot ()                     {return slots.firstSlot();}                                      // First occupied slot
   Bint                 nextSlot (Int Pos)              {return slots.nextSlot(Pos);}                                    // Next occupied slot after the given slot
@@ -229,7 +229,7 @@ class Branch extends Program implements Program.Locatable                       
   Bint                delete (Int Key)   {return getDataFromKey(Key, true);}                                            // Get the data associated with a key and delete the key if it exists.  At this point we do not clean up the value corresponding to the key because the determination of whether the value is valid or not is done solely in the slots and, as there is no preferred value to set into the values array to mark it as not in use, it is sufficient to leave the existing value there.
 //void            deleteSlot (Int Slot)  {slots.delete(Slot);}                                                          // Delete a slot in the branch given the index of the slot
 
-  private Slots.Find findKey (Int Key)   {return slots.new Find(Key);}                                                  // Locate the specified key in the branch
+//private Slots.Find findKey (Int Key)   {return slots.new Find(Key);}                                                  // Locate the specified key in the branch
   Int               keyIndex (Int Index) {return slots.getSlotToKeyIndex(Index);}                                       // The index of the key from the index of the slot in the branch
   Int               keyValue (Int Index) {return slots.getSlotToKeyValue(Index);}                                       // The value of the key from the index of the slot in the branch
 //private Int         getKey (Int Index) {return slots.getKeyValue(Index);}                                             // The value of the indexed key without stepping through the slots first
@@ -402,11 +402,11 @@ class Branch extends Program implements Program.Locatable                       
 
 //D2 Split                                                                                                              // Split a full branch into two branches
 
-  private Int splittingKey ()                                                                                           // Splitting key for a branch assuming that the branch has been compacted to the right
-   {if (immediate() && full().flip().b()) stop("Branch not full");                                                      // The branch must be full
-    final Int r = new Int(new Int.Constant(), "r", slots.getSlotToKeyValue(count().down()));
-    return r;
-   }
+//  private Int splittingKey ()                                                                                           // Splitting key for a branch assuming that the branch has been compacted to the right
+//   {if (immediate() && full().flip().b()) stop("Branch not full");                                                      // The branch must be full
+//    final Int r = new Int(new Int.Constant(), "r", slots.getSlotToKeyValue(count().down()));
+//    return r;
+//   }
 
   Int splitRight (Branch Right)                                                                                         // Split a full branch rightwards into a supplied branch and return the splitting key
    {if (immediate() && count().i() < 2) stop("Branch must have at least two children before it can be split");          // The branch must have sufficient entries
@@ -497,29 +497,29 @@ class Branch extends Program implements Program.Locatable                       
     return new Bit(new Bit.Constant(), "r", r);
    }
 
-  int splitSize () {return maxSize()>>>1;}                                                                              // Size of a split branch
+//int splitSize () {return maxSize()>>>1;}                                                                              // Size of a split branch
 
 //D1 Iterate                                                                                                            // Iterate over a branch
 
-  interface Iterator                                                                                                    // Process a key,data pair when iterating over the branch
-   {void process(Int Key, Int Data);
-   }
-
-  void iterate (Iterator Iterator)                                                                                      // Iterate over a branch
-   {final Bint f = slots.firstSlot().dup();                                                                             // First slot in branch
-    new If (f)
-     {void Then()
-       {new For(MaxSize)
-         {void body(Int Index, Bit Continue)
-           {final Int k = slots.getSlotToKeyValue(f.i()), d = data(slots.getSlotToKeyIndex(f.i()));
-            new I() {void a() {Iterator.process(k, d);} boolean trace() {return false;}};
-            f.copy(slots.nextSlot(f.i()));
-            Continue.set(f.valid());
-           }
-         };
-       }
-     };
-   }
+//  interface Iterator                                                                                                    // Process a key,data pair when iterating over the branch
+//   {void process(Int Key, Int Data);
+//   }
+//
+//  void iterate (Iterator Iterator)                                                                                      // Iterate over a branch
+//   {final Bint f = slots.firstSlot().dup();                                                                             // First slot in branch
+//    new If (f)
+//     {void Then()
+//       {new For(MaxSize)
+//         {void body(Int Index, Bit Continue)
+//           {final Int k = slots.getSlotToKeyValue(f.i()), d = data(slots.getSlotToKeyIndex(f.i()));
+//            new I() {void a() {Iterator.process(k, d);} boolean trace() {return false;}};
+//            f.copy(slots.nextSlot(f.i()));
+//            Continue.set(f.valid());
+//           }
+//         };
+//       }
+//     };
+//   }
 
 //D1 Print                                                                                                              // Print the branch
 
@@ -988,16 +988,16 @@ Branch         size:   7, count:   7, top:  88, level:   0
    5     7    77
 """);
         final StringBuilder s = new StringBuilder();
-        iterate((k,d)->s.append(f("%4d  %4d\n", k.i(), d.i())));
-        ok(()->s, """
-   1    11
-   2    22
-   3    33
-   4    44
-   5    55
-   6    66
-   7    77
-""");
+//        iterate((k,d)->s.append(f("%4d  %4d\n", k.i(), d.i())));
+//        ok(()->s, """
+//   1    11
+//   2    22
+//   3    33
+//   4    44
+//   5    55
+//   6    66
+//   7    77
+//""");
 
         maxSteps(999_999);
         execute();
