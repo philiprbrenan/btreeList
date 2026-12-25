@@ -33,7 +33,6 @@ public class Program extends Test                                               
   final static boolean    suppressIntegerUsageStatistics = true;                                                        // Print read/write usage of integers
   final static boolean       suppressInstructionCoverage = true;                                                        // Track instruction execution by location in Java code where the instruction was generated
   final static boolean       suppressExecutionStatistics = true;                                                        // Print wasted read and write operations and other execution statistics
-  final static boolean             suppressImmediateOnly = true;                                                        // Only run the immediate mode version to establish test results if false otherwise run immediate and delayed modes if true
   final static boolean             suppressResetOnUnpack = true;                                                        // Suppress the reset of all the non constant variables on a server before an unpack to prevent server variables persisting across remote execution calls
   final static boolean           suppressAreaToVarChecks =!true;                                                        // Suppress area to variable checking which ensures that an area remains locked long enough to allow the client to make use of the data obtained from a server without the possibility of another process modifying that data while the original process is still relying on it
   final boolean                               checkLocks = true;                                                        // Check that memory has been locked before accessing it.  Implied by client server mode.
@@ -2196,7 +2195,7 @@ endmodule
    }
 
   void execute ()                                                                                                       // Execute the current code
-   {if (immediate() || !suppressImmediateOnly)                                                                          // The code has already been executed interpretively and, optionally, that is all that is required
+   {if (immediate())                                                                                                    // The code has already been executed interpretively and, optionally, that is all that is required
      {if (checkLocks) checkAllLocksHaveBeenReleased();
       return;
      }
@@ -3755,8 +3754,8 @@ endmodule
     P.execute();
     if ( P.immediate()) ok(P.intMemory.size(), 0);
     if ( Q.immediate()) ok(Q.intMemory.size(), 0);
-    if (!P.immediate() && Program.suppressImmediateOnly) ok(P.intMemory.size(), 4);
-    if (!Q.immediate() && Program.suppressImmediateOnly) ok(Q.intMemory.size(), 4);
+    if (!P.immediate()) ok(P.intMemory.size(), 4);
+    if (!Q.immediate()) ok(Q.intMemory.size(), 4);
    }
 
   static void test_remote()
