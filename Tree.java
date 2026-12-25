@@ -641,8 +641,8 @@ class Tree extends Program                                                      
                 new RemoteExecution(b.at, computables(m.maxKey, d.slot, b.mainMemoryRef))
                  {void remoteExecutionBody()
                    {new If (m.maxKey)                                                                                   // Maximum was found
-                     {void Then() {b.setSlotAndKey(d.slot.i(),           b.keyIndex(d.slot.i()), m.maxKey.i());}        // Replace the existing key with the maximum of its sub tree in order to maintain the variant that the branch key is equal to the largest key in its sub tree
-                      void Else() {new If (d.slot) {void Then() {b.deleteSlotAndKey(d.slot.i());}};}                    // There is no maximum key in the sub tree so the tree must be empty so we can delete it
+                     {void Then() {b.setSlotAndKey   (d.slot.i(), b.keyIndex(d.slot.i()), m.maxKey.i());}               // Replace the existing key with the maximum of its sub tree in order to maintain the variant that the branch key is equal to the largest key in its sub tree
+                      void Else() {b.deleteSlotAndKey(d.slot.i());}                                                     // There is no maximum key in the sub tree so the sub tree must be empty so we can delete it
                      };
                    }
                  };
