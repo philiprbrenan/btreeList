@@ -164,7 +164,7 @@ class Slots extends Program                                                     
   int      getSlotToKeyValue (int Index)    {return getKeyValue(getSlotToKeyIndex(Index));}                             // Value of a key via a specified slot
 
   Bit                   full ()             {return usedKeys.full ();}                                                  // The number of bits in the bitset slots is either equal to or greater than the number of slots so we cannot rely on them being simultaneously full
-  Int           numberOfKeys ()             {return NumberOfKeys;}                                                      // The number of references in the slots definition
+//Int           numberOfKeys ()             {return NumberOfKeys;}                                                      // The number of references in the slots definition
   int    numberOfSlotsToKeys ()             {return numberOfKeys<<1;}                                                   // Number of slots from number of refs
   int    redistributionWidth ()             {return (int)java.lang.Math.sqrt(numberOfKeys);}                            // Redistribute if the next slot is further than this
 
@@ -301,7 +301,7 @@ class Slots extends Program                                                     
     return new Int(new Int.Constant(), "radius", r);
    }
 
-  Int locateNearestFreeSlotToKey (Int Position) {return locateNearestFreeSlotToKey(Position, new Bit().clear());}       // Locate the nearest free slot favoring a higher slot over a lower one if they are both the same  distance away
+// Int locateNearestFreeSlotToKey (Int Position) {return locateNearestFreeSlotToKey(Position, new Bit().clear());}       // Locate the nearest free slot favoring a higher slot over a lower one if they are both the same  distance away
 
   Int allocKey ()                                                                                                       // Allocate a key
    {final Bint I = locateFirstUnusedKey();
@@ -402,7 +402,7 @@ class Slots extends Program                                                     
     void set(Int Source, Int Target) {source.set(Source); target.set(Target);}
    }
 
-  void compactKeysLeft () {compactKeysLeft(null);}                                                                      // Compact the keys to the left using as few moves as possible
+//void compactKeysLeft () {compactKeysLeft(null);}                                                                      // Compact the keys to the left using as few moves as possible
   void compactKeysLeft (CompactData CompactData)                                                                        // Compact the keys to the left using as few moves as possible while allowing the caller to observe the moves made
    {new RemoteExecution(at, computables(mainMemoryRef))
      {void remoteExecutionBody()
@@ -433,7 +433,7 @@ class Slots extends Program                                                     
      };
    }
 
-  void compactKeysRight () {compactKeysRight(null);}                                                                    // Compact the keys to the right using as few moves as possible
+//void compactKeysRight () {compactKeysRight(null);}                                                                    // Compact the keys to the right using as few moves as possible
   void compactKeysRight (CompactData CompactData)                                                                       // Compact the keys to the right using as few moves as possible while allowing the caller to observe the moves made
    {new RemoteExecution(at, computables(mainMemoryRef))
      {void remoteExecutionBody()
@@ -830,13 +830,13 @@ class Slots extends Program                                                     
       return this;
      }
 
-    void copy (Find Source)                                                                                             // Copy a find result
-     {slot  .copy(Source.slot);
-      lower .set(Source.lower);
-      higher.set(Source.higher);
-      equal .set(Source.equal);
-      empty .set(Source.empty);
-     }
+//  void copy (Find Source)                                                                                             // Copy a find result
+//   {slot  .copy(Source.slot);
+//    lower .set(Source.lower);
+//    higher.set(Source.higher);
+//    equal .set(Source.equal);
+//    empty .set(Source.empty);
+//   }
 
     Int insert (Int Key)                                                                                                // Insert a key into the slots in light of the find result and return the slot chosen. The slots are assumed to be not empty.
      {final Int  P = new Int("Slot");                                                                                   // The slot into which the key was inserted
