@@ -341,7 +341,7 @@ class Tree extends Program                                                      
 
   Int    count ()                                                                                                       // Count of tree
    {final Int c = new Int("Count");
-    new RemoteExecution(countAreaInt, false, computables())
+    new RemoteExecution(countAreaInt, false, computables(), c)
      {void remoteExecutionBody()
        {c.set(refCount.getInt());
        }
@@ -367,7 +367,7 @@ class Tree extends Program                                                      
 
   Int    height ()                                                                                                      // Height of tree
    {final Int h = new Int("Height");
-    new RemoteExecution(heightAreaInt, false, computables())
+    new RemoteExecution(heightAreaInt, false, computables(), h)
      {void remoteExecutionBody()
        {h.set(refHeight.getInt());
        }
