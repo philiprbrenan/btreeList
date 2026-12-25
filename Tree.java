@@ -837,7 +837,7 @@ class Tree extends Program                                                      
                };
              }
            };
-          new If (over) {void Then() {Continue.set(over.notValid().or(i.ge(over.i())));} void Else() {Continue.set();}};
+          new If (over) {void Then() {Continue.set(i.ge(over.i()));} void Else() {Continue.set();}};                    // Continue if any branches remain to be split, either because we have not yet reached the root (when all branches need splitting) or because we have not yet reached the parent of the last branch requiring a split.
          }
        };
 
@@ -988,10 +988,10 @@ class Tree extends Program                                                      
 
     final Branch.StepDown d = P.new StepDown(Key);                                                                      // Step down from parent of last full branch in path
 
-    final Bint s = new Bint();                                                                                          // Record the slot through which we are stepping from the parent of the last full branch in the path
-    new If (d.slot) {void Then() {s.copy(d.slot);}};                                                                    // If the leaf was reached by stepping through top then insert the new left leaf high
+//  final Bint s = new Bint();                                                                                          // Record the slot through which we are stepping from the parent of the last full branch in the path
+//  new If (d.slot) {void Then() {s.copy(d.slot);}};                                                                    // If the leaf was reached by stepping through top then insert the new left leaf high
 
-    P.insert(sk, l.at, s);                                                                                              // Insert new left leaf below the key in the indicated slot
+    P.insert(sk, l.at, d.slot);                                                                                              // Insert new left leaf below the key in the indicated slot
 
     final Int i = new Int("Leaf to insert");                                                                            // The leaf to insert into
     final Int u = new Int("Leaf to unlock");                                                                            // The leaf to unlock
@@ -4488,6 +4488,7 @@ Leaf   at:  12 size:   2, count:   2
 
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
+    test_insertAscending();
     test_deleteDescending();
    }
 
