@@ -506,7 +506,12 @@ public class BitSet extends Program                                             
        }
      };
 
-    if (!powerOfTwo)                                                                                                    // Check result is in range if the requested bitset has a size that is not a power of two
+    adjustIntermediateSizeSet(Next);                                                                                    // Check result is in range if the requested bitset has a size that is not a power of two
+    return Next;                                                                                                        // Result is valid if found
+   }
+
+  void adjustIntermediateSizeSet(Bint Next)                                                                             // Cope with bitsets that are not a power of two in size
+   {if (!powerOfTwo)                                                                                                    // Check result is in range if the requested bitset has a size that is not a power of two
      {new If (Next.valid())                                                                                             // Only relevant if there is a next value
        {void Then()
          {new If (Next.i().ge(size()))                                                                                  // Valid but out of range
@@ -517,7 +522,6 @@ public class BitSet extends Program                                             
          }
        };
      }
-    return Next;                                                                                                        // Result is valid if found
    }
 
   public Bint prevOne (Int Start)                                                                                       // Find the index of the previous set bit below the specified bit
@@ -587,17 +591,7 @@ public class BitSet extends Program                                             
        }
      };
 
-    if (!powerOfTwo)                                                                                                    // Check result is in range if the requested bitset has a size that is not a power of two
-     {new If (Next.valid())                                                                                             // Only relevant if there is a next value
-       {void Then()
-         {new If (Next.i().ge(size()))                                                                                  // Valid but out of range
-           {void Then()
-             {Next.invalidate();
-             }
-           };
-         }
-       };
-     }
+    adjustIntermediateSizeSet(Next);                                                                                    // Check result is in range if the requested bitset has a size that is not a power of two
     return Next;                                                                                                        // Result is valid if found
    }
 
