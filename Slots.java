@@ -574,115 +574,86 @@ class Slots extends Program                                                     
 
 //D4 Merge                                                                                                              // Merge slots
 
-//D5 Even                                                                                                               // Merge slots with an even maximum number of keys
+  Bit mergeFromRightEven (Slots Right) {return mergeFromRightEven(Right, null);}                                        // Merge the specified slots from the right without observing the results assuming there is enough room
+  Bit mergeFromRightEven (Slots Right, CompactData CompactData) {return mergeEven(this, Right, CompactData);}           // Merge the specified slots from the right assuming there is enough room
 
-  Bit mergeFromRightEven (Slots Right) {return mergeFromRightEven(Right, null);}                                        //N Merge the specified slots from the right without observing the results assuming there is enough room
-  Bit mergeFromRightEven (Slots Right, CompactData CompactData)                                                         //N Merge the specified slots from the right assuming there is enough room
-   {final Slots left = this;                                                                                            // Identify left hand side
-    final Int      N = NumberOfSlotsToKeys;                                                                             // Number of slots to keys as a constant
+  Bit mergeFromLeftEven (Slots Left) {return mergeFromLeftEven(Left, null);}                                            // Merge the specified slots from the left without observing the results assuming there is enough room
+  Bit mergeFromLeftEven (Slots Left, CompactData CompactData) {return mergeEven(Left, this, CompactData);}              // Merge the specified slots from the left assuming there is enough room
+
+  private Bit mergeEven (Slots Left, Slots Right, CompactData CompactData)                                              // Merge the left and right slots into whichever of them is this, assuming there is enough room
+   {final Int      N = NumberOfSlotsToKeys;                                                                             // Number of slots to keys as a constant
     final Bit      r = new Bit().clear();                                                                               // Assume a merge is not possible
 
-    if (immediate() && left.count().i() + Right.count().i() > numberOfKeys) stop("Too many keys to be inserted");       // Make sure that there is enough room
+    if (immediate() && Left.count().i() + Right.count().i() > numberOfKeys) stop("Too many keys to be inserted");       // Make sure that there is enough room
 
     r.set(true);                                                                                                        // Able to merge
-    left .compactSlotsLeft();
+    Left .compactSlotsLeft();
     Right.compactSlotsRight();
-    left .compactKeysLeft( CompactData);
+    Left .compactKeysLeft( CompactData);
     Right.compactKeysRight(CompactData);
 
-    new ForCount (N.Sub(Right.count()), N)                                                                              // Merge right into left
-     {void body(Int Index)
-       {final Int k = new Int(new Int.Constant(), "right key index", Right.getSlotToKeyIndex(Index));                   // Index of key from right
-        final Int K = new Int(new Int.Constant(), "right key value", Right.getKeyValue(k));                             // Value of key from right
-        left.setSlotAndKey(Index, k, K);                                                                                // Reinsert right key into left in same position
-       }
-     };
-    redistribute(left, Right);
+    if (this == Left)                                                                                                   // Merge right into left: the right keys are compacted to the right, so they are copied at their own indexes
+     {new ForCount (N.Sub(Right.count()), N)
+       {void body(Int Index)
+         {final Int k = new Int(new Int.Constant(), "right key index", Right.getSlotToKeyIndex(Index));                 // Index of key from right
+          final Int K = new Int(new Int.Constant(), "right key value", Right.getKeyValue(k));                           // Value of key from right
+          Left.setSlotAndKey(Index, k, K);                                                                              // Reinsert right key into left in same position
+         }
+       };
+     }
+    else                                                                                                                // Merge left into right: the left keys are compacted to the left, so they are copied at their own indexes
+     {new ForCount (Left.count())
+       {void body(Int Index)
+         {final Int k = Left.getSlotToKeyIndex(Index);                                                                  // Index of key from left
+          final Int K = Left.getKeyValue(k);                                                                            // Value of key from left
+          Right.setSlotAndKey(Index, k, K);                                                                             // Reinsert left key in right target
+         }
+       };
+     }
+    redistribute(Left, Right);
     return new Bit(new Bit.Constant(), "r", r);
    }
 
-  Bit mergeFromLeftEven (Slots Left) {return mergeFromLeftEven(Left, null);}                                            // Merge the specified slots from the right without observing the results assuming there is enough room
-  Bit mergeFromLeftEven (Slots Left, CompactData CompactData)                                                           // Merge the specified slots from the right assuming there is enough room
-   {final Slots right = this;
-    final Int       N = NumberOfSlotsToKeys;                                                                            // Number of slots to keys as a constant
-    final Bit       r = new Bit().clear();
+  Bit mergeFromRightOdd (Slots Right, Int Sk) {return mergeFromRightOdd(Right, Sk, null);}                              // Merge the specified slots from the right without observing the key compaction process assuming there is enough room
+  Bit mergeFromRightOdd (Slots Right, Int Sk, CompactData CompactData) {return mergeOdd(this, Right, Sk, CompactData);} // Merge the specified slots from the right observing the key compaction process assuming there is enough room
 
-    if (immediate() && Left.count().i() + right.count().i() > numberOfKeys) stop("Too many keys to be inserted");       // Make sure that there is enough room
+  Bit mergeFromLeftOdd (Slots Left, Int Sk) {return mergeFromLeftOdd(Left, Sk, null);}                                  // Merge the specified slots from the left without observing the key compaction process assuming there is enough room
+  Bit mergeFromLeftOdd (Slots Left, Int Sk, CompactData CompactData) {return mergeOdd(Left, this, Sk, CompactData);}    // Merge the specified slots from the left observing the key compaction process assuming there is enough room
 
-    r.set(true);
-    Left .compactSlotsLeft();
-    right.compactSlotsRight();
-    Left .compactKeysLeft( CompactData);
-    right.compactKeysRight(CompactData);
-
-    new ForCount (Left.count())
-     {void body(Int Index)
-       {final Int k = Left.getSlotToKeyIndex(Index);                                                                    // Index of key from left
-        final Int K = Left.getKeyValue(k);                                                                              // Value of key from left
-        right.setSlotAndKey(Index, k, K);                                                                               // Reinsert left key in right target
-       }
-     };
-    redistribute(Left, right);
-
-    return new Bit(new Bit.Constant(), "r", r);
-   }
-
-//D5 Odd                                                                                                                // Merge slots with an odd maximum number of keys and insert the splitting key. The process of compacting the keys can optionally be observed to align other data structures with the slots
-
-  Bit mergeFromRightOdd (Slots Right, Int Sk) {return mergeFromRightOdd(Right, Sk, null);}                              //N Merge the specified slots from the right without observing the key compaction process assuming there is enough room
-  Bit mergeFromRightOdd (Slots Right, Int Sk, CompactData CompactData)                                                  //N Merge the specified slots from the right observing the key compaction process assuming there is enough room
-   {final Slots left = this;
-    final Int      N = NumberOfSlotsToKeys;                                                                             // Number of slots to keys as a constant
-    final Int     lc = left .count();
+  private Bit mergeOdd (Slots Left, Slots Right, Int Sk, CompactData CompactData)                                       // Merge the left and right slots into whichever of them is this and insert the splitting key, assuming there is enough room
+   {final Int      N = NumberOfSlotsToKeys;                                                                             // Number of slots to keys as a constant
+    final Int     lc = Left.count();
     final Bit      r = new Bit().clear();                                                                               // Assume a merge is not possible
 
     if (immediate() && lc.i() + Right.count().i() >= numberOfKeys) stop("Too many keys to be inserted");                // Make sure that there is enough room for the existing keys and the splitting key that is being added
 
     r.set(true);                                                                                                        // Able to merge
-    left .compactSlotsLeft();
+    Left .compactSlotsLeft();
     Right.compactSlotsRight();
-    left .compactKeysLeft( CompactData);
+    Left .compactKeysLeft( CompactData);
     Right.compactKeysRight(CompactData);
 
-    new ForCount (N.Sub(Right.count()), N)                                                                              // Merge right into left
-     {void body(Int Index)
-       {final Int k = Right.getSlotToKeyIndex(Index);                                                                   // Index of key from right
-        final Int K = Right.getKeyValue(k);                                                                             // Value of key from right
-        left.setSlotAndKey(Index, k, K);                                                                                // Reinsert right key into left in same position
-       }
-     };
+    if (this == Left)                                                                                                   // Merge right into left: the right keys are compacted to the right, so they are copied at their own indexes
+     {new ForCount (N.Sub(Right.count()), N)
+       {void body(Int Index)
+         {final Int k = Right.getSlotToKeyIndex(Index);                                                                 // Index of key from right
+          final Int K = Right.getKeyValue(k);                                                                           // Value of key from right
+          Left.setSlotAndKey(Index, k, K);                                                                              // Reinsert right key into left in same position
+         }
+       };
+     }
+    else                                                                                                                // Merge left into right: the left keys are compacted to the left, so they are copied at their own indexes
+     {new ForCount (lc)
+       {void body(Int Index)
+         {final Int k = Left.getSlotToKeyIndex(Index);                                                                  // Index of key from left
+          final Int K = Left.getKeyValue(k);                                                                            // Value of key from left
+          Right.setSlotAndKey(Index, k, K);                                                                             // Reinsert left key in right target
+         }
+       };
+     }
 
-    left.setSlotAndKey(lc, lc, Sk);                                                                                     // Insert splitting key
-    redistribute(left, Right);
-
-    return new Bit(new Bit.Constant(), "r", r);
-   }
-
-  Bit mergeFromLeftOdd (Slots Left, Int Sk) {return mergeFromLeftOdd(Left, Sk, null);}                                  // Merge the specified slots from the right without observing the key compaction process assuming there is enough room
-  Bit mergeFromLeftOdd (Slots Left, Int Sk, CompactData CompactData)                                                    // Merge the specified slots from the right observing the key compaction process assuming there is enough room
-   {final Slots right = this;
-    final Int       N = NumberOfSlotsToKeys;                                                                            // Number of slots to keys as a constant
-    final Int      lc = Left .count();
-    final Bit       r = new Bit().clear();
-
-    if (immediate() && lc.i() + right.count().i() >= numberOfKeys) stop("Too many keys to be inserted");                // Make sure that there is enough room for the existing keys and the splitting key that is being added
-
-    r.set(true);
-    Left .compactSlotsLeft();
-    right.compactSlotsRight();
-    Left .compactKeysLeft( CompactData);
-    right.compactKeysRight(CompactData);
-
-    new ForCount (lc)
-     {void body(Int Index)
-       {final Int k = Left.getSlotToKeyIndex(Index);                                                                    // Index of key from left
-        final Int K = Left.getKeyValue(k);                                                                              // Value of key from left
-        right.setSlotAndKey(Index, k, K);                                                                               // Reinsert left key in right target
-       }
-     };
-
-    setSlotAndKey(lc, lc, Sk);                                                                                          // Insert splitting key
-    redistribute(Left, right);
+    if (this == Left) Left.setSlotAndKey(lc, lc, Sk); else Right.setSlotAndKey(lc, lc, Sk);                             // Insert splitting key
+    redistribute(Left, Right);
 
     return new Bit(new Bit.Constant(), "r", r);
    }
