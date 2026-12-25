@@ -63,7 +63,7 @@ class Tree extends Program                                                      
     Build numberOfNodes (int     NumberOfNodes) {numberOfNodes = NumberOfNodes; return this;}
     Build          name (String  Name)          {name          = Name;          return this;}
     Build            cs (boolean ClientServer)  {clientServer  = ClientServer;  return this;}
-    Build    memoryFile (String MemoryFile)     {memoryFile    = MemoryFile;    return this;}
+    Build    memoryFile (String  MemoryFile)    {memoryFile    = MemoryFile;    return this;}
 
     Program.Build build()                                                                                               // Describe the program used to execute the tree algorithm
      {final Program.Build p = new Program.Build();                                                                      // Description of containing program
@@ -146,6 +146,7 @@ class Tree extends Program                                                      
 
   Tree(Build Build)                                                                                                     // Create the tree
    {super(Build.build());
+    build            = Build;                                                                                           // Record build parameter list
     maxLeafSize      = Build.maxLeafSize;                                                                               // The maximum number of entries in a leaf
     maxBranchSize    = Build.maxBranchSize;                                                                             // The maximum number of entries in a branch
     numberOfNodes    = Build.numberOfNodes;                                                                             // The maximum number of leaves and branches combined
@@ -164,7 +165,6 @@ class Tree extends Program                                                      
     if (b1 && !b2 && !b3) stop(m1); else if (b1) say(m1);                                                               // Check parameters and describe any errors
     if (b2        && !b3) stop(m2); else if (b2) say(m2);
     if (b3              ) stop(m3);
-    build            = Build;                                                                                           // Keep the build for future reference
     nodeSize         = build.nodeSize;                                                                                  // Size of a node in the tree
     logTwoSizeOfNode = logTwo(nodeSize);                                                                                // Size of a node in the tree
     mainMemoryRef    = mainMemory.new Ref();                                                                            // Memory used by tree
@@ -1318,7 +1318,8 @@ class Tree extends Program                                                      
      };
    }
 
-//D2 Traverse the tree                                                                                                  // Traverse the tree in order
+//D1 Traverse                                                                                                           // Traverse teh tree in order to print it
+
 //                                                         16                                                                |
 //                                                         (0)                                                               |
 //                                                         [9,2]                                                             |
@@ -1405,7 +1406,6 @@ class Tree extends Program                                                      
 
   void check (StringBuilder A, String B) {Test.ok(""+A, B);}
 
-//D2 Print
 //                                                          16  br slot key                                                 |
 //                                                          (0) br index                                                    |
 //                                                          [9,2]2 child index, parent slot, level                          |
@@ -1485,6 +1485,46 @@ class Tree extends Program                                                      
 
   StringBuilder printTree () {var s = new Print(true) .printCollapsed(); return s;}                                     // Print the keys in the tree and the connections between the nodes in the tree
   StringBuilder showTree ()  {var s = new Print(false).printCollapsed(); return s;}                                     // Print the keys in the tree
+
+//D1 Save and reload                                                                                                    // Save a tree running in immediate mode or delayed mode to a file and then restore it as a tree executing in immediate mode to enable diagnostics to be performed on the tree more easily in immediate mode rather than in the more stringent delayed mode.
+
+  void saveTree(DataOutputStream Out) throws Exception                                                                  // Write a description of the current state of the tree to an output stream
+   {Out.writeBoolean(immediate);
+    Out.    writeInt(maxLeafSize);
+    Out.    writeInt(maxBranchSize);
+    Out.    writeInt(numberOfNodes);
+    Out.writeBoolean(clientServerMode);
+    mainMemory.dumpMemory(Out);
+   }
+
+  void saveTree(String File)                                                                                            // Write a description of the current state of the tree to a file
+   {makePath(fpx(File));
+    try (DataOutputStream out = new DataOutputStream(Files.newOutputStream(java.nio.file.Path.of(File))))
+     {saveTree(out);
+     }
+    catch(Exception E) {stop("Unable to write tree into file:", File,  E, traceBack(E));}
+   }
+
+  static Tree loadTree(DataInputStream In) throws Exception                                                              // Create a tree from the input stream, always in immediate, non-client-server mode regardless of the modes specified in the description.
+   {final boolean immediate = In.readBoolean();
+    final int   maxLeafSize = In.readInt();
+    final int maxBranchSize = In.readInt();
+    final int numberOfNodes = In.readInt();
+    final boolean        cs = In.readBoolean();
+    final Tree t = new Tree(new Build().immediate(true).cs(false)
+     .maxLeafSize(maxLeafSize).maxBranchSize(maxBranchSize).numberOfNodes(numberOfNodes));
+    t.mainMemory.loadMemory(In);
+    return t;
+   }
+
+  static Tree loadTree(String File)                                                                                     // Load memory from a file if supplied
+   {if (File == null) return null;
+    try (DataInputStream in = new DataInputStream(Files.newInputStream(java.nio.file.Path.of(File))))
+     {return loadTree(in);
+     }
+    catch(Exception E) {stop("Unable to read treefrom file:", File,  E, traceBack(E));}
+    return null;                                                                                                        // Should not be able to reach this
+   }
 
 //D1 Tests                                                                                                              // Tests
 
@@ -4270,6 +4310,75 @@ Leaf   at:  12 size:   2, count:   2
     else say(s);
    }
 
+  static void test_saveReload(boolean Ex)
+   {sayCurrentTestName();
+    for (int i : new int[]{2,4,8,16, 32})
+     {final int           N = i;
+      final String saveFile = "/tmp/memory/test_saveReload"+N;
+
+      if (!fileExists(saveFile))                                                                                          // Create a tree and save it to a file
+       {final Tree t = new Tree(new Build().maxLeafSize(2).maxBranchSize(3).numberOfNodes(N).immediate(Ex))
+         {protected void treeCode()
+           {new ForCount(One, new Int(N+1))
+             {void body(Int Index)
+               {insert(Index, Index.Mul(11));
+                freeAllLocks();
+               }
+             };
+            saveTree(saveFile);
+            maxSteps(9_999_999);
+            execute();
+           }
+         };
+       }
+
+      final Tree t = loadTree(saveFile);
+      if (N == 2) ok(t.printTree(), """
+1,2|
+""");
+      else if (N == 4) ok(t.printTree(), """
+       0002         |
+       (0,4)  2     |
+       [3,4]1       |
+1,2            3,4  |
+(3,0,4)        (2,0)|
+""");
+      else if (N == 8) ok(t.printTree(), """
+       0002         0004         0006         |
+       (0,0)        (0,1)        (0,5)  2     |
+       [3,0]1       [4,1]1       [7,5]1       |
+1,2          3,4          5,6            7,8  |
+(3,0,0)      (4,0,1)      (7,0,5)        (2,0)|
+""");
+      else if (N == 16) ok(t.printTree(), """
+                                                 0008                                                       |
+                                                 (0,2)  5                                                   |
+                                                 [9,2]2                                                     |
+       0002          0004          0006                          0010          0012           0014          |
+       (9,0,0)       (9,0,1)       (9,0,5) 8                     (5,0,0)       (5,0,1)        (5,0,5) 2     |
+       [3,0]1        [4,1]1        [7,5]1                        [10,0]1       [6,1]1         [12,5]1       |
+1,2           3,4           5,6             7,8          9,10           11,12         13,14            15,16|
+(3,9,0)       (4,9,1)       (7,9,5)         (8,9)        (10,5,0)       (6,5,1)       (12,5,5)         (2,5)|
+""");
+      else if (N == 32) ok(t.printTree(), """
+                                                 0008                                                              0016                                                                0024                                                         |
+                                                 (0,0)                                                             (0,1)                                                               (0,5)   5                                                    |
+                                                 [9,0]2                                                            [14,1]2                                                             [21,5]2                                                      |
+       0002          0004          0006                         0010            0012             0014                              0018             0020             0022                               0026           0028           0030          |
+       (9,0,0)       (9,0,1)       (9,0,5) 8                    (14,0,0)        (14,0,1)         (14,0,5) 13                       (21,0,0)         (21,0,1)         (21,0,5) 18                        (5,0,0)        (5,0,1)        (5,0,5) 2     |
+       [3,0]1        [4,1]1        [7,5]1                       [10,0]1         [6,1]1           [12,5]1                           [15,0]1          [11,1]1          [17,5]1                            [22,0]1        [16,1]1        [24,5]1       |
+1,2           3,4           5,6             7,8        9,10             11,12           13,14               15,16         17,18            19,20            21,22               23,24           25,26          27,28          29,30            31,32|
+(3,9,0)       (4,9,1)       (7,9,5)         (8,9)      (10,14,0)        (6,14,1)        (12,14,5)           (13,14)       (15,21,0)        (11,21,1)        (17,21,5)           (18,21)         (22,5,0)       (16,5,1)       (24,5,5)         (2,5)|
+""");
+      else stop(t.printTree());
+     }
+   }
+
+  static void test_saveReload()
+   {          test_saveReload(true);
+              test_saveReload(false);
+   }
+
   static void oldTests()                                                                                                // Tests thought to be in good shape
    {if (runTest( 1)) test_tree();
     if (runTest( 2)) test_insert();
@@ -4289,7 +4398,7 @@ Leaf   at:  12 size:   2, count:   2
     if (runTest(16)) test_csDeleteAscending();
     if (runTest(17)) test_csDeleteDescending();
     if (runTest(18)) test_csDeleteRandom();
-    if (runTest(19)) {}
+    if (runTest(19)) test_saveReload();
     if (runTest(20)) {}
     if (runTest(21)) {}
     if (runTest(22)) {}
@@ -4306,8 +4415,8 @@ Leaf   at:  12 size:   2, count:   2
    }
 
   static void newTests()                                                                                                // Tests being worked on
-   {oldTests();
-    //test_deleteRandom32();
+   {//oldTests();
+    test_saveReload();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
