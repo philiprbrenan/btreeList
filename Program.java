@@ -6,6 +6,7 @@
 // Add current transaction field to the end of memory after height so that each memory area can record the transaction currently being used to process it and thus make the memory area wait for a transaction to finish before another transaction can start processing the same block of memory
 // Reduce memory used by InstructionMatches
 // How many variables are actually used on the servers versus the client?
+// Rversesub so n-x is the same as X rsub N
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
