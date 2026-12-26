@@ -301,7 +301,7 @@ class Tree extends Program                                                      
   private Leaf makeLeaf (Int Node)                                                                                      // Make a leaf description from the specified node given the locked status of the node
    {final Leaf l = leaf(Node, false);
 
-    new RemoteExecution(Node, computables(Node, l.mainMemoryRef))
+    new RemoteExecution(Node, computables(Node, l.refNode))
      {void remoteExecutionBody()
        {l.clear();
         setType(Node, BranchOrLeaf.leaf);
@@ -325,7 +325,7 @@ class Tree extends Program                                                      
   private Branch makeBranch (Int Node)                                                                                  // Describe a branch from the specified node
    {final Branch b = branch(Node, false);
 
-    new RemoteExecution(Node, computables(Node, b.mainMemoryRef))
+    new RemoteExecution(Node, computables(Node, b.refNode))
      {void remoteExecutionBody()
        {b.clear();
         setType(Node, BranchOrLeaf.branch);
@@ -636,7 +636,7 @@ class Tree extends Program                                                      
             new If (d.eqKey)                                                                                            // Found the matching key
              {void Then()
                {final MaximumKey  m = new MaximumKey(d.node);                                                           // Maximum key in sub tree becomes the new key for this slot
-                new RemoteExecution(b.at, computables(m.maxKey, d.slot, b.mainMemoryRef))
+                new RemoteExecution(b.at, computables(m.maxKey, d.slot, b.refNode))
                  {void remoteExecutionBody()
                    {new If (m.maxKey)                                                                                   // Maximum was found
                      {void Then() {b.setSlotAndKey   (d.slot.i(), b.keyIndex(d.slot.i()), m.maxKey.i());}               // Replace the existing key with the maximum of its sub tree in order to maintain the variant that the branch key is equal to the largest key in its sub tree
@@ -868,7 +868,7 @@ class Tree extends Program                                                      
    {final Branch R = branch(root());                                                                                    // Its a branch because this method gets called after splitting a leaf to make room for a new key,data pair to be inserted
 
     final Bint T = new Bint("Top");
-    new RemoteExecution(root(), computables(R.mainMemoryRef), T)
+    new RemoteExecution(root(), computables(R.refNode), T)
      {void remoteExecutionBody()
        {new If (R.empty())                                                                                              // Body of root branch is empty
          {void Then()
@@ -1095,7 +1095,7 @@ class Tree extends Program                                                      
   private void mergeLeftLeafIntoRightSibling (Branch Parent, Int LeftSlot, Leaf Left, Leaf Right)                       // Merge the specified left leaf sibling into its right sibling if possible.  The left sibling is specified by the index of its slot in the specified parent, the right by a leaf description
    {new If (Right.mergeLeft(Left))                                                                                      // Successfully merged
      {void Then()                                                                                                       // Remove left sibling leaf from parent and free
-       {Parent.deleteSlot(LeftSlot);                                                                                    // Remove leaf leaf from parent
+       {Parent.deleteSlotRemote(LeftSlot);                                                                                    // Remove leaf leaf from parent
         free(Left);                                                                                                     // Free leaf
        }
      };
@@ -1103,7 +1103,7 @@ class Tree extends Program                                                      
 
   private void mergeLeftBranchIntoRightSibling (Branch Parent, Int LeftSlot, Branch Left, Branch Right)                 // Merge the specified left branch sibling into its right sibling if possible separating them with the specified splitting key.  The left sibling is specified by the index of its slot in the specified parent, the right by a leaf description
    {final Int k = new Int("k");                                                                                         // The parent key for the left sibling
-    new RemoteExecution(new Int(Parent.at), computables(LeftSlot, Parent.mainMemoryRef), k)
+    new RemoteExecution(new Int(Parent.at), computables(LeftSlot, Parent.refNode), k)
      {void remoteExecutionBody()
        {k.set(Parent.keyValue(LeftSlot));
        }
@@ -1111,7 +1111,7 @@ class Tree extends Program                                                      
 
     new If (Right.mergeLeft(Left, k))                                                                                   // Successfully merged
      {void Then()                                                                                                       // Remove left sibling branch from parent and free
-       {Parent.deleteSlot(LeftSlot);                                                                                    // Remove left sibling branch from parent
+       {Parent.deleteSlotRemote(LeftSlot);                                                                                    // Remove left sibling branch from parent
         free(Left);                                                                                                     // Free removed left branch sibling
        }
      };
@@ -1149,7 +1149,7 @@ class Tree extends Program                                                      
    }
 
   private void mergeLeft (Branch Parent, Bint Pos, Merge Merge)                                                         // Merge into the specified sibling, referenced as a slot, from its left hand sibling and remove the left hand sibling if this is possible. The specified position is the slot number of the key relative to which to merge. If the specified position is invalid top is assumed.  Ensure that both nodes in the merge are locked
-   {new RemoteExecution(Parent.at, computables(Pos, Parent.mainMemoryRef), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
+   {new RemoteExecution(Parent.at, computables(Pos, Parent.refNode), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
      {void remoteExecutionBody()
        {final Bint   L = new Bint();                                                                                    // Left child slot
         Merge.clear();
@@ -1165,7 +1165,7 @@ class Tree extends Program                                                      
    }
 
   private void mergeLeftLeft (Branch Parent, Bint Pos, Merge Merge)                                                     // Merge into the left hand sibling of the specified sibling from the left hand sibling of the left hand sibling of the specified sibling if this is possible. The specified position is the slot number of the key relative to which to merge. If the specified position is invalid top is assumed.  Ensure that both nodes in the merge are locked
-   {new RemoteExecution(Parent.at, computables(Pos, Parent.mainMemoryRef), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
+   {new RemoteExecution(Parent.at, computables(Pos, Parent.refNode), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
      {void remoteExecutionBody()
        {final Bint R = new Bint();                                                                                      // Right child of merge
         Merge.clear();
@@ -1187,7 +1187,7 @@ class Tree extends Program                                                      
 //D3 Merge Right                                                                                                        // Merge single and double right
 
   private void mergeRight (Branch Parent, Bint Pos, Merge Merge)                                                        // Merge the specified sibling into its right hand sibling if this is possible. The specified position is the slot number of the key relative to which to merge. Ensure that both nodes in the merge are locked
-   {new RemoteExecution(Parent.at, computables(Pos, Parent.mainMemoryRef), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
+   {new RemoteExecution(Parent.at, computables(Pos, Parent.refNode), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
      {void remoteExecutionBody()
        {Merge.clear();
         new If (Pos) {void Then() {recordMerge(Parent, Pos, Parent.nextSlot(Pos.i()), Merge);}};                        // Not top
@@ -1196,7 +1196,7 @@ class Tree extends Program                                                      
    }
 
   private void mergeRightRight (Branch Parent, Bint Pos, Merge Merge)                                                   // Merge the right hand sibling of the specified sibling with the right hand sibling of the right hand sibling if this is possible. The specified position is the slot number of the key relative to which to merge. Ensure that both nodes in the merge are locked
-   {new RemoteExecution(Parent.at, computables(Pos, Parent.mainMemoryRef), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
+   {new RemoteExecution(Parent.at, computables(Pos, Parent.refNode), Merge.valid, Merge.L, Merge.R, Merge.l, Merge.r)
      {void remoteExecutionBody()
        {final Bint L = new Bint();                                                                                      // Left child of merge
         Merge.clear();
@@ -1233,8 +1233,8 @@ class Tree extends Program                                                      
     void traverse (int Index, int Parent, int Depth)                                                                    // Traverse the branch at the indicated index
      {final Slots      s = slots(Index, maxBranchSize);                                                                 // Slots for branch
       final Memory.Ref N = refNodes.step(Index*build.nodeSize + 1 + s.build.size());                                    // Array of child nodes
-      final int        t = refNodes.step(Index*build.nodeSize + build.branch.memoryPositions.posTop  ).getInt(0);       // Top reference
-      final int        v = refNodes.step(Index*build.nodeSize + build.branch.memoryPositions.posLevel).getInt(0);       // Level of branch
+      final int        t = refNodes.step(Index*build.nodeSize + build.branch.branchMemoryPositions.posTop  ).getInt(0); // Top reference
+      final int        v = refNodes.step(Index*build.nodeSize + build.branch.branchMemoryPositions.posLevel).getInt(0); // Level of branch
       int           keys = 0;                                                                                           // Number of keys on branch
       if (isLeaf(t))
        {for(int i = 0; i < maxBranchSize*2; ++i)                                                                        // Each leaf
