@@ -129,6 +129,7 @@ class Branch extends Node                                                       
    {new RemoteExecution(at, computables(refNode))
      {void remoteExecutionBody()
        {refNode.clear(bytesNeeded());
+        refLogicalKeySize.putInt(KeyMaxSize);                                                                           // Whole logical keys, with no common prefix yet
        }
      };
    }
@@ -974,7 +975,8 @@ Branch         size:   7, count:   1, top:   0, level:   0
    0     4    44
 """);
         check(printSlots(), """
-Slots    : size:  7, count:  1
+Slots    : size:  7, count:  1, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
+prefix   :
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13
 slotsKeys:    0   0   0   0   0   0   0   0   0   0   0   0   0   0
 keysSlots:    7   0   0   0   0   0   0   0   0   0   0   0   0   0
@@ -991,7 +993,8 @@ Branch         size:   7, count:   2, top:   0, level:   0
    0     4    44
 """);
         check(printSlots(), """
-Slots    : size:  7, count:  2
+Slots    : size:  7, count:  2, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
+prefix   :
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13
 slotsKeys:    0   0   0   1   0   0   0   0   0   0   0   0   0   0
 keysSlots:    7   3   0   0   0   0   0   0   0   0   0   0   0   0
@@ -1009,7 +1012,8 @@ Branch         size:   7, count:   3, top:   0, level:   0
    2     6    66
 """);
         check(printSlots(), """
-Slots    : size:  7, count:  3
+Slots    : size:  7, count:  3, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
+prefix   :
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13
 slotsKeys:    0   0   0   1   0   0   0   0   0   0   0   2   0   0
 keysSlots:    7   3  11   0   0   0   0   0   0   0   0   0   0   0
