@@ -14,6 +14,7 @@ class Leaf extends Node                                                         
   final static class Build extends Node.Build                                                                           // Parameters describing a leaf
    {Build immediate (boolean Immediate ) {super.immediate(Immediate); return this;}
     Build   maxSize (int     MaxSize   ) {super.maxSize  (MaxSize);   return this;}
+    Build keyMaxSize (int    KeyMaxSize) {super.keyMaxSize(KeyMaxSize); return this;}
     Build    memory (Memory.Ref Ref    ) {super.memory   (Ref);       return this;}
     Build    parent (Program Parent    ) {super.parent   (Parent);    return this;}
     Build        at (Int     At        ) {super.at       (At);        return this;}
