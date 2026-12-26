@@ -33,7 +33,7 @@ class Leaf extends Node                                                         
   Int        data (Int Index)            {return refData.getInt(Index);}                                        // Get data at a direct index
   private void       data (Int Index, Int Value) {refData.putInt(Index, Value);}                                        // Set the data at the index specified directly
   private void   slotData (Int Index, Int Value) {refData.putInt(keyIndex(Index), Value);}                              // Set the data at the index specified by slot
-  void              clear ()                     {mainMemoryRef.clear(bytesNeeded());}                                  // Clear memory associated with the leaf
+  void              clear ()                     {refNode.clear(bytesNeeded());}                                        // Clear memory associated with the leaf
 
 
 //Bint            lastKey ()                                                                                            // Last key in leaf if there is one
@@ -44,7 +44,7 @@ class Leaf extends Node                                                         
 
   Bint      lastKey ()                                                                                                  // Last key in leaf if there is one
    {final Bint l = new Bint("Last key");                                                                                // Index of slot referencing last key
-    new RemoteExecution(at, computables(mainMemoryRef), l)
+    new RemoteExecution(at, computables(refNode), l)
      {void remoteExecutionBody()
        {final Bint i = lastSlot();                                                                                      // Index of slot referencing last key
         new If (i) {void Then() {l.set(keyValue(i.i()));}};
@@ -53,7 +53,7 @@ class Leaf extends Node                                                         
     return l;
    }
 
-  private Slots.FindGe findGe(Int Key)   {return slots.new FindGe(Key);}                                                // Find slot containing the first key greater than or equal to the search key
+  private FindGe findGe(Int Key)   {return new FindGe(Key);}                                                            // Find slot containing the first key greater than or equal to the search key
 
   class FirstEntry                                                                                                      // Details of first entry in this leaf
    {final Bint slot;                                                                                                    // Index of first slot
@@ -93,8 +93,6 @@ class Leaf extends Node                                                         
 
   public Bint              find (Int Key)   {return getDataFromKey(Key, false);}                                        // Get the data associated with a key
   public Bint            delete (Int Key)   {return getDataFromKey(Key, true);}                                         // Get the data associated with a key and delete the key if it exists.  At this point we do not clean up the value corresponding to the key because the determination of whether the value is valid or not is done solely in the slots and, as there is no preferred value to set into the values array to mark it as not in use, it is sufficient to leave the existing value there.
-  private void       deleteSlot (Int Slot)  {slots.delete(Slot);}                                                       // Delete a slot in the leaf given the index of the slot
-//private void deleteSlotAndKey (Int Slot)  {slots.delSlotAndKey(Slot);}                                                // Delete the slot and its associated key
 
   public class FindLeafKey                                                                                              // Find a key within a leaf
    {final Int   key = new Int( "key");                                                                                  // Search key
@@ -103,9 +101,9 @@ class Leaf extends Node                                                         
 
     FindLeafKey (Int Key)
      {key.set(Key);                                                                                                     // Record the search key
-      new RemoteExecution(at, computables(refSlots.base, key),  slot, data)
+      new RemoteExecution(at, computables(refNode.base, key),  slot, data)
        {void remoteExecutionBody()
-         {final Slots.Find f = slots.new Find(key);                                                                     // Locate the specified key in the leaf
+         {final Find f = new Find(key);                                                                                 // Locate the specified key in the leaf
           new If (f.equal)                                                                                              // Found a matching key
            {void Then()                                                                                                 // Key exists in leaf
              {slot.set(f.slot.i());                                                                                     // Record indexing slot to show that the key was found
@@ -119,7 +117,7 @@ class Leaf extends Node                                                         
        };
      }
     void deleteKey ()                                                                                                   // Delete the key assuming that it exists
-     {new RemoteExecution(at, computables(refSlots.base, slot.i()))
+     {new RemoteExecution(at, computables(refNode.base, slot.i()))
       {void remoteExecutionBody()
         {deleteSlot(slot.i());
         }
@@ -135,7 +133,7 @@ class Leaf extends Node                                                         
 
     FindLeafKeyGe(Int Key)
      {key.set(Key);                                                                                                     // Record the search key
-      final Slots.FindGe n = findGe(Key);                                                                               // Search
+      final FindGe n = findGe(Key);                                                                                     // Search
       new If (n.slot)
        {void Then()
          {final Int s = n.slot.i();                                                                                     // Slot referencing the next key
@@ -147,7 +145,7 @@ class Leaf extends Node                                                         
    }
 
   private Bint getDataFromKey (Int Key, boolean Delete)                                                                 // Get the data associated with a key with the option of deleting the key if found
-   {final Slots.Find f = slots.new Find(Key);                                                                           // Find the key
+   {final Find f = new Find(Key);                                                                                       // Find the key
     final Bint       r = new Bint();                                                                                    // Result
     new If (f.equal)                                                                                                    // Found the key
      {void Then()
@@ -159,9 +157,9 @@ class Leaf extends Node                                                         
    }
 
   void insert (Int Key, Int Data)                                                                                       // Insert a key, data pair into a leaf returning the index of the containing slot
-   {if (immediate() && slots.new Find(Key).equal.b()) stop("Key already exists in leaf:", Key, print());                // The key must not already be present
-    final Slots.Insert i = slots.insert(Key);                                                                           // Insert key
-    new RemoteExecution(new Int(at), computables(Data, i.key, i.slot, i.inserted, mainMemoryRef))
+   {if (immediate() && new Find(Key).equal.b()) stop("Key already exists in leaf:", Key, print());                      // The key must not already be present
+    final Insert i = insert(Key);                                                                                       // Insert key
+    new RemoteExecution(new Int(at), computables(Data, i.key, i.slot, i.inserted, refNode))
      {void remoteExecutionBody()
        {final Int k = new Int(new Int.Constant(), "insert key", keyIndex(i.slot.i()));                                  // Key into which the insertion was performed
         data(k, Data);
@@ -173,21 +171,21 @@ class Leaf extends Node                                                         
 //D2 Compact                                                                                                            // Compact a leaf to the left or right
 
   private void compactLeft ()                                                                                           // Compact a leaf to the left
-   {final Slots.CompactData sd = slots.new CompactData() {void update() {data(target, data(source));}};                 // Compact data to match
-    new RemoteExecution(at, computables(refSlots.base))
+   {final CompactData sd = new CompactData() {void update() {data(target, data(source));}};                             // Compact data to match
+    new RemoteExecution(at, computables(refNode.base))
      {void remoteExecutionBody()
-       {slots.compactSlotsLeft();                                                                                       // Compact the slots to match
-        slots.compactKeysLeft(sd);                                                                                      // Compact the slots to match
+       {compactSlotsLeft();                                                                                             // Compact the slots to match
+        compactKeysLeft(sd);                                                                                            // Compact the slots to match
        }
      };
    }
 
   private void compactRight ()                                                                                          // Compact a leaf to the right
-   {final Slots.CompactData sd = slots.new CompactData() {void update() {data(target, data(source));}};                 // Compact data to match
-    new RemoteExecution(at, computables(refSlots.base))
+   {final CompactData sd = new CompactData() {void update() {data(target, data(source));}};                             // Compact data to match
+    new RemoteExecution(at, computables(refNode.base))
      {void remoteExecutionBody()
-       {slots.compactSlotsRight();                                                                                      // Compact the slots to match
-        slots.compactKeysRight(sd);                                                                                     // Compact the slots to match
+       {compactSlotsRight();                                                                                            // Compact the slots to match
+        compactKeysRight(sd);                                                                                           // Compact the slots to match
        }
      };
    }
@@ -203,8 +201,8 @@ class Leaf extends Node                                                         
     if (this == Left) Right.refData.copy(Left .refData, build.dataUnits());                                             // Copy data - the positions of the keys is not changed by a split so the original key,data positions are still in effect after the copy
     else               Left.refData.copy(Right.refData, build.dataUnits());
 
-    return new Int(new Int.Constant(), "split", this == Left ? Left .slots.splitRightEven(Right.slots) :                // Split the slots
-                                                               Right.slots.splitLeftEven (Left.slots));
+    return new Int(new Int.Constant(), "split", this == Left ? Left .splitRightEven(Right) :                            // Split the slots
+                                                               Right.splitLeftEven (Left));
    }
 
 //D2 Merge                                                                                                              // Merge two leaves
@@ -215,12 +213,12 @@ class Leaf extends Node                                                         
    {new ForCount (Start, End)
      {void body(Int Index)
        {final Int s = new Int("Source data");                                                                           // The keys have been compacted left and right so we can copy them from the source position into the same position in the target without collisions
-        new RemoteExecution(Source.at, computables(Index, Source.mainMemoryRef), s)
+        new RemoteExecution(Source.at, computables(Index, Source.refNode), s)
          {void remoteExecutionBody()
            {s.set(Source.data(Index));                                                                                  // The keys have been compacted left and right so we can copy them from the source position into the same position in the target without collisions
            }
          };
-        new RemoteExecution(at, computables(s, Index, mainMemoryRef))
+        new RemoteExecution(at, computables(s, Index, refNode))
          {void remoteExecutionBody()
            {data(Index, s);                                                                                             // The keys have been compacted left and right so we can copy them from the source position into the same position in the target without collisions
            }
@@ -242,17 +240,17 @@ class Leaf extends Node                                                         
        {r.set();
         Left .compactLeft();    Right.compactRight();                                                                   // Compact so both the slots and keys are in opposing extremal positions to avoid collisions when we merge
 
-        final Slots.CompactData ld = slots.new CompactData() {void update() {Left .data(target, Left .data(source));}}; // Compact data to match
-        final Slots.CompactData Rd = slots.new CompactData() {void update() {Right.data(target, Right.data(source));}}; // Compact data to match
+        final CompactData ld = new CompactData() {void update() {Left .data(target, Left .data(source));}};             // Compact data to match
+        final CompactData Rd = new CompactData() {void update() {Right.data(target, Right.data(source));}};             // Compact data to match
 
-        Left .slots.compactKeysLeft (ld);
-        Right.slots.compactKeysRight(Rd);
+        Left .compactKeysLeft (ld);
+        Right.compactKeysRight(Rd);
 
         if (Leaf.this == Left)  Left .copyMergeData(Right, MaxSize.Sub(rc), MaxSize);                                   // Copy the right data values into the left data values
         else                    Right.copyMergeData(Left,  Zero,            lc);                                        // Copy the data values associated with the slots
 
-        if (Leaf.this == Left)  Left .slots.mergeFromRightEven(Right.slots);                                            // Merge the slots from right into left
-        else                    Right.slots.mergeFromLeftEven( Left .slots);                                            // Merge the slots from left into right
+        if (Leaf.this == Left)  Left .mergeFromRightEven(Right);                                                        // Merge the slots from right into left
+        else                    Right.mergeFromLeftEven( Left);                                                         // Merge the slots from left into right
        }
      };
     return new Bit(new Bit.Constant(), "r", r);                                                                         // Make a constant bit out of a mutable one which adds safety at the cost of more bits.  Possibly remove constant bits when the code is stable as we will not wish to track whether a bit (or integer) is stable in Verilog when the Java process verifies that no modification attempts occur
@@ -265,7 +263,7 @@ class Leaf extends Node                                                         
 //interface Iterator {void process(Int Key, Int Data);}                                                                 // Process a key,data pair when iterating over the leaf
 //
 //void iterate (Iterator Iterator)                                                                                      // Iterate over a leaf
-// {final Bint f = slots.firstSlot().dup();
+// {final Bint f = firstSlot().dup();
 //  new If (f.valid())
 //   {void Then()
 //     {new For(maxSize)
@@ -274,7 +272,7 @@ class Leaf extends Node                                                         
 //          final Int k = new Int(new Int.Constant(), "k", keyValue(i));
 //          final Int d = new Int(new Int.Constant(), "d", data(keyIndex(i)));
 //          new I() {void a() {Iterator.process(k, d);}  boolean trace() {return false;}};
-//          f.copy(slots.nextSlot(i));
+//          f.copy(nextSlot(i));
 //          Continue.set(f.valid());
 //         }
 //       };
@@ -305,11 +303,11 @@ class Leaf extends Node                                                         
        {s.append(f(" size: %3d, count: %3d\n", maxSize(), c.i()));
         s.append(" Ref   Key  Data\n");
 
-        for (int i : range(slots.numberOfSlotsToKeys()))
-         {if (slots.getSlotToKeysInUse(i))
+        for (int i : range(numberOfSlotsToKeys()))
+         {if (getSlotToKeysInUse(i))
            {final String f = "%4d  %4d  %4d\n";
-            final int    k = slots.getSlotToKeyIndex(i);
-            final String t = f(f, k, slots.getSlotToKeyValue(i), data(k));
+            final int    k = getSlotToKeyIndex(i);
+            final String t = f(f, k, getSlotToKeyValue(i), data(k));
             s.append(t);
            }
          };
