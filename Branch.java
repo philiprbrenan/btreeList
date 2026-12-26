@@ -7,99 +7,47 @@ package com.AppaApps.Silicon;                                                   
 
 import java.util.*;
 
-class Branch extends Program implements Program.Locatable                                                               // A branch in a btree that translates keys into values to be implemented as an application-specific integrated circuit
- {final int         maxSize;                                                                                            // The maximum number of entries in a branch of the tree
-  final Slots         slots;                                                                                            // Slots used to order keys in branch
-  final Int              at = new Int("Branch at");                                                                     // Node containing branch in memory
-  Memory.Ref  mainMemoryRef = null;                                                                                     // Byte memory reference containing the tree
-  final Memory.Ref refSlots;                                                                                            // The slot associated with each key being used
-  final Memory.Ref  refData;                                                                                            // Bitset showing which slots are being mapped to keys
-  final Memory.Ref   refTop;                                                                                            // Target for keys greater than all the keys in the branch bitset
-  final Memory.Ref refLevel;                                                                                            // Level of this branch.  The first layer of branches above the leaves has level 1, the next layer of branches level 2 and so on
-  final Build         build;                                                                                            // Build used to construct this branch
-  final Int         MaxSize;                                                                                            // Constant maximum size of branch
+class Branch extends Node                                                                                               // A branch in a btree that translates keys into values to be implemented as an application-specific integrated circuit
+ {final Memory.Ref   refTop;                                                                                            // Target for keys greater than all the keys in the branch bitset
+  final Memory.Ref refLevel;                                                                                            // Level of this branch. The first layer of branches above the leaves has level 1, the next layer of branches level 2 and so on
 
 //D1 Construction                                                                                                       // Construct and layout a branch
 
-  final static class Build                                                                                              // Parameters describing a branch
-   {Integer                 maxSize;                                                                                    // Maximum number of keys in branch
-    Int                          at;                                                                                    // The location of the branch
-    boolean               immediate = true;                                                                             // Immediate execution mode
-    Program                  parent;                                                                                    // Parent program if any
-    Memory.Ref        mainMemoryRef;                                                                                    // Program memory to be used
-    MemoryPositions memoryPositions;                                                                                    // Layout of memory
-    Slots.Build               slots;                                                                                    // Bytes needed for slots
+  final static class Build extends Node.Build                                                                           // Parameters describing a branch
+   {Build immediate (boolean Immediate) {super.immediate(Immediate); return this;}
+    Build   maxSize (int       MaxSize) {super.maxSize  (MaxSize);   return this;}
+    Build    memory (Memory.Ref    Ref) {super.memory   (Ref);       return this;}
+    Build    parent (Program    Parent) {super.parent   (Parent);    return this;}
+    Build        at (Int            At) {super.at       (At);        return this;}
 
-    Build immediate (boolean Immediate) {immediate     = Immediate; return this;}
-    Build   maxSize (int       MaxSize) {maxSize       = MaxSize;   return this;}
-    Build    memory (Memory.Ref    Ref) {mainMemoryRef = Ref;       return this;}
-    Build    parent (Program    Parent) {parent        = Parent;    return this;}
-    Build        at (Int            At) {at            = At;        return this;}
+    MemoryPositions memoryPositions;                                                                                    // Layout of memory including top and level, hiding the Node.Build field so Tree can read posTop and posLevel
 
-    Program.Build build()                                                                                               // Create a description of the needed containing program
-     {final Program.Build p = new Program.Build();                                                                      // Description of containing program
-      final Slots.Build   s = slots = new Slots.Build().numberOfKeys(maxSize);
-      final Program.Build S = s.build();                                                                                // Has the side effect of computing the size of the slots
-      memoryPositions       = new MemoryPositions();
-      if (mainMemoryRef == null) p.memory(size());
-      if (parent        != null) p.parent(parent);
-      p.immediate(immediate);
+    Program.Build build ()                                                                                              // Create a description of the needed containing program
+     {final Program.Build p = super.build();
+      memoryPositions = (MemoryPositions)super.memoryPositions;
       return p;
      }
 
-    class MemoryPositions                                                                                               // Layout of memory
-     {final int posMark  = 0;                                                                                           // A tree consists of nodes: leaves and branches. This field tells us which one we have
-      final int posSlots = posMark  + 1;                                                                                // Slots holding the keys for this branch
-      final int posData  = posSlots + slots.size();                                                                     // Links to children - branches or leaves
-      final int posTop   = posData  + dataUnits();                                                                      // Top link - always guaranteed to be present
-      final int posLevel = posTop   + 1;                                                                                // The level of the branch. Leaves have level 0. The first layer of branches level 1. The next 2 etc.
-      final int size     = posLevel + 1;                                                                                // Size of memory
-     }
+    MemoryPositions memoryPositions () {return new MemoryPositions();}                                                  // Layout of memory including top and level
 
-    int      size () {return memoryPositions.size;}                                                                     // Bytes needed for the slots
-    int dataUnits () {return maxSize;}                                                                                  // Bytes needed for the data
+    final class MemoryPositions extends Node.Build.MemoryPositions                                                     // Layout of memory
+     {final int posTop   = posData  + dataUnits();                                                                      // Top link - always guaranteed to be present
+      final int posLevel = posTop   + 1;                                                                                // The level of the branch. Leaves have level 0. The first layer of branches level 1. The next 2 etc.
+
+      int size () {return posLevel + 1;}                                                                                // Size of memory
+     }
    }
 
   Branch (Build Build)                                                                                                  // Create a description of a branch
-   {super(Build.build());                                                                                               // Program for branch
-    build         = Build;
-    maxSize       = Build.maxSize;
-    if (maxSize % 2 == 0) stop("MaxSize should be odd not even:", maxSize);                                             // Not strictly true but slightly easier to cope with and so frequently used
-    if (maxSize < 3)      stop("MaxSize must be at least 3:",     maxSize);
-    final Build.MemoryPositions m = build.memoryPositions;
-    mainMemoryRef = Build.mainMemoryRef != null ? Build.mainMemoryRef : mainMemory.new Ref();                           // Either a reference to some memory has been supplied or create a reference to some locally allocated memory to contain the bitset
-    refSlots      = mainMemoryRef.step(m.posSlots);                                                                     // Slots provide an ordering of the keys which are stored unordered.  Using one level of indirection to the keys speeds up insertions by allowing the narrower slot references to be moved rather than the wider keys
+   {super(Build, "Branch", 3, false);                                                                                   // Node with an odd maximum size of at least three
+    final Build.MemoryPositions m = Build.memoryPositions;
     refTop        = mainMemoryRef.step(m.posTop);                                                                       // Top - target when the key is larger than all the keys in the branch
-    refLevel      = mainMemoryRef.step(m.posLevel);                                                                     // Level of this branch in the tree.  The first layer of branches above the leaves has level one, the next layer level two and so on, all the way up to the root
-    refData       = mainMemoryRef.step(m.posData);                                                                      // Slots in use
-    if (build.at != null) at.set(build.at);                                                                             // The location of the branch if supplied
-    slots         = new Slots(new Slots.Build().numberOfKeys(maxSize).memory(refSlots).parent(program()).at(at));       // Slots for branch
-    MaxSize       = new Int("maximum size of branch:", maxSize());                                                      // Constant maximum size of branch
+    refLevel      = mainMemoryRef.step(m.posLevel);                                                                     // Level of this branch in the tree. The first layer of branches above the leaves has level one, the next layer level two and so on, all the way up to the root
     branchCode();                                                                                                       // Generate machine code if any assembler code has been supplied
    }
 
-  public Int        getLocation ()                     {return at;}                                                     // The location of this node in memory
-//Bit                     empty ()                     {return slots.empty();}                                          // Is the body of the branch empty
-//Bit                      full ()                     {return slots.full ();}                                          // Is the body of the branch full
-//Int                     count ()                     {return slots.count();}                                          // Number of key/data pairs in the branch
-  int                   maxSize ()                     {return maxSize;}                                                // Number of key/data pairs in the branch
-//Int                      data (Int Index)            {return refData.getInt(Index);}                                  // Get data at an index
-  private Int          slotData (Int Index)            {return data(keyIndex( Index));}                                 // Get data at a slot index
-  private int              data (int Index)            {return refData.getInt(Index);}                                  // Get data at an index
-//private void             data (Int Index, Int Value) {refData.putInt(Index, Value);}                                  // Set data at the specified index
-  int               bytesNeeded ()                     {return build.size();}                                           // Number of bytes needed to contain a branch
-//void                    clear ()                     {mainMemoryRef.clear(bytesNeeded());}                            // Clear memory associated with the branch and mark as a branch to create a new branch in a known state ready for use
-  void                     copy (Branch Source)        {mainMemoryRef.copy(Source.mainMemoryRef, bytesNeeded());}       // Copy one branch into another branch
-//Int                       top ()                     {return refTop  .getInt();}                                      // Get value of top
-//void                      top (Int Top)              {refTop  .putInt(Top);}                                          // Set value of top
-//Int                     level ()                     {return refLevel.getInt();}                                      // Get value of level
-//void                    level (Int Level)            {refLevel.putInt(Level);}                                        // Set value of level
-//Branch                 branch ()                     {return this;}                                                   // This branch
-
-  Bint                firstSlot ()                     {return slots.firstSlot();}                                      // First occupied slot
   Bint                 nextSlot (Int Pos)              {return slots.nextSlot(Pos);}                                    // Next occupied slot after the given slot
   Bint                 prevSlot (Int Pos)              {return slots.prevSlot(Pos);}                                    // Previous occupied slot before the given slot
-  Bint                 lastSlot ()                     {return slots.lastSlot();}                                       // Last occupied slot
 
   void         deleteSlotAndKey (Int Slot)             {slots.delSlotAndKey(Slot);}                                     // Delete the slot and its associated key
   void            setSlotAndKey (Int Slot, Int KeyIndex, Int Value) {slots.setSlotAndKey(Slot, KeyIndex, Value);}       // Write a specified value into the specified slot and key in the branch
@@ -142,38 +90,6 @@ class Branch extends Program implements Program.Locatable                       
        {refTop.putInt(Top);
        }
      };
-   }
-
-  Bit empty ()                                                                                                          // Is a branch empty
-   {final Bit e = new Bit("empty branch");
-
-    new RemoteExecution(at, computables(refSlots.base), e)
-     {void remoteExecutionBody()
-       {e.set(slots.empty());
-       }
-     };
-    return e;
-   }
-
-  Bit full ()                                                                                                           // Is a branch full
-   {final Bit e = new Bit("full branch");
-
-    new RemoteExecution(at, computables(refSlots.base), e)
-     {void remoteExecutionBody()
-       {e.set(slots.full());
-       }
-     };
-    return e;
-   }
-
-  Int count ()                                                                                                          // Count of key, value pairs in a remote branch
-   {final Int c = new Int("count key/value pairs in branch");
-    new RemoteExecution(at, computables(refSlots.base), c)
-     {void remoteExecutionBody()
-       {c.set(slots.count());
-       }
-     };
-    return c;
    }
 
   Int level ()                                                                                                          // Get the level of a remote branch
@@ -230,8 +146,6 @@ class Branch extends Program implements Program.Locatable                       
 //void            deleteSlot (Int Slot)  {slots.delete(Slot);}                                                          // Delete a slot in the branch given the index of the slot
 
 //private Slots.Find findKey (Int Key)   {return slots.new Find(Key);}                                                  // Locate the specified key in the branch
-  Int               keyIndex (Int Index) {return slots.getSlotToKeyIndex(Index);}                                       // The index of the key from the index of the slot in the branch
-  Int               keyValue (Int Index) {return slots.getSlotToKeyValue(Index);}                                       // The value of the key from the index of the slot in the branch
 //private Int         getKey (Int Index) {return slots.getKeyValue(Index);}                                             // The value of the indexed key without stepping through the slots first
 
   void deleteSlot (Int Slot)                                                                                            // Delete a slot from a branch
@@ -557,11 +471,9 @@ class Branch extends Program implements Program.Locatable                       
     return s;
    }
 
-  public String toString () {return ""+print();}                                                                        // Print branch
 
 //D1 Tests                                                                                                              // Tests
 
-  void testsStartHere () {super.testsStartHere();}                                                                      // Divider between code to be tested and code to drive testing
 
   static void test_branch (boolean Ex)
    {sayCurrentTestName();
