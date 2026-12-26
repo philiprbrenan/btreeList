@@ -215,9 +215,71 @@ boolean, in `Program.Build` the number of servers), and
   `posUsedChain`, `posCount`, `posHeight`); **`ref*` fields** are
   `Memory.Ref` handles to regions of that layout. `unitsNeededFor*`
   sizes each region.
+- **Prefix key storage** (prepared 2026-12-25, awaiting application):
+  `maxPrefixKeySize` is the Java `int` maximum length of any prefix
+  key and `MaxPrefixKeySize` is the same number as a program `Int`
+  constant, following the case convention above. All prefix sizes and
+  offsets are in units of a Java integer, not bytes. `posPrefix` is
+  the offset within each node of the current-length integer, followed
+  by the prefix key integers themselves, after the branch or leaf
+  proper. `prefixLength(Node)` / `prefixLength(Node, Length)` read
+  and write that current length remotely, `prefixKey(Node, Index)` /
+  `prefixKey(Node, Index, Value)` read and write individual prefix
+  integers remotely, and `prefixRemainderLength(Node)` is
+  `MaxPrefixKeySize - prefixLength(Node)`. A maximum of zero allocates
+  no prefix storage and preserves the existing node layout.
 - **`NC` suffix** means "no check": `getBitNC`/`setBitNC` skip the
   index validation the plain versions do in immediate mode. Callers
   use them where validity is already established.
+
+- **Node**: `Leaf` and `Branch` extend `Node`, which holds their common
+  construction and layout (`Node.Build`, `MemoryPositions`), the common
+  fields (`maxSize`, `refNode`, `refData`, `MaxSize`), and the remote
+  `empty`/`full`/`count` wrappers, whose labels are rebuilt from the node
+  `name`/`kind` (`Leaf`/`leaf`, `Branch`/`branch`). `Leaf.Build` and
+  `Branch.Build` extend `Node.Build` and override the fluent setters so
+  chains keep their subtype; `Branch.Build.MemoryPositions` adds
+  `posTop`/`posLevel`, reached through `branchMemoryPositions`. Split,
+  merge, insert, compact, clear, print and the remote-versus-direct
+  `data(Int)` asymmetry stay in the subclasses, `data(Int)` and `print()`
+  being the two abstract hooks. The fluent setters look identical in
+  `Node.Build` and `Leaf.Build` (`Build immediate (boolean Immediate)`)
+  but `Build` resolves to the innermost enclosing class, so one returns
+  `Node.Build` and the other `Leaf.Build`. Java allows this because an
+  overriding method may narrow its return type to a subtype â a covariant
+  return type â and `Leaf.Build` extends `Node.Build`. That is what keeps
+  a chain such as `new Leaf.Build().maxSize(8).immediate(false)` typed as
+  `Leaf.Build` for the `Leaf` constructor.
+- **A node is its slots** (patch prepared 2026-12-26 against main
+  `87225bb`, awaiting application): `Node extends Slots`, because the
+  relationship is one to one â there is no node without its slots and no
+  slots in a node apart from the node. There is no `slots` field and no
+  delegation layer: `firstSlot`, `nextSlot`, `compactSlotsLeft`,
+  `splitRightEven`, `mergeFromRightEven`, `new Find(Key)` and the rest are
+  inherited. `Node.Build` does not extend `Slots.Build`; the `Node`
+  constructor translates its parameters into a fresh `Slots.Build` â
+  `numberOfKeys` is `maxSize`, `offset` steps the slots over the mark at
+  `posMark`, `memory` is the whole node or its size to allocate, and
+  `atName` (`Leaf at` / `Branch at`) makes the slots copy the supplied
+  location into a variable of their own, as the node did before. Two
+  memory references therefore coexist and must not be confused:
+  `refNode` is the whole node (mark, slots, data, top, level) and the
+  inherited `mainMemoryRef` is the slots alone. `bytesNeeded()` is the
+  node size, inherited `size()` the slots size; `copy(Node)` copies the
+  whole node, inherited `copy(Slots)` the slots alone. Inheritance forces
+  two renames so that overrides do not change meaning: slot deletion is
+  `deleteSlot`/`deleteSlotAndKey` in `Slots`, leaving `delete(Key)` to the
+  leaf and branch, and the branch's remote wrapper is `deleteSlotRemote`,
+  leaving `deleteSlot` direct for the split routines that call it already
+  remote. Likewise `Slots` internals call `emptySlots`/`fullSlots`/
+  `countSlots`, so the `Node` overrides of `empty`/`full`/`count` â remote,
+  labelled for the leaf or branch, `full` in particular being remote where
+  the slots version is direct â are not picked up inside slot operations.
+  `slotsCode()` is final and empty in `Node`: the `Slots` constructor calls
+  it before the node fields are set, so `leafCode()`/`branchCode()`, called
+  after construction, remain the test hooks. Relocating slots for
+  redistribution now uses a fresh `Slots.Build` rather than overwriting the
+  source build, which may be a node's build reused by `Tree`.
 
 ## Test and file-name vocabulary
 
@@ -231,6 +293,47 @@ boolean, in `Program.Build` the number of servers), and
   means "with folder": `c$()` is the full path, `c()` the bare name.
 - `runTest=N` selects test N; each file's tests are numbered from 1
   and the workflow matrix runs them all.
+
+## Java subtleties in this area
+
+- **Fields do not override; they hide.** `Branch.Build.memoryPositions`
+  hides `Node.Build.memoryPositions`, so both fields exist in one
+  object and which one a read sees depends on the declared type of
+  the expression. That is why `Branch.Build.build()` must sync the
+  two. Methods dispatch on the object's real class; fields and static
+  methods are resolved from the declared type.
+- **Overload choice is compile-time, override dispatch is run-time.**
+  `data(Int)` and `data(int)` are overloads chosen from the argument
+  types as written; `Leaf.data(Int)` overriding `Node.data(Int)` is
+  chosen from the object's class. Widening a parameter in a subclass
+  creates an overload, not an override, and calls through the
+  superclass type will not reach it. `@Override` turns that silent
+  mistake into a compile error.
+- **An override may widen access and narrow `throws`, never the
+  reverse.** A `private` superclass method is not inherited at all, so
+  a same-named subclass method is a new method, not an override.
+- **Constructors run superclass-first, and virtual dispatch is live
+  throughout.** If a superclass constructor calls an overridable
+  method, the subclass override runs before subclass fields are
+  initialised. `leafCode()`/`branchCode()` are called at the end of
+  the subclass constructors for this reason.
+- **Inner classes carry their enclosing instance.** `MemoryPositions`
+  is a non-static inner class of `Build`, so it can read `slots` and
+  `dataUnits()` from its `Build`; `Build` itself is `static`, so it
+  carries no enclosing `Leaf`/`Branch`/`Node`. An anonymous class such
+  as `new If (...) {void Then() {...}}` likewise captures its
+  enclosing instance, which is why `this` inside it is the `If` and
+  `Leaf.this` is needed for the leaf.
+- **Arrays are covariant, generics are invariant.** `Leaf[]` is a
+  subtype of `Node[]`, which is unsound and checked at run time with
+  `ArrayStoreException`; `List<Leaf>` is not a subtype of
+  `List<Node>`, and wildcards (`? extends`, `? super`) are how
+  variance is expressed there â producer extends, consumer super.
+- **Erasure.** Generic type arguments do not exist at run time, so
+  overloads differing only in type arguments clash, and `instanceof`
+  cannot test them. Bridge methods, as with the covariant setters,
+  are the compiler papering over the gap between source types and
+  erased bytecode signatures.
 
 ## What to watch
 
