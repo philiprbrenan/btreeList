@@ -11,8 +11,9 @@ import java.nio.*;
 import java.nio.file.*;
 
 class Tree extends Program                                                                                              // A tree that translates keys into values to be implemented as an application specific integrated circuit. See the comment at the bottom of this file for a description of the different tree structures to be implemented. Currently, only Normal Tree Mode is available. The other modes are intended to address some of its limitations and offer significant performance and memory-efficiency improvements. For example, Hashing Tree Mode should provide faster access through multiple independent tree roots, while Key Folding Mode avoids the wasted memory associated with storing fixed-length keys when much of their content is shared.
- {final int            maxLeafSize;                                                                                     // The maximum number of entries in a leaf of the tree
-  final int          maxBranchSize;                                                                                     // The maximum number of entries in a branch of the tree
+ {final int            maxLeafSize;                                                                                     // The maximum number of slot key integers in a leaf of the tree
+  final int          maxBranchSize;                                                                                     // The maximum number of slot key integers in a branch of the tree
+  final int             keyMaxSize;                                                                                     // The length of a logical key in Java integers
   final BitSet           usedChain;                                                                                     // Nodes currently in use, Using a bitset makes it easy to check whether a given node is allocated or free in log time
   final int          numberOfNodes;                                                                                     // Maximum number of leaves plus branches in this tree
   final int  maximumNumberOfLevels;                                                                                     // Maximum number of levels in tree to prevent runaways while debugging
@@ -45,6 +46,7 @@ class Tree extends Program                                                      
 
     int                 maxLeafSize =  4;
     int               maxBranchSize =  3;
+    int                  keyMaxSize =  1;
     int               numberOfNodes = 99;
 
     String                     name;
@@ -60,6 +62,7 @@ class Tree extends Program                                                      
     Build     immediate (boolean Immediate    ) {immediate     = Immediate;     return this;}
     Build   maxLeafSize (int     MaxLeafSize  ) {maxLeafSize   = MaxLeafSize  ; return this;}
     Build maxBranchSize (int     MaxBranchSize) {maxBranchSize = MaxBranchSize; return this;}
+    Build    keyMaxSize (int       KeyMaxSize) {keyMaxSize    = KeyMaxSize;   return this;}
     Build numberOfNodes (int     NumberOfNodes) {numberOfNodes = NumberOfNodes; return this;}
     Build          name (String  Name)          {name          = Name;          return this;}
     Build            cs (boolean ClientServer)  {clientServer  = ClientServer;  return this;}
@@ -68,8 +71,8 @@ class Tree extends Program                                                      
     Program.Build build()                                                                                               // Describe the program used to execute the tree algorithm
      {final Program.Build p = new Program.Build();                                                                      // Description of containing program
       usedChain             = new BitSet .Build().bitSize(numberOfNodes); usedChain.build();                            // Size of used chain
-      branch                = new Branch .Build().maxSize(maxBranchSize); branch   .build();                            // Size of a branch
-      leaf                  = new Leaf   .Build().maxSize(maxLeafSize)  ; leaf     .build();                            // Size of a leaf
+      branch                = new Branch .Build().maxSize(maxBranchSize).keyMaxSize(keyMaxSize); branch.build();         // Size of a branch
+      leaf                  = new Leaf   .Build().maxSize(maxLeafSize)  .keyMaxSize(keyMaxSize); leaf  .build();         // Size of a leaf
       leafSize              = leaf.size();
       branchSize            = branch.size();
       nodeSize              = nextPowerOfTwo(max(branchSize, leafSize));                                                // Next power of two to make it easy to find the node we are in for a given address and hence set locking
@@ -149,6 +152,7 @@ class Tree extends Program                                                      
     build            = Build;                                                                                           // Record build parameter list
     maxLeafSize      = Build.maxLeafSize;                                                                               // The maximum number of entries in a leaf
     maxBranchSize    = Build.maxBranchSize;                                                                             // The maximum number of entries in a branch
+    keyMaxSize       = Build.keyMaxSize;                                                                                // The length of a logical key in Java integers
     numberOfNodes    = Build.numberOfNodes;                                                                             // The maximum number of leaves and branches combined
     maximumNumberOfLevels = logTwo(numberOfNodes);                                                                      // The maximum number of levels needed to step down through the tree because it is so well balanced
     memoryFile       = Build.memoryFile;                                                                                // Load tree memory from this file if supplied
@@ -409,6 +413,7 @@ class Tree extends Program                                                      
         s.append(f("Node   size   : %4d\n", nodeSize));
         s.append(f("MaxLeafSize   : %4d\n", maxLeafSize));
         s.append(f("MaxBranchSize : %4d\n", maxBranchSize));
+        s.append(f("KeyMaxSize    : %4d\n", keyMaxSize));
         s.append(f("NumberOfNodes : %4d\n", numberOfNodes));
         s.append(f("Allocations   : %4d\n", f.i()));
         s.append(f("Number of Keys: %4d\n", refCount .getInt(0)));
@@ -1468,6 +1473,7 @@ class Tree extends Program                                                      
    {Out.writeBoolean(immediate);
     Out.    writeInt(maxLeafSize);
     Out.    writeInt(maxBranchSize);
+    Out.    writeInt(keyMaxSize);
     Out.    writeInt(numberOfNodes);
     Out.writeBoolean(clientServerMode);
 //  mainMemory.dumpMemory(Out);
@@ -1500,10 +1506,11 @@ class Tree extends Program                                                      
    {final boolean immediate = In.readBoolean();
     final int   maxLeafSize = In.readInt();
     final int maxBranchSize = In.readInt();
+    final int    keyMaxSize = In.readInt();
     final int numberOfNodes = In.readInt();
     final boolean        cs = In.readBoolean();
     final Tree t = new Tree(new Build().immediate(true).cs(false)
-     .maxLeafSize(maxLeafSize).maxBranchSize(maxBranchSize).numberOfNodes(numberOfNodes));
+     .maxLeafSize(maxLeafSize).maxBranchSize(maxBranchSize).keyMaxSize(keyMaxSize).numberOfNodes(numberOfNodes));
     t.mainMemory.loadMemory(In);
     return t;
    }
@@ -1545,16 +1552,17 @@ class Tree extends Program                                                      
     t.dumpProgramState("AAAA");
 
     //stop(t.mainMemoryMd5Sum());
-    t.ok(()->t.mainMemoryMd5Sum(), "024df5b83fbb8f1e3c6f7b21693d8d80");
+    t.ok(()->t.mainMemoryMd5Sum(), "dceacc9ed43947eec186188a80f56d21");
 
     //stop(t.dumpTree());
     if (Ex) ok  (t.dumpTree(), """
 Tree memory dump
-Leaf   size   :   23
-Branch size   :   34
+Leaf   size   :   25
+Branch size   :   36
 Node   size   :   64
 MaxLeafSize   :    2
 MaxBranchSize :    3
+KeyMaxSize    :    1
 NumberOfNodes :    4
 Allocations   :    3
 Number of Keys:    4
@@ -1578,15 +1586,16 @@ Branch at:   2 size:   3, count:   2, top:   0, level:   0
     t.dumpProgramState("BBBB");
 
     //stop(t.mainMemoryMd5Sum());
-    t.ok(()->t.mainMemoryMd5Sum(), "5528179edb5ead7ade138f6cb0a42917");
+    t.ok(()->t.mainMemoryMd5Sum(), "d22f5e92a47355f3d95583b19ce3b61d");
     //stop(t.dumpTree());
     if (Ex) ok  (t.dumpTree(), """
 Tree memory dump
-Leaf   size   :   23
-Branch size   :   34
+Leaf   size   :   25
+Branch size   :   36
 Node   size   :   64
 MaxLeafSize   :    2
 MaxBranchSize :    3
+KeyMaxSize    :    1
 NumberOfNodes :    4
 Allocations   :    2
 Number of Keys:    2
@@ -1605,15 +1614,16 @@ Branch at:   2 size:   3, count:   2, top:   0, level:   0
     t.dumpProgramState("CCCC");
 
     //stop(t.mainMemoryMd5Sum());
-    t.ok(()->t.mainMemoryMd5Sum(), "6bf733503b6eb9930ee4a56fb46f8bb1");
+    t.ok(()->t.mainMemoryMd5Sum(), "bfb7ecf1962fabd9e56ad2f0c109681b");
     //stop(t.dumpTree);
     if (Ex) ok(t.dumpTree(), """
 Tree memory dump
-Leaf   size   :   23
-Branch size   :   34
+Leaf   size   :   25
+Branch size   :   36
 Node   size   :   64
 MaxLeafSize   :    2
 MaxBranchSize :    3
+KeyMaxSize    :    1
 NumberOfNodes :    4
 Allocations   :    1
 Number of Keys:    0
@@ -1629,15 +1639,16 @@ Branch at:   2 size:   3, count:   2, top:   0, level:   0
     t.dumpProgramState("DDDD");
 
     //stop(t.mainMemoryMd5Sum());
-    t.ok(()->t.mainMemoryMd5Sum(), "d66af7776efa2c3916f5195b8c516fa5");
+    t.ok(()->t.mainMemoryMd5Sum(), "8086166f88bb729cc446d7d9eb2924f8");
     //stop(t.dumpTree());
     if (Ex) ok(t.dumpTree(), """
 Tree memory dump
-Leaf   size   :   23
-Branch size   :   34
+Leaf   size   :   25
+Branch size   :   36
 Node   size   :   64
 MaxLeafSize   :    2
 MaxBranchSize :    3
+KeyMaxSize    :    1
 NumberOfNodes :    4
 Allocations   :    0
 Number of Keys:    0
@@ -1671,7 +1682,7 @@ Height        :    1
         height().ok(3);
 
         //stop(mainMemoryMd5Sum());
-        ok(()->mainMemoryMd5Sum(), "24aa7f0611c3ce0a489c4bb5127df640");
+        ok(()->mainMemoryMd5Sum(), "dd05fa1ff17e4ea180ceb40409f64af4");
 
         //stop(printTree());
         if (Ex) ok(printTree(), """
@@ -1723,7 +1734,7 @@ Height        :    1
 (3,9,0)       (4,9,1)       (7,9,5)         (8,9)      (10,14,0)        (6,14,1)        (12,14,5)           (13,14)       (15,21,0)        (11,21,1)        (17,21,5)           (18,21)         (22,5,0)       (16,5,1)       (24,5,5)         (2,5)|
 """);
 
-        ok(()->mainMemoryMd5Sum(), "5563fb0f51551c890dc285fcb25a2faf");                                                 // Confirm that main memory in immediate and delayed modes arrives at the same state
+        ok(()->mainMemoryMd5Sum(), "014663e0e65b7c2b064442ec39ad6d7c");                                                 // Confirm that main memory in immediate and delayed modes arrives at the same state
 
         delete(new Int(15));
 
@@ -1739,7 +1750,7 @@ Height        :    1
 (3,9,0)       (4,9,1)       (7,9,5)         (8,9)      (10,14,0)        (6,14,1)           (12,14)       (15,21,0)        (11,21,1)        (17,21,5)           (18,21)         (22,5,0)       (16,5,1)       (24,5,5)         (2,5)|
 """);
 
-        ok(()->mainMemoryMd5Sum(), "8dc6fda582ce0936820c4c64d964d278");                                                 // Confirm that main memory in immediate and delayed modes arrives at the same state
+        ok(()->mainMemoryMd5Sum(), "5f14f060847e85318501f0267100ee9c");                                                 // Confirm that main memory in immediate and delayed modes arrives at the same state
 
         usedChainCount().ok(20);
         freeAllLocks();
@@ -1769,7 +1780,7 @@ Height        :    1
         count().ok(N);
 
         //stop(mainMemoryMd5Sum(), printTree(), showTree());
-        ok(()->mainMemoryMd5Sum(), "5ef587a3fbfafdd67e8f1fda4650a7e2");
+        ok(()->mainMemoryMd5Sum(), "98919e38b5bf376b674f124a0bf9ad55");
 
         //stop(printTree());
         if (Ex) ok(printTree(), """
@@ -1818,7 +1829,7 @@ Height        :    1
         count().ok(N);
 
         //stop(mainMemoryMd5Sum(), printTree(), showTree());
-        ok(()->mainMemoryMd5Sum(), "c77be477fa2908e48dd37521163e1612");
+        ok(()->mainMemoryMd5Sum(), "d1a49a3b11edfb74bcc7d31172f806c3");
 
         //stop(printTree());
         if (Ex) ok(printTree(), """
@@ -1878,7 +1889,7 @@ Height        :    1
         count().ok(N);
 
         //stop(mainMemoryMd5Sum(), printTree(), showTree());
-        ok(()->mainMemoryMd5Sum(), "3531d261f12854c8f0c995f8314c29be");
+        ok(()->mainMemoryMd5Sum(), "f5ffb9e10a86f19202620b7726547c23");
 
         //stop(printTree());
         if (Ex) ok(printTree(), """
@@ -1983,38 +1994,38 @@ Height        :    1
 
         //stop(m);
         ok(()->m, """
-c05dab754b505f7ec214edf8124752e7
-e46c186c5f519a1d572dff26edb6b8aa
-eb673f653bf8cc598d19cc5c919228b4
-85b9e5824cfbe274e0c9149884151b68
-7503cb1af2aa0bb0469fa816ba075543
-c4389fae0ae1aed316d01f4cad2d3c02
-d441802da0a1cd89b0684911fda0d680
-6d1834a43037c55953c86a1155b1a0a7
-5cfbfcbcd29bd9573a6da73b2ac236fc
-ed3a69aa32400957c8b1e70418d9b7f9
-07ce45992d3b6354d89521fac60d7606
-08065bb52506324cfd4ee7efab3f7cf0
-68703b2785007316f3c9c85abf3a0997
-bf1d2d96b67ec0a792c77e82f3db8421
-e1f2f3aee12fd3abb74004cba484c0af
-3286677f4d20746e98e6428ebb73143b
-5e9d235952e0e9f20419bb2a4525def8
-85c12aa10e795377421f9bd57e3d9ffc
-bff8115aabb2a2005710eff293c6cb01
-e706b9bcd278879be13c429a2af222de
-ce3aa998196db7a9c2c8c260b751f5ac
-451bb58ccb620bdfcc9ba0f8e917ecd2
-c9a4d67c028a9be057bafb694464ad7a
-8960d1c975d09f4e92f978d5d1ed74ce
-9421506f3011da123fe5275d43d81408
-49b8ef4a0d8e430c960686e3c808b768
-ba76eebc6f28b5c86194efa859e44196
-5de6e857429d8615cf97377738e83026
-ba5779012aa988d16718bc4bf46c419d
-f0bdec5c2662636da2e1303857c62718
-01593b4eea4f1215cf96f77a179c6f7f
-22465c2b513196922c18c98d1d6b5e8c
+dd04065aff3fcd3460f9168711bb0f25
+da2ef76668de4c51f7955528ca430604
+1a6367827c0954ab873e2cc82a83024e
+dfbf18641cd7e1e246b82c069fd3e317
+c0c330c9de5d0014e9a6208894636d1c
+c8d9e0f63bb1847677c73a4eba3a9f12
+d3b384ef22c386426f777a708c807d0d
+a6e8237215395937793005870a5e0ef6
+acb9348f520fbe2315fc102e7463ea76
+9273e42d91be8e9223b7dff651c913e5
+2ba4412ef5f6640becc28a34648b29df
+54308066154407b182b0323c61b95c55
+a6d69bb6ed9297759486cd39d6e3f34f
+aeb5971a367661b45893b570013a7f39
+644e333c2fcdbe8a07d320268fb45f60
+4d46f58b2918751cb318e8a032ba88f3
+de6907a2ace72796428ef24724285c61
+f435db4b2cccb979f8de8c60299c5d67
+85753f4a5b69466005f9245b857aa418
+50bad1f1dce030dfed7994040dc5280b
+4932435a46f0844e5a0bd5ceb0aa7121
+12d4c16549f92a975adacc51a93ed24a
+525bfd85f88f77a1c16590dd0e7226b7
+6cef853a6fa1b89b943964c7bd3f9a65
+bd7f48770401692b98c7c36872021d10
+15d35043f7727dd551d13469839596cc
+39986fe79ad21d357df4bfda426c1a08
+1be9a1854078ec4b54cb2c7014efd3ff
+534efbabb61611f7f07ccf9f663bc2c9
+f77a8a1ad33c39d9a0ef839f4cc8494e
+e361481946a9c3820304dc22786c247b
+9388f54fb94f356507a59b3ef41e7546
 """);
 
         //stop(s);
@@ -2278,38 +2289,38 @@ f0bdec5c2662636da2e1303857c62718
 
         //stop(m);
         ok(()->m, """
-31193ba7d785dd3e26f14e2951be835b
-eef79f962187d03dc18bd9d7ab7e9257
-b70283ba2728af08bbb85d7b595989b4
-e58555f7e60846991d3470c179ce0152
-3de04ae99ce9a1e34316293f9a4f5bb8
-d6784f3f17a9ae7c2ec6481b8250624b
-c78642862333cf893db48aa6cba27ff0
-443ba8571a59d6a69676af70dc643f1a
-09977dfbb9e0a829e5b2916ccd7b4938
-320d3f890d96b4a40cc83ace38924ad5
-ace62cbcd2c51f025538aa527ca76ae1
-ccfb11e4b83750a3d25680d4886f514c
-89b2577b4af61f35f449e5e0f50d589f
-57798d7bf26bd65f48d67af732c4bbc4
-e677590a2c4b08abce2cd64b7379be54
-706be680faf5c93a3b5457595e725daa
-dfa73c442f0defeec5b4b68b96d430d9
-81eaf59b2bfce48a9ad26bcb8b67a15f
-72ee79654349346729dd60c90d63dad4
-80a5a50e0396d83b1e0764a3ff3ad9dd
-06896809366d6f2b735fec6bd403ac62
-4556eea2f1d2ad2c9cd53a1623ad8f67
-8003dff0ae2e584876d8026ce0110249
-dc47b37aa6540527a7f3112f2874a8a9
-f0a2b465e26924fcb7e73d5df00c485c
-97c8c86fbf826b74f365dd84c3c88f4c
-69385423fab39ab96d3014754a76f454
-a9ae48bc765c60110e61ec156c7edef3
-6e239a50a64483e83e6419c55b8c4220
-b41867189918e28b39f4c1cd82b22716
-224065bdca862d70d8a8b734c10cf81e
-61e33d4a4c7dbf954d132d15685037a5
+7ad7324119891b05dc580dc5d02119fc
+89d5221fa1eeb6a0f9691e89961b1b46
+6205545a14c7d7bba9417e875fd35cf9
+f2b9f04e1a381c34a55c30162b3e1802
+6ade9bd040f2c26245a829bc0a8583a7
+169b0e7aa000a31c5c357dce2f5e8b92
+39c425624da371f13767548716518dd7
+d9005d74b381833fc848c461bd4740ad
+3dff794b1276077ff13c0a8fc7e7aa8c
+88b2106dbd5d70a1a665d98847c4318b
+f71bb1bf763c29c42e130ddc4ec730a7
+5637f3c82e26e17a87cd017bffa341fe
+0653ed6eec48d40c541cc435bb8c0275
+74774956d7f2d0e069b54262c5e23c1e
+f72404a70e1247906adbbde6cfe50356
+1a89df5b575b15e139b279d626e71225
+8557e6fd842a04b56e2183cba6ff6c7c
+c08c77a27f104fdcd73c9aa3193365a7
+6f220274672321fbc7299c493091d4ea
+0dae0348772a676586aef1aa036817f8
+26efd9c84146f55f1b217fb7cf672188
+d6cd007783e5d292b944d48f7af2771f
+34b27243c005281b99aa233e598a7389
+8d760ece6ce2358beb053c7ff6880e53
+98a0d3ef9c4292343bb8df90c6db7a07
+a90e57bbd159479389b2f80121c89562
+889cb7d1951b6174fc3896e8b52910cc
+5b6ccf47632d9b1b7de5c739820978b6
+006d07ccc8be80d8254a4eafacef4516
+be7c4f3361bc67aa48390569fa2dbe86
+64a3d8e36b5310d9149a9a1215e81ba6
+8b2a735f2510878b481cbb9834b73c43
 """);
 
         //stop(s);
@@ -2581,38 +2592,38 @@ b41867189918e28b39f4c1cd82b22716
 
         //stop(m);
         ok(()->m, """
-92e7b869cf830e0fffa722d790adc517
-e8db0d440d71998a4a948e0eb14f2f2d
-964c9702c94d50ec715ea7b402e4c6f8
-7eb561f6d88cf4cfd9eb60ddc051dbfd
-f7eb1e932cf111e93ab0744dc8ebfb04
-eb5c79452503e770296d565f7d3b6df2
-136becc736b7a67b0c2fdb184ad54241
-8a79b8badde1af60fb6c3508e2ab8d61
-bce4de454ed09691bac51b1d37edce10
-6a85c6b428397205facdda1402ad08ba
-b7494415a6ea3d64ff6040f0c5ecfa5f
-72862aab11c445c61b106891d827289b
-6784642c5d0a97eb0e515f10224252d4
-dcfbc2778c0586cc87c0c65660921a5d
-ca882014520b05e2e36159dc4d4f74ae
-d3b7a5a13a0f754f64adb8270fb7cdba
-694ad8a7994fa361e73d6a9c363efb3c
-e018e95dc2236e347d4375fb7bd812df
-5b61c5d947faa40a771ce6db33157848
-2aa239b9b3498824a253364004fb9a0c
-5632d228ddb6cb800f0f6ff2389840d7
-05b0e83c9780907c7a79a1d893e2bc75
-fd0d7f5e26ec15b9ee410c32eb99c2e6
-550b690fba934b4afe90a6d33c295a42
-a6a1fa58693c62ab5fc5332dd6f5a336
-cedf0d6ee380bcbe109ef00ad006a1fe
-a024361c9c0bd3a199cc60ffadd963ea
-7e11d2c7c77372bebff5c157fbe3fd68
-9918b77a7f6228ef0ac916fa2d06d10b
-23c573d7df16d21fc92bb9e19e10cb99
-10683aa00bbb741b6ab38155bf4601b5
-361699a6957a14bb88faf37533915249
+e684970c4cad20bcd4e8b2644827949f
+095b7d78bfa9163713cdc1fed5153c73
+b0b31e335a2834b7900efa515efaf409
+00cda4c04c624e58f63667f1764c744a
+6b28a259d31fcbe1fc8b4378ab2f080d
+a1a3eb091c94898b974506a5e339adaf
+f9ed9bce60ddfee1112132c9980171bf
+cc04883dba1e8322cece4822f3ad09a4
+2ded4bf5816cf2384605bd386018bacd
+51f0e74bbd3b3389958c3e154ef5e47c
+3b5b1b9059ade4f966ccd1dce67503fb
+e733192c3168aef0ef2836cddad12021
+6d5293654772aaf7e2b2a51b29636b39
+39c6dcc3fc2a73c73df8cc06482ac8bf
+5e4bffeb6fb47d260cf06bcbd0192467
+28d1cb7c2bea2c2d0f76044b14fdef56
+b4a306086d65dcdbe38feefc40944f78
+45ea90eefb7fb3336d72a4bc35141353
+10004d7ea05179c6bfafcf180ba65d7d
+abfa76a7689f82ee8dfa009d924f53ac
+9a23e4625bfc592f2a11d18b25dca87a
+c6d56b6ffddaf0cafd8e01da48baee46
+9161228e06c74bb3174ab0fc3d73411b
+4ce1995c0515427ca613a87ff25f8441
+d625b7e69e9b3c92f141d217fed0a9ce
+1ca18533605d290eb5f6c73a7b51b26f
+8622ac422bcd91ece0b1c0711ef6912f
+d1f1c6594846eba4eef9de96c4e27298
+d254774b8ac8625ceac9bdd96da845ea
+c3a0ac9248d993024bd9f459362e0d21
+36ae0f3d834fc2451518d70cc73718bd
+b6a21f024ade620403c5cd9ff35fe6b7
 """);
 
         //stop(s);
@@ -2837,16 +2848,17 @@ a024361c9c0bd3a199cc60ffadd963ea
            }
          };
         //stop(mainMemoryMd5Sum());
-        ok(()->mainMemoryMd5Sum(), "8c5d1f1b6da651fb02313699ea839694");
+        ok(()->mainMemoryMd5Sum(), "33ebb7b7e5bcf2cfa3cdab50c92454b1");
 
         //stop(dumpTree());
         if (Ex) ok(dumpTree(), """
 Tree memory dump
-Leaf   size   :   23
-Branch size   :   34
+Leaf   size   :   25
+Branch size   :   36
 Node   size   :   64
 MaxLeafSize   :    2
 MaxBranchSize :    3
+KeyMaxSize    :    1
 NumberOfNodes :   16
 Allocations   :   11
 Number of Keys:   16
@@ -2958,7 +2970,7 @@ Leaf   at:  12 size:   2, count:   2
          };
 
         //stop(mainMemoryMd5Sum());
-        ok(()->mainMemoryMd5Sum(), "ae8b3da7335295f8174d84552acb5346");
+        ok(()->mainMemoryMd5Sum(), "a6cb849af739e9ec0006456468c077e5");
 
         //stop(printTree());
         if (Ex && N == 16) ok(printTree(), """
@@ -4442,6 +4454,30 @@ Leaf   at:  12 size:   2, count:   2
               test_saveReload(false);
    }
 
+  static void test_keyPrefix(boolean Ex)
+   {sayCurrentTestName();
+    final String saveFile = "/tmp/memory/test_keyPrefix_"+(Ex ? 1 : 0);
+    deleteFile(saveFile);
+    final Tree t = new Tree(new Build().maxLeafSize(8).maxBranchSize(5).keyMaxSize(4).numberOfNodes(9).immediate(Ex))
+     {protected void treeCode()
+       {ok(keyMaxSize, 4);
+        ok(build.leaf  .keyMaxSize, 4);
+        ok(build.branch.keyMaxSize, 4);
+        saveTree(saveFile);
+        maxSteps(9_999_999);
+        execute();
+       }
+     };
+    final Tree u = loadTree(saveFile);
+    ok(u.keyMaxSize, 4);
+    ok(u.dumpTree().toString().contains("KeyMaxSize    :    4"), true);
+   }
+
+  static void test_keyPrefix()
+   {          test_keyPrefix(true);
+              test_keyPrefix(false);
+   }
+
   static void oldTests()                                                                                                // Tests thought to be in good shape
    {if (runTest( 1)) test_tree();
     if (runTest( 2)) test_insertAscending();
@@ -4462,7 +4498,7 @@ Leaf   at:  12 size:   2, count:   2
     if (runTest(17)) test_csDeleteDescending();
     if (runTest(18)) test_csDeleteRandom();
     if (runTest(19)) test_saveReload();
-    if (runTest(20)) {}
+    if (runTest(20)) test_keyPrefix();
     if (runTest(21)) {}
     if (runTest(22)) {}
     if (runTest(23)) {}
