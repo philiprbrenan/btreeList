@@ -20,15 +20,14 @@ class Branch extends Node                                                       
     Build    parent (Program    Parent) {super.parent   (Parent);    return this;}
     Build        at (Int            At) {super.at       (At);        return this;}
 
-    MemoryPositions memoryPositions;                                                                                    // Layout of memory including top and level, hiding the Node.Build field so Tree can read posTop and posLevel
+    MemoryPositions branchMemoryPositions;                                                                              // Layout of memory including top and level, so Tree can read posTop and posLevel
 
-    Program.Build build ()                                                                                              // Create a description of the needed containing program
-     {final Program.Build p = super.build();
-      memoryPositions = (MemoryPositions)super.memoryPositions;
-      return p;
+    void build ()                                                                                                       // Lay out the branch
+     {super.build();
+      branchMemoryPositions = (MemoryPositions)super.nodeMemoryPositions;
      }
 
-    MemoryPositions memoryPositions () {return new MemoryPositions();}                                                  // Layout of memory including top and level
+    MemoryPositions nodeMemoryPositions () {return new MemoryPositions();}                                              // Layout of memory including top and level
 
     final class MemoryPositions extends Node.Build.MemoryPositions                                                     // Layout of memory
      {final int posTop   = posData  + dataUnits();                                                                      // Top link - always guaranteed to be present
@@ -40,24 +39,18 @@ class Branch extends Node                                                       
 
   Branch (Build Build)                                                                                                  // Create a description of a branch
    {super(Build, "Branch", 3, false);                                                                                   // Node with an odd maximum size of at least three
-    final Build.MemoryPositions m = Build.memoryPositions;
-    refTop        = mainMemoryRef.step(m.posTop);                                                                       // Top - target when the key is larger than all the keys in the branch
-    refLevel      = mainMemoryRef.step(m.posLevel);                                                                     // Level of this branch in the tree. The first layer of branches above the leaves has level one, the next layer level two and so on, all the way up to the root
+    final Build.MemoryPositions m = Build.branchMemoryPositions;
+    refTop        = refNode.step(m.posTop);                                                                             // Top - target when the key is larger than all the keys in the branch
+    refLevel      = refNode.step(m.posLevel);                                                                           // Level of this branch in the tree. The first layer of branches above the leaves has level one, the next layer level two and so on, all the way up to the root
     branchCode();                                                                                                       // Generate machine code if any assembler code has been supplied
    }
-
-  Bint                 nextSlot (Int Pos)              {return slots.nextSlot(Pos);}                                    // Next occupied slot after the given slot
-  Bint                 prevSlot (Int Pos)              {return slots.prevSlot(Pos);}                                    // Previous occupied slot before the given slot
-
-  void         deleteSlotAndKey (Int Slot)             {slots.delSlotAndKey(Slot);}                                     // Delete the slot and its associated key
-  void            setSlotAndKey (Int Slot, Int KeyIndex, Int Value) {slots.setSlotAndKey(Slot, KeyIndex, Value);}       // Write a specified value into the specified slot and key in the branch
 
   protected void     branchCode ()                     {}                                                               // Override this method to provide code for testing the branch
 
   void              unlockBranch()                     {program().freeLock(at);}                                        // Unlock a branch
 
   void data (Int Index, Int Value)                                                                                      // Set the value of a data field which links this branch to the nodes below it
-   {new RemoteExecution(at, computables(Index, Value, refSlots.base))
+   {new RemoteExecution(at, computables(Index, Value, refNode.base))
      {void remoteExecutionBody()
        {refData.putInt(Index, Value);
        }
@@ -66,7 +59,7 @@ class Branch extends Node                                                       
 
   Int data (Int Index)                                                                                                  // Get the index of the indexed child of the specified branch
    {final Int d = new Int("data");
-    new RemoteExecution(at, computables(Index, mainMemoryRef), d)
+    new RemoteExecution(at, computables(Index, refNode), d)
      {void remoteExecutionBody()
        {d.set(refData.getInt(Index));
        }
@@ -76,7 +69,7 @@ class Branch extends Node                                                       
 
   Int top ()                                                                                                            // Get value of top for a remote branch
    {final Int t = new Int("top");
-    new RemoteExecution(at, computables(refSlots.base), t)
+    new RemoteExecution(at, computables(refNode.base), t)
      {void remoteExecutionBody()
        {t.set(refTop.getInt());
        }
@@ -85,7 +78,7 @@ class Branch extends Node                                                       
    }
 
   void top (Int Top)                                                                                                    // Get value of top for a remote branch
-   {new RemoteExecution(at, computables(Top, mainMemoryRef))
+   {new RemoteExecution(at, computables(Top, refNode))
      {void remoteExecutionBody()
        {refTop.putInt(Top);
        }
@@ -94,7 +87,7 @@ class Branch extends Node                                                       
 
   Int level ()                                                                                                          // Get the level of a remote branch
    {final Int l = new Int("level of branch");
-    new RemoteExecution(at, computables(mainMemoryRef), l)
+    new RemoteExecution(at, computables(refNode), l)
      {void remoteExecutionBody()
        {l.set(refLevel.getInt());
        }
@@ -103,7 +96,7 @@ class Branch extends Node                                                       
    }
 
   void level (Int Level)                                                                                                // Set the level of a remote branch
-   {new RemoteExecution(at, computables(Level, mainMemoryRef))
+   {new RemoteExecution(at, computables(Level, refNode))
      {void remoteExecutionBody()
        {refLevel.putInt(Level);
        }
@@ -111,7 +104,7 @@ class Branch extends Node                                                       
    }
 
   void levelDec ()                                                                                                      // Decrement the level of a remote branch
-   {new RemoteExecution(at, computables(mainMemoryRef))
+   {new RemoteExecution(at, computables(refNode))
      {void remoteExecutionBody()
        {if (immediate && level().i() < 1) stop("Level is zero");
         level(level().Dec());
@@ -121,7 +114,7 @@ class Branch extends Node                                                       
 
   void moveLastChildInBodyOfParentToTop()                                                                               // Move last child in body of parent to top assuming that there is such a child
    {if (immediate() && empty().b()) stop("Branch must not be empty");
-    new RemoteExecution(new Int(at), computables(mainMemoryRef))
+    new RemoteExecution(new Int(at), computables(refNode))
      {void remoteExecutionBody()
        {final Bint s = lastSlot();                                                                                      // Last slot in body of parent
         final Int  d = data(keyIndex(s.i()));                                                                           // Uppermost child in body of parent
@@ -132,9 +125,9 @@ class Branch extends Node                                                       
    }
 
   void clear ()                                                                                                         // Clear a branch remotely
-   {new RemoteExecution(at, computables(mainMemoryRef))
+   {new RemoteExecution(at, computables(refNode))
      {void remoteExecutionBody()
-       {mainMemoryRef.clear(bytesNeeded());
+       {refNode.clear(bytesNeeded());
        }
      };
    }
@@ -143,36 +136,35 @@ class Branch extends Node                                                       
 
   Bint                  find (Int Key)   {return getDataFromKey(Key, false);}                                           // Get the data associated with a key
   Bint                delete (Int Key)   {return getDataFromKey(Key, true);}                                            // Get the data associated with a key and delete the key if it exists.  At this point we do not clean up the value corresponding to the key because the determination of whether the value is valid or not is done solely in the slots and, as there is no preferred value to set into the values array to mark it as not in use, it is sufficient to leave the existing value there.
-//void            deleteSlot (Int Slot)  {slots.delete(Slot);}                                                          // Delete a slot in the branch given the index of the slot
 
-//private Slots.Find findKey (Int Key)   {return slots.new Find(Key);}                                                  // Locate the specified key in the branch
-//private Int         getKey (Int Index) {return slots.getKeyValue(Index);}                                             // The value of the indexed key without stepping through the slots first
+//private Find findKey (Int Key)   {return new Find(Key);}                                                  // Locate the specified key in the branch
+//private Int         getKey (Int Index) {return getKeyValue(Index);}                                             // The value of the indexed key without stepping through the slots first
 
-  void deleteSlot (Int Slot)                                                                                            // Delete a slot from a branch
-   {new RemoteExecution(at, computables(Slot, mainMemoryRef))
+  void deleteSlotRemote (Int Slot)                                                                                            // Delete a slot from a branch
+   {new RemoteExecution(at, computables(Slot, refNode))
      {void remoteExecutionBody()
-       {slots.delete(Slot);
+       {deleteSlot(Slot);                                                                                  // Delete the slot directly, this method being the remote wrapper around it
        }
      };
    }
 
   Int getKey (Int Index)                                                                                                // Get the value of the indexed key
    {final Int k = new Int("branch key");                                                                                // Indexed key from branch
-    new RemoteExecution(at, computables(Index, mainMemoryRef), k)
+    new RemoteExecution(at, computables(Index, refNode), k)
      {void remoteExecutionBody()
-       {k.set(slots.getKeyValue(Index));
+       {k.set(getKeyValue(Index));
        }
      };
     return k;                                                                                                           // Return data associated with key
    }
 
   private Bint getDataFromKey (Int Key, boolean Delete)                                                                 // Get the data associated with a key with the option of deleting the key if found
-   {final Slots.Find f = slots.new Find(Key);                                                                           // Find the key
+   {final Find f = new Find(Key);                                                                                       // Find the key
     final Bint       r = new Bint();                                                                                    // Result
     new If (f.equal)                                                                                                    // Found the key
      {void Then()
        {r.set(data(keyIndex(f.slot.i())));                                                                              // Get data associated with key
-        if (Delete) deleteSlot(f.slot.i());                                                                             // Delete the key if requested
+        if (Delete) deleteSlotRemote(f.slot.i());                                                                             // Delete the key if requested
        }
      };
     return r;                                                                                                           // Return data associated with key
@@ -204,13 +196,13 @@ class Branch extends Node                                                       
 
     StepDown (Int Key)                                                                                                  // Return a reference to the next branch down whose sub tree might contain the specified key
      {key.set(Key);                                                                                                     // Record the search key
-      new RemoteExecution(at, computables(Key, mainMemoryRef), node, slot, eqKey)
+      new RemoteExecution(at, computables(Key, refNode), node, slot, eqKey)
        {void remoteExecutionBody() {stepDown(Key);}                                                                     // Lock the branch
        };
      }
 
     void stepDown (Int Key)                                                                                             // Return a reference to the next branch down whose sub tree might contain the specified key
-     {final Slots.Find f = slots.new Find(Key);                                                                         // Find result
+     {final Find f = new Find(Key);                                                                                     // Find result
       slot.invalidate();
       eqKey.set(f.equal);                                                                                               // Did we find the key exactly
       new If (f.empty)                                                                                                  // Found the index of a key that is greater than or equal to the search key
@@ -221,12 +213,12 @@ class Branch extends Node                                                       
          {new If (f.equal.or(f.lower))                                                                                  // Found the index of a key that is greater than or equal to the search key. Lower refers to the relative position of the search key versus the found key
            {void Then()
              {slot.set(f.slot.i());                                                                                     // Step through slot
-              node.set(data(slots.getSlotToKeyIndex(f.slot.i())));                                                      // Next node
+              node.set(data(getSlotToKeyIndex(f.slot.i())));                                                            // Next node
              }
             void Else()                                                                                                 // Found the index of a key that was less than the search key, so the next index up, if it exists must be the one we want
-             {final Bint n = slots.nextSlot(f.slot.i());                                                                // Next slot
+             {final Bint n = nextSlot(f.slot.i());                                                                      // Next slot
               new If (n)                                                                                                // Next slot is valid
-               {void Then() {node.set(data(slots.getSlotToKeyIndex(n.i()))); slot.set(n.i());}                          // Node at next level down
+               {void Then() {node.set(data(getSlotToKeyIndex(n.i()))); slot.set(n.i());}                                // Node at next level down
                 void Else() {node.set(top());}                                                                          // No next key so step down through top
                };
              }
@@ -235,12 +227,12 @@ class Branch extends Node                                                       
        };
      }
 
-    void delete() {slots.delete(slot.i());}                                                                             // Delete the slot associated with the key
+    void delete() {deleteSlot(slot.i());}                                                                  // Delete the slot associated with the key, directly as the caller is already remote
    } // StepDown
 
   void stepDownAndDeleteRemote(Int Key)                                                                                 // Delete the slot containing the specified key assuming it is present
    {final StepDown d = new StepDown(Key);
-    new RemoteExecution(at, computables(Key, d.slot, mainMemoryRef))
+    new RemoteExecution(at, computables(Key, d.slot, refNode))
      {void remoteExecutionBody()
        {d.delete();
        }
@@ -248,10 +240,10 @@ class Branch extends Node                                                       
    }
 
   void insert (Int Key, Int Data)                                                                                       // Insert a key, data pair into a branch assuming the key is not already present. Return the slot insertion details
-   {if (immediate() && slots.new Find(Key).equal.b()) stop("Key already exists in branch:", Key, print());              // The key must not already be present
-    new RemoteExecution(at, computables(Key, Data, mainMemoryRef))
+   {if (immediate() && new Find(Key).equal.b()) stop("Key already exists in branch:", Key, print());                    // The key must not already be present
+    new RemoteExecution(at, computables(Key, Data, refNode))
      {void remoteExecutionBody()
-       {final Slots.Insert i = slots.insert(Key);
+       {final Insert i = insert(Key);
         final Int          k = keyIndex(i.slot.i());
         data(k, Data);
        }
@@ -259,29 +251,29 @@ class Branch extends Node                                                       
    }
 
   Int insert (Int Key, Int Data, Bint BelowSlot)                                                                        // Insert a key, data pair into a branch when the slot below which to make the insertion is known, assuming the key is not already present, returning the index of the containing slot. If the specified slot is not valid, the key, data pair are added at the end of the slots. This method generates less code than a normal insert does because it does not need to do a find to locate the slot in which to place the key
-   {if (immediate() && slots.new Find(Key).equal.b()) stop("Key already exists in branch:", Key, print());              // The key must not already be present
+   {if (immediate() && new Find(Key).equal.b()) stop("Key already exists in branch:", Key, print());                    // The key must not already be present
     final Int r = new Int();                                                                                            // The slot containing the inserted key
     new If (BelowSlot)                                                                                                  // Insert below the specified slot if it is valid
      {void Then()
-       {if (immediate() && !slots.getSlotToKeysInUse(BelowSlot.i()).b())
-         {stop("Slot should be set but is empty:", BelowSlot, slots);
+       {if (immediate() && !getSlotToKeysInUse(BelowSlot.i()).b())
+         {stop("Slot should be set but is empty:", BelowSlot, Branch.this);
          }
-        final Slots.Find f = slots.new Find().requestBelowNotAbove(BelowSlot.i(), true);                                // Construct the find to indicate how and where to perform the insertion as if we had just done a find
+        final Find f = new Find().requestBelowNotAbove(BelowSlot.i(), true);                                            // Construct the find to indicate how and where to perform the insertion as if we had just done a find
         r.set(f.insert(Key));                                                                                           // Insert knowing the insertion slot in advance
-        final Int k = slots.getSlotToKeyIndex(r);
+        final Int k = getSlotToKeyIndex(r);
         data(k, Data);                                                                                                  // Place data in the location that corresponds to the key slot used to complete the insertion
        }
       void Else()                                                                                                       // No below slot supplied so insert in the middle if empty otherwise at the end
-       {new If (slots.empty())                                                                                          // Easy insert as the slots are empty
+       {new If (empty())                                                                                                // Easy insert as the slots are empty
          {void Then()
-           {r.set(slots.insertEmpty(Key));                                                                              // Insert immediately in the center
+           {r.set(insertEmpty(Key));                                                                                    // Insert immediately in the center
             data(Zero, Data);                                                                                           // Place data in the location that corresponds to the key slot used to complete the insertion
            }
           void Else()                                                                                                   // Insert above the last key, which is known to exist because the slots are not empty
-           {final Int l = slots.lastSlot().i();                                                                         // Last slot is known to exist
-            final Slots.Find f = slots.new Find().requestBelowNotAbove(l, false);                                       // Construct the find to indicate how and where to perform the insertion as if we had just done a find
+           {final Int l = lastSlot().i();                                                                               // Last slot is known to exist
+            final Find f = new Find().requestBelowNotAbove(l, false);                                                   // Construct the find to indicate how and where to perform the insertion as if we had just done a find
             r.set(f.insert(Key));                                                                                       // Insert knowing the insertion slot in advance
-            final Int k = slots.getSlotToKeyIndex(r);
+            final Int k = getSlotToKeyIndex(r);
             data(k, Data);                                                                                              // Place data in the location that corresponds to the key slot used to complete the insertion
            }
          };
@@ -291,9 +283,9 @@ class Branch extends Node                                                       
    }
 
   Int insertEmpty (Int Key, Int Data)                                                                                   // Insert a key, data pair into a branch known to be empty
-   {if (immediate() && !slots.empty().b()) stop("Branch must be empty, but it is not");                                 // Check that the branch is empty
+   {if (immediate() && !empty().b()) stop("Branch must be empty, but it is not");                                       // Check that the branch is empty
     final Int r = new Int();                                                                                            // The slot containing the inserted key
-    r.set(slots.insertEmpty(Key));                                                                                      // Insert immediately in the center
+    r.set(insertEmpty(Key));                                                                                            // Insert immediately in the center
     data(Zero, Data);                                                                                                   // Place data in first key slot
     return r;                                                                                                           // Return the slot in the branch in which the key, data pair was actually inserted
    }
@@ -303,22 +295,22 @@ class Branch extends Node                                                       
 //D2 Compact                                                                                                            // Compact a branch to the left or right
 
   private void compactLeft ()                                                                                           // Compact a branch to the left
-   {slots.compactSlotsLeft();                                                                                           // Compact the slots to match
-    final Slots.CompactData sd = slots.new CompactData() {void update() {data(target, data(source));}};                 // Compact data to match
-    slots.compactKeysLeft(sd);                                                                                          // Compact the slots to match
+   {compactSlotsLeft();                                                                                                 // Compact the slots to match
+    final CompactData sd = new CompactData() {void update() {data(target, data(source));}};                             // Compact data to match
+    compactKeysLeft(sd);                                                                                                // Compact the slots to match
    }
 
   private void compactRight ()                                                                                          // Compact a branch to the right
-   {slots.compactSlotsRight();                                                                                          // Compact the slots to match
-    final Slots.CompactData sd = slots.new CompactData() {void update() {data(target, data(source));}};                 // Compact data to match
-    slots.compactKeysRight(sd);                                                                                         // Compact the slots to match
+   {compactSlotsRight();                                                                                                // Compact the slots to match
+    final CompactData sd = new CompactData() {void update() {data(target, data(source));}};                             // Compact data to match
+    compactKeysRight(sd);                                                                                               // Compact the slots to match
    }
 
 //D2 Split                                                                                                              // Split a full branch into two branches
 
 //  private Int splittingKey ()                                                                                           // Splitting key for a branch assuming that the branch has been compacted to the right
 //   {if (immediate() && full().flip().b()) stop("Branch not full");                                                      // The branch must be full
-//    final Int r = new Int(new Int.Constant(), "r", slots.getSlotToKeyValue(count().down()));
+//    final Int r = new Int(new Int.Constant(), "r", getSlotToKeyValue(count().down()));
 //    return r;
 //   }
 
@@ -326,7 +318,7 @@ class Branch extends Node                                                       
    {if (immediate() && count().i() < 2) stop("Branch must have at least two children before it can be split");          // The branch must have sufficient entries
     final Branch L = this, R = Right;
     R.refData.copy(L.refData, L.build.dataUnits());                                                                     // Copy data - the positions of the keys is not changed by a split so the original key,data positions are still in effect after the copy
-    final Int sk = L.slots.splitRightOdd(R.slots);                                                                      // Split the slots and get the index of the splitting key
+    final Int sk = L.splitRightOdd(R);                                                                                  // Split the slots and get the index of the splitting key
     R.top(L.top());                                                                                                     // Right top becomes left top
     L.top(L.data(sk));                                                                                                  // Left top is data from splitting key
     R.refLevel.copy(L.refLevel, 1);                                                                                     // Copy the level of the left branch into the level of the right branch
@@ -337,7 +329,7 @@ class Branch extends Node                                                       
    {if (immediate() && count().i() < 2) stop("Branch must have at least two children before it can be split");          // The branch must have sufficient entries
     final Branch L = Left, R = this;
     L.refData.copy(R.refData, R.build.dataUnits());                                                                     // Copy data - the positions of the keys is not changed by a split so the original key,data positions are still in effect after the copy
-    final Int sk = R.slots.splitLeftOdd(L.slots);                                                                       // Split the slots and get the index of the splitting key
+    final Int sk = R.splitLeftOdd(L);                                                                                   // Split the slots and get the index of the splitting key
     L.top(R.data(sk));                                                                                                  // Left top is data from splitting key
     final Int r = new Int(new Int.Constant(), "Splitting Key", R.getKey(sk));                                           // Splitting key
     L.refLevel.copy(R.refLevel, 1);                                                                                     // Copy the level of the right branch into the level of the left branch
@@ -365,20 +357,18 @@ class Branch extends Node                                                       
     new If (lc.Add(rc).lt(mergeLimit()))
      {void Then()
        {r.set();
-        final Slots ls = left .slots;
-        final Slots Rs = Right.slots;
         left .compactLeft();    Right.compactRight();                                                                   // Compact so both the slots and keys are in opposing extremal positions to avoid collisions when we merge
-        final Slots.CompactData ld = slots.new CompactData() {void update() {left .data(target, left .data(source));}}; // Compact data to match
-        final Slots.CompactData Rd = slots.new CompactData() {void update() {Right.data(target, Right.data(source));}}; // Compact data to match
-        ls.compactKeysLeft( ld);
-        Rs.compactKeysRight(Rd);
+        final CompactData ld = new CompactData() {void update() {left .data(target, left .data(source));}};             // Compact data to match
+        final CompactData Rd = new CompactData() {void update() {Right.data(target, Right.data(source));}};             // Compact data to match
+        left .compactKeysLeft( ld);
+        Right.compactKeysRight(Rd);
 
         final Int lt = left .top();                                                                                     // Left top
         final Int Rt = Right.top();                                                                                     // Right top
         left.copyMergeData(Right, MaxSize.Sub(rc), MaxSize);                                                            // Copy the right data values into the left data values
         left.top(Rt);                                                                                                   // Set right top
         left.data(lc, lt);                                                                                              // Place left top in left data values
-        ls.mergeFromRightOdd(Rs, Sk);                                                                                   // Merge the slots
+        left.mergeFromRightOdd(Right, Sk);                                                                              // Merge the slots
        }
      };
     return new Bit(new Bit.Constant(), "r", r);
@@ -393,19 +383,17 @@ class Branch extends Node                                                       
     new If (lc.Add(rc).lt(mergeLimit()))
      {void Then()
        {r.set();
-        final Slots Ls = Left .slots;
-        final Slots rs = right.slots;
         Left .compactLeft();    right.compactRight();                                                                   // Compact so both the slots and keys are in opposing extremal positions to avoid collisions when we merge
-        final Slots.CompactData Ld = slots.new CompactData() {void update() {Left .data(target, Left .data(source));}}; // Compact data to match
-        final Slots.CompactData rd = slots.new CompactData() {void update() {right.data(target, right.data(source));}}; // Compact data to match
-        Ls.compactKeysLeft( Ld);
-        rs.compactKeysRight(rd);
+        final CompactData Ld = new CompactData() {void update() {Left .data(target, Left .data(source));}};             // Compact data to match
+        final CompactData rd = new CompactData() {void update() {right.data(target, right.data(source));}};             // Compact data to match
+        Left .compactKeysLeft( Ld);
+        right.compactKeysRight(rd);
 
         final Int lt = Left .top();                                                                                     // Left top
         final Int rt = right.top();                                                                                     // Right top
         right.copyMergeData(Left, Zero, lc);                                                                            // Copy the left data values into the right data values
         right.data(lc, lt);                                                                                             // Place left top in left data values
-        rs.mergeFromLeftOdd(Ls, Sk);                                                                                    // Merge the slots
+        right.mergeFromLeftOdd(Left, Sk);                                                                               // Merge the slots
        }
      };
     return new Bit(new Bit.Constant(), "r", r);
@@ -420,14 +408,14 @@ class Branch extends Node                                                       
 //   }
 //
 //  void iterate (Iterator Iterator)                                                                                      // Iterate over a branch
-//   {final Bint f = slots.firstSlot().dup();                                                                             // First slot in branch
+//   {final Bint f = firstSlot().dup();                                                                             // First slot in branch
 //    new If (f)
 //     {void Then()
 //       {new For(MaxSize)
 //         {void body(Int Index, Bit Continue)
-//           {final Int k = slots.getSlotToKeyValue(f.i()), d = data(slots.getSlotToKeyIndex(f.i()));
+//           {final Int k = getSlotToKeyValue(f.i()), d = data(getSlotToKeyIndex(f.i()));
 //            new I() {void a() {Iterator.process(k, d);} boolean trace() {return false;}};
-//            f.copy(slots.nextSlot(f.i()));
+//            f.copy(nextSlot(f.i()));
 //            Continue.set(f.valid());
 //           }
 //         };
@@ -457,11 +445,11 @@ class Branch extends Node                                                       
         s.append(f(", level: %3d", v.i()));
         s.append("\n Ref   Key  Data\n");
 
-        for (int i : range(slots.numberOfSlotsToKeys()))
-         {if (slots.getSlotToKeysInUse(i))
+        for (int i : range(numberOfSlotsToKeys()))
+         {if (getSlotToKeysInUse(i))
            {final String f = "%4d  %4d  %4d\n";
-            final int    k = slots.getSlotToKeyIndex(i);
-            final String t = f(f, k, slots.getSlotToKeyValue(i), data(k));
+            final int    k = getSlotToKeyIndex(i);
+            final String t = f(f, k, getSlotToKeyValue(i), data(k));
             s.append(t);
            }
          }
@@ -984,7 +972,7 @@ Branch         size:   7, count:   1, top:   0, level:   0
  Ref   Key  Data
    0     4    44
 """);
-        check(slots.printSlots(), """
+        check(printSlots(), """
 Slots    : size:  7, count:  1
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13
 slotsKeys:    0   0   0   0   0   0   0   0   0   0   0   0   0   0
@@ -1001,7 +989,7 @@ Branch         size:   7, count:   2, top:   0, level:   0
    1     2    22
    0     4    44
 """);
-        check(slots.printSlots(), """
+        check(printSlots(), """
 Slots    : size:  7, count:  2
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13
 slotsKeys:    0   0   0   1   0   0   0   0   0   0   0   0   0   0
@@ -1019,7 +1007,7 @@ Branch         size:   7, count:   3, top:   0, level:   0
    0     4    44
    2     6    66
 """);
-        check(slots.printSlots(), """
+        check(printSlots(), """
 Slots    : size:  7, count:  3
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13
 slotsKeys:    0   0   0   1   0   0   0   0   0   0   0   2   0   0
