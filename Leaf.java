@@ -34,7 +34,7 @@ class Leaf extends Node                                                         
   Int        data (Int Index)            {return refData.getInt(Index);}                                        // Get data at a direct index
   private void       data (Int Index, Int Value) {refData.putInt(Index, Value);}                                        // Set the data at the index specified directly
   private void   slotData (Int Index, Int Value) {refData.putInt(keyIndex(Index), Value);}                              // Set the data at the index specified by slot
-  void              clear ()                     {refNode.clear(bytesNeeded());}                                        // Clear memory associated with the leaf
+  void              clear ()                     {refNode.clear(bytesNeeded()); refLogicalKeySize.putInt(KeyMaxSize);} // Clear memory associated with the leaf, initialising whole logical keys with no common prefix yet
 
 
 //Bint            lastKey ()                                                                                            // Last key in leaf if there is one
