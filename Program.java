@@ -4769,5 +4769,6 @@ Locks, size: 2
  }
 // https://github.com/philiprbrenan/btreeList/compare/4959401c15b32b6ebce02c42e1f6ac91794a2fbc...0c52bfb8ed3ea8b28b10ccb501f836654aea5f16
 // https://github.com/philiprbrenan/btreeList/compare/oldSha...newSha                                                    // Compare github commits
+// https://github.com/OWNER/REPOSITORY/compare/OLD_SHA...NEW_SHA.patch
 // ^(.{10,119}|.{121,})//                                                                                               // Misplaced comment markers
 // \b[A-Za-z_$][A-Za-z0-9_$]*(?:| {2,})\(.*?\)(?: *//[^\r\n]*)?(?:\r?\n *//[^\r\n]*)* *\{                               // Methods declared without intervening space
