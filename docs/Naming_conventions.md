@@ -215,19 +215,29 @@ boolean, in `Program.Build` the number of servers), and
   `posUsedChain`, `posCount`, `posHeight`); **`ref*` fields** are
   `Memory.Ref` handles to regions of that layout. `unitsNeededFor*`
   sizes each region.
-- **Prefix key storage** (prepared 2026-12-25, awaiting application):
-  `maxPrefixKeySize` is the Java `int` maximum length of any prefix
-  key and `MaxPrefixKeySize` is the same number as a program `Int`
-  constant, following the case convention above. All prefix sizes and
-  offsets are in units of a Java integer, not bytes. `posPrefix` is
-  the offset within each node of the current-length integer, followed
-  by the prefix key integers themselves, after the branch or leaf
-  proper. `prefixLength(Node)` / `prefixLength(Node, Length)` read
-  and write that current length remotely, `prefixKey(Node, Index)` /
-  `prefixKey(Node, Index, Value)` read and write individual prefix
-  integers remotely, and `prefixRemainderLength(Node)` is
-  `MaxPrefixKeySize - prefixLength(Node)`. A maximum of zero allocates
-  no prefix storage and preserves the existing node layout.
+- **Key prefix storage** (patch prepared 2026-12-26 against main
+  `3232dc9`, awaiting application): `keyMaxSize` is the length of a
+  logical key in Java integers â the Java `int` field in `Tree`,
+  `Node.Build` and `Slots`, with `KeyMaxSize` the same number as a
+  program `Int` constant in `Slots`, following the case convention
+  above. Lower bound and default are both 1. At the end of the slots
+  memory sit `slotsPrefixSize`, the current length of the prefix
+  common to every key in the node, and `slotsKeyPrefix[keyMaxSize]`,
+  the prefix itself, reached through `posSlotsPrefixSize` /
+  `posSlotsKeyPrefix` and `refSlotsPrefixSize` / `refSlotsKeyPrefix`.
+  `currentLogicalKeyLength()` is derived, never stored:
+  `keyMaxSize - slotsPrefixSize` slot-key integers per logical key,
+  held as contiguous blocks (pairs at 2, triples at 3). Storing
+  `slotsPrefixSize` is what makes clearing initialise correctly â
+  cleared to 0, it gives `currentLogicalKeyLength = keyMaxSize`,
+  whole keys with no prefix yet. `numberOfKeys` counts slot-key
+  integer positions, so capacity is
+  `numberOfKeys / currentLogicalKeyLength` logical keys (one entry at
+  zero length, the whole key in the prefix), and `numberOfKeys` must
+  be at least `keyMaxSize`. After a split the prefix lengthens while
+  the first integer of every block agrees: that integer moves into
+  `slotsKeyPrefix`, the blocks compact to the new smaller length, and
+  the slots-to-keys indexes are adjusted to the new block starts.
 - **`NC` suffix** means "no check": `getBitNC`/`setBitNC` skip the
   index validation the plain versions do in immediate mode. Callers
   use them where validity is already established.
