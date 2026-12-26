@@ -165,7 +165,7 @@ class Slots extends Program                                                     
    }
 
   void slotsPrefixSize (Int Size)                                                                                       // Set the current length of the common prefix of the keys in these slots, in Java integers
-   {if (immediate() && (Size.i() < 0 || Size.i() > keyMaxSize)) stop("SlotsPrefixSize out of range:", Size);           // The common prefix cannot be longer than a logical key
+   {if (immediate() && (Size.i() < 0 || Size.i() > keyMaxSize)) stop("SlotsPrefixSize out of range:", Size);            // The common prefix cannot be longer than a logical key
     new RemoteExecution(at, computables(Size, mainMemoryRef))
      {void remoteExecutionBody()
        {refSlotsPrefixSize.putInt(Size);
@@ -174,7 +174,7 @@ class Slots extends Program                                                     
    }
 
   Int slotsKeyPrefix (Int Index)                                                                                        // One integer of the common prefix of the keys in these slots
-   {if (immediate() && (Index.i() < 0 || Index.i() >= keyMaxSize)) stop("SlotsKeyPrefix index out of range:", Index);  // The common prefix is keyMaxSize integers long
+   {if (immediate() && (Index.i() < 0 || Index.i() >= keyMaxSize)) stop("SlotsKeyPrefix index out of range:", Index);   // The common prefix is keyMaxSize integers long
     final Int k = new Int("slots key prefix");
     new RemoteExecution(at, computables(Index, mainMemoryRef), k)
      {void remoteExecutionBody()
@@ -185,7 +185,7 @@ class Slots extends Program                                                     
    }
 
   void slotsKeyPrefix (Int Index, Int Value)                                                                            // Set one integer of the common prefix of the keys in these slots
-   {if (immediate() && (Index.i() < 0 || Index.i() >= keyMaxSize)) stop("SlotsKeyPrefix index out of range:", Index);  // The common prefix is keyMaxSize integers long
+   {if (immediate() && (Index.i() < 0 || Index.i() >= keyMaxSize)) stop("SlotsKeyPrefix index out of range:", Index);   // The common prefix is keyMaxSize integers long
     new RemoteExecution(at, computables(Index, Value, mainMemoryRef))
      {void remoteExecutionBody()
        {refSlotsKeyPrefix.putInt(Index, Value);
@@ -193,7 +193,7 @@ class Slots extends Program                                                     
      };
    }
 
-  Int currentLogicalKeyLength () {return KeyMaxSize.Sub(slotsPrefixSize());}                                            // Number of slot key integers in one logical key: the suffix after the common prefix, held as a contiguous block. Derived from slotsPrefixSize, never stored, so clearing the slots initialises it to keyMaxSize
+  Int currentLogicalKeyLength ()   {return KeyMaxSize.Sub(slotsPrefixSize());}                                          // Number of slot key integers in one logical key: the suffix after the common prefix, held as a contiguous block. Derived from slotsPrefixSize, never stored, so clearing the slots initialises it to keyMaxSize
   Int relocationBase ()            {                                 return mainMemoryRef.base;}                        // The variable at the base of the memory references used to define a relocatable set of slots
   Int relocationBase (Int Address) {mainMemoryRef.base.set(Address); return mainMemoryRef.base;}                        // Relocate a set of relocatable slots to a specified location in memory
 
