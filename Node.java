@@ -1,20 +1,17 @@
 //----------------------------------------------------------------------------------------------------------------------
-// Node of a B-tree implemented using distributed sparse slots: the common
-// construction, layout and slot handling of a leaf and a branch.
+// Node of a B-tree implemented using distributed sparse slots: a node is its
+// slots, with the data associated with its keys held after them in memory.
 // Philip R Brenan at appaapps dot com, Appa Apps Ltd Inc., 2026
 //----------------------------------------------------------------------------------------------------------------------
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
 
-abstract class Node extends Program implements Program.Locatable                                                        // A node in a B-tree: a leaf or a branch
- {final int         maxSize;                                                                                            // The maximum number of entries in a node of the tree
-  final Slots         slots;                                                                                            // Slots used to order keys in node
-  final Int              at;                                                                                            // Node containing leaf or branch in memory
-  Memory.Ref  mainMemoryRef = null;                                                                                     // Byte memory reference containing the tree
-  final Memory.Ref refSlots;                                                                                            // The slot associated with each key being used
-  final Memory.Ref  refData;                                                                                            // Data associated with each key: a value in a leaf, a child node index in a branch
-  final Build        build;                                                                                             // Build used to construct this node
+abstract class Node extends Slots implements Program.Locatable                                                          // A node in a B-tree: a leaf or a branch, and the slots that order its keys
+ {final int         maxSize;                                                                                            // The maximum number of entries in a node of the tree, the same number as the numberOfKeys of its slots
+  final Memory.Ref refNode;                                                                                             // The whole node in memory: mark, slots, data, and for a branch top and level. The mainMemoryRef inherited from Slots is the slots alone, stepped over the mark
+  final Memory.Ref refData;                                                                                             // Data associated with each key: a value in a leaf, a child node index in a branch
+  final Build        build;                                                                                             // Build used to construct this node, hiding the Slots build translated from it
   final Int        MaxSize;                                                                                             // Constant maximum size of node
   final String        name;                                                                                             // Leaf or Branch, used in labels
   final String        kind;                                                                                             // leaf or branch, used in labels
@@ -26,9 +23,9 @@ abstract class Node extends Program implements Program.Locatable                
     Int                          at;                                                                                    // The location of the node
     boolean               immediate = true;                                                                             // Immediate execution mode
     Program                  parent;                                                                                    // Parent program if any
-    Memory.Ref        mainMemoryRef;                                                                                    // Program memory to be used
-    MemoryPositions memoryPositions;                                                                                    // Layout of memory
-    Slots.Build               slots;                                                                                    // Bytes needed for slots
+    Memory.Ref        mainMemoryRef;                                                                                    // Program memory to be used, holding the whole node
+    MemoryPositions nodeMemoryPositions;                                                                                // Layout of memory
+    int                    slotsSize;                                                                                   // Units needed for the slots in the node
 
     Build immediate (boolean Immediate ) {immediate     = Immediate; return this;}
     Build   maxSize (int     MaxSize   ) {maxSize       = MaxSize;   return this;}
@@ -36,48 +33,49 @@ abstract class Node extends Program implements Program.Locatable                
     Build    parent (Program Parent    ) {parent        = Parent;    return this;}
     Build        at (Int     At        ) {at            = At;        return this;}
 
-    Program.Build build ()                                                                                              // Create a description of the needed containing program
-     {final Program.Build p = new Program.Build();                                                                      // Description of containing program
-      final Slots.Build   s = slots = new Slots.Build().numberOfKeys(maxSize);
-      final Program.Build S = s.build();                                                                                // Has the side effect of computing the size of the slots
-      memoryPositions       = memoryPositions();
-      if (mainMemoryRef == null) p.memory(size());                                                                      // Allocate memory for testing if no main memory has been supplied
-      if (parent        != null) p.parent(parent);
-      p.immediate(immediate);
-      return p;
+    void build ()                                                                                                       // Lay out the node: mark, slots, data, and for a branch top and level
+     {final Slots.Build s = new Slots.Build().numberOfKeys(maxSize);
+      s.build();                                                                                                        // Has the side effect of computing the size of the slots
+      slotsSize           = s.size();
+      nodeMemoryPositions = nodeMemoryPositions();
      }
 
-    MemoryPositions memoryPositions () {return new MemoryPositions();}                                                  // Layout of memory, overridden by a branch to add top and level
+    MemoryPositions nodeMemoryPositions () {return new MemoryPositions();}                                              // Layout of memory, overridden by a branch to add top and level
 
     class MemoryPositions                                                                                               // Layout of memory
      {final int posMark  = 0;                                                                                           // A tree consists of nodes: leaves and branches. This field tells us which one we have
       final int posSlots = posMark  + 1;                                                                                // Slots holding the keys for this node
-      final int posData  = posSlots + slots.size();                                                                     // Data associated with the keys in this node
+      final int posData  = posSlots + slotsSize;                                                                        // Data associated with the keys in this node
 
       int size () {return posData + dataUnits();}                                                                       // Size of memory holding a leaf; a branch overrides this to add top and level
      }
 
-    int      size () {return memoryPositions.size();}                                                                   // Units needed for the node
+    int      size () {return nodeMemoryPositions.size();}                                                               // Units needed for the node
     int dataUnits () {return maxSize;}                                                                                  // Units needed for the data
    }
 
+  private static Slots.Build slotsBuild (Build Build, String Name, int MinSize, boolean Even)                           // Translate the parameters of a node into the parameters of its slots, checking the size before any code is generated
+   {final int maxSize = Build.maxSize;
+    if ((maxSize % 2 == 0) != Even) stop("MaxSize should be " + (Even ? "even not odd:" : "odd not even:"), maxSize);   // Not strictly true but slightly easier to cope with
+    if (maxSize < MinSize)          stop("MaxSize must be at least " + MinSize + ":",     maxSize);
+    Build.build();                                                                                                      // Lay out the node so that the slots know where they sit in it and how much memory the node needs
+    return new Slots.Build().numberOfKeys(maxSize).immediate(Build.immediate).parent(Build.parent)
+           .memory(Build.mainMemoryRef).memory(Build.size()).offset(Build.nodeMemoryPositions.posSlots)
+           .at(Build.at).atName(Name + " at");                                                                          // The slots are stepped over the mark, allocate the whole node if no memory has been supplied, and copy the location into a variable of their own
+   }
+
   Node(Build Build, String Name, int MinSize, boolean Even)                                                             // Create a description of a node
-   {super(Build.build());                                                                                               // Program for node
+   {super(slotsBuild(Build, Name, MinSize, Even));                                                                      // The node is its slots
     build         = Build;
     name          = Name;
     kind          = Name.toLowerCase();
     maxSize       = Build.maxSize;
-    if ((maxSize % 2 == 0) != Even) stop("MaxSize should be " + (Even ? "even not odd:" : "odd not even:"), maxSize);    // Not strictly true but slightly easier to cope with
-    if (maxSize < MinSize)          stop("MaxSize must be at least " + MinSize + ":",     maxSize);
-    final Build.MemoryPositions m = build.memoryPositions;
-    mainMemoryRef = Build.mainMemoryRef != null ? Build.mainMemoryRef : mainMemory.new Ref();                           // Either a reference to some memory has been supplied or create a reference to some locally allocated memory to contain the node
-    refSlots      = mainMemoryRef.step(m.posSlots);                                                                     // Slots provide an order to order the keys which are stored unordered. Using one level of indirection to the keys speeds up insertions by allowing the narrower slot references to be moved rather than the wider keys
-    refData       = mainMemoryRef.step(m.posData);                                                                      // Data associated with the keys
-    at            = new Int(Name + " at");                                                                              // Node containing leaf or branch in memory
-    if (build.at != null) at.set(build.at);                                                                             // The location of the node, if supplied
-    slots         = new Slots(new Slots.Build().numberOfKeys(maxSize).memory(refSlots).parent(program()).at(at));       // Slots for node
+    refNode       = Build.mainMemoryRef != null ? Build.mainMemoryRef : mainMemory.new Ref();                           // Either a reference to some memory has been supplied or create a reference to some locally allocated memory to contain the node
+    refData       = refNode.step(build.nodeMemoryPositions.posData);                                                    // Data associated with the keys
     MaxSize       = new Int("maximum size of " + kind + ":", maxSize());                                                // Constant maximum size of node
    }
+
+  protected final void slotsCode () {}                                                                                  // Not a node hook: the Slots constructor calls it before the node fields are set, leafCode and branchCode are called after construction instead
 
   void unlockNode () {program().freeLock(at);}                                                                          // Unlock a node
 
@@ -86,20 +84,17 @@ abstract class Node extends Program implements Program.Locatable                
   abstract Int       data (Int Index);                                                                                  // Get data at a direct index, directly in a leaf and remotely in a branch
   Int            slotData (Int Index)            {return data(keyIndex(Index));}                                        // Get data at a slot index
   int                data (int Index)            {return refData.getInt(Index);}                                        // Get data at an index
-  int         bytesNeeded ()                     {return build.size();}                                                 // Number of bytes needed to contain a node
-  void               copy (Node Source)          {mainMemoryRef.copy(Source.mainMemoryRef, bytesNeeded());}             // Copy one node into another node
+  int         bytesNeeded ()                     {return build.size();}                                                 // Number of bytes needed to contain a node, as opposed to the size of its slots
+  void               copy (Node Source)          {refNode.copy(Source.refNode, bytesNeeded());}                         // Copy one node into another node, as opposed to copying the slots alone
 
-  Bint          firstSlot ()                     {return slots.firstSlot();}                                            // First occupied slot
-  Bint           lastSlot ()                     {return slots.lastSlot();}                                             // Last occupied slot
-
-  Int           keyIndex (Int Index)             {return slots.getSlotToKeyIndex(Index);}                               // The index of the key from the index of the slot in the node
-  Int           keyValue (Int Index)             {return slots.getSlotToKeyValue(Index);}                               // The value of the key from the index of the slot in the node
+  Int           keyIndex (Int Index)             {return getSlotToKeyIndex(Index);}                                     // The index of the key from the index of the slot in the node
+  Int           keyValue (Int Index)             {return getSlotToKeyValue(Index);}                                     // The value of the key from the index of the slot in the node
 
   Bit empty ()                                                                                                          // Is a remote node empty; for a branch this means the body is empty, the top child remains
    {final Bit e = new Bit("empty " + kind);
-    new RemoteExecution(at, computables(refSlots.base), e)
+    new RemoteExecution(at, computables(refNode.base), e)
      {void remoteExecutionBody()
-       {e.set(slots.empty());
+       {e.set(emptySlots());
        }
      };
     return e;
@@ -108,9 +103,9 @@ abstract class Node extends Program implements Program.Locatable                
   Bit full ()                                                                                                           // Is a remote node full; for a branch this means the body is full, with the top child in addition
    {final Bit e = new Bit("full " + kind);
 
-    new RemoteExecution(at, computables(refSlots.base), e)
+    new RemoteExecution(at, computables(refNode.base), e)
      {void remoteExecutionBody()
-       {e.set(slots.full());
+       {e.set(fullSlots());
        }
      };
     return e;
@@ -118,9 +113,9 @@ abstract class Node extends Program implements Program.Locatable                
 
   Int count ()                                                                                                          // Count number of key value pairs in a remote node; for a branch this counts the body only
    {final Int c = new Int("count key/value pairs in " + kind);
-    new RemoteExecution(at, computables(refSlots.base), c)
+    new RemoteExecution(at, computables(refNode.base), c)
      {void remoteExecutionBody()
-       {c.set(slots.count());
+       {c.set(countSlots());
        }
      };
     return c;
