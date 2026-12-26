@@ -7,68 +7,20 @@ package com.AppaApps.Silicon;                                                   
 
 import java.util.*;
 
-class Leaf extends Program implements Program.Locatable                                                                 // A leaf in a B-tree that translates keys into values to be implemented as an application specific integrated circuit
- {final int         maxSize;                                                                                            // The maximum number of entries in a leaf of the tree
-  final Slots         slots;                                                                                            // Slots used to order keys in leaf
-  Memory.Ref  mainMemoryRef = null;                                                                                     // Byte memory reference containing the tree
-  final Int              at = new Int("Leaf at");                                                                       // Node containing leaf in memory
-  final Memory.Ref refSlots;                                                                                            // The slot associated with each key being used
-  final Memory.Ref refData;                                                                                             // Bitset showing which slots are being mapped to keys
-  final Build        build;                                                                                             // Build used to construct this leaf
-  final Int        MaxSize;                                                                                             // Constant maximum size of leaf
-
+class Leaf extends Node                                                                                                 // A leaf in a B-tree that translates keys into values to be implemented as an application specific integrated circuit
+ {
 //D1 Construction                                                                                                       // Construct and layout a leaf
 
-  final static class Build                                                                                              // Parameters describing a leaf
-   {Integer                 maxSize;                                                                                    // Maximum number of keys in leaf
-    Int                          at;                                                                                    // The location of the leaf
-    boolean               immediate = true;                                                                             // Immediate execution mode
-    Program                  parent;                                                                                    // Parent program if any
-    Memory.Ref        mainMemoryRef;                                                                                    // Program memory to be used
-    MemoryPositions memoryPositions;                                                                                    // Layout of memory
-    Slots.Build               slots;                                                                                    // Bytes needed for slots
-
-    Build immediate (boolean Immediate ) {immediate     = Immediate; return this;}
-    Build   maxSize (int     MaxSize   ) {maxSize       = MaxSize;   return this;}
-    Build    memory (Memory.Ref Ref    ) {mainMemoryRef = Ref;       return this;}
-    Build    parent (Program Parent    ) {parent        = Parent;    return this;}
-    Build        at (Int     At        ) {at            = At;        return this;}
-
-    Program.Build build ()                                                                                              // Create a description of the needed containing program
-     {final Program.Build p = new Program.Build();                                                                      // Description of containing program
-      final Slots.Build   s = slots = new Slots.Build().numberOfKeys(maxSize);
-      final Program.Build S = s.build();                                                                                // Has the side effect of computing the size of the slots
-      memoryPositions       = new MemoryPositions();
-      if (mainMemoryRef == null) p.memory(size());                                                                      // Allocate memory for testing if no main  memory has been supplied
-      if (parent        != null) p.parent(parent);
-      p.immediate(immediate);
-      return p;
-     }
-
-    final class MemoryPositions                                                                                         // Layout of memory
-     {final int posMark  = 0;                                                                                           // A tree consists of nodes: leaves and branches. This field tells us which one we have
-      final int posSlots = posMark  + 1;
-      final int posData  = posSlots + slots.size();
-      final int size     = posData  + dataUnits();
-     }
-
-    int      size () {return memoryPositions.size;}                                                                     // Units needed for the slots
-    int dataUnits () {return maxSize;}                                                                                  // Units needed for the data
+  final static class Build extends Node.Build                                                                           // Parameters describing a leaf
+   {Build immediate (boolean Immediate ) {super.immediate(Immediate); return this;}
+    Build   maxSize (int     MaxSize   ) {super.maxSize  (MaxSize);   return this;}
+    Build    memory (Memory.Ref Ref    ) {super.memory   (Ref);       return this;}
+    Build    parent (Program Parent    ) {super.parent   (Parent);    return this;}
+    Build        at (Int     At        ) {super.at       (At);        return this;}
    }
 
   Leaf(Build Build)                                                                                                     // Create a description of a leaf
-   {super(Build.build());                                                                                               // Program for leaf
-    build         = Build;
-    maxSize       = Build.maxSize;
-    if (maxSize % 2 == 1) stop("MaxSize should be even not odd:", maxSize);                                             // Not strictly true but slightly easier to cope with
-    if (maxSize < 2)      stop("MaxSize must be at least 2:",     maxSize);
-    final Build.MemoryPositions m = build.memoryPositions;
-    mainMemoryRef = Build.mainMemoryRef != null ? Build.mainMemoryRef : mainMemory.new Ref();                           // Either a reference to some memory has been supplied or create a reference to some locally allocated memory to contain the bitset
-    refSlots      = mainMemoryRef.step(m.posSlots);                                                                     // Slots provide an order to order the keys which are stored unordered.  Using one level of indirection to the keys speeds up insertions by allowing the narrower slot references to be moved rather than the wider keys
-    refData       = mainMemoryRef.step(m.posData);                                                                      // Slots in use
-    if (build.at != null) at.set(build.at);                                                                             // The location of the leaf, if supplied
-    slots         = new Slots(new Slots.Build().numberOfKeys(maxSize).memory(refSlots).parent(program()).at(at));       // Slots for leaf
-    MaxSize       = new Int("maximum size of leaf:", maxSize());                                                        // Constant maximum size of leaf
+   {super(Build, "Leaf", 2, true);                                                                                      // Node with an even maximum size of at least two
     leafCode();                                                                                                         // Generate machine code if any assembler code has been supplied
    }
 
@@ -77,25 +29,12 @@ class Leaf extends Program implements Program.Locatable                         
 //void   lockLeaf () {program().getLock(at);}                                                                           // Lock a leaf
   void unlockLeaf () {program().freeLock(at);}                                                                          // Unlock a leaf
 
-  public Int  getLocation () {return at;}                                                                               // The location of this node in memory
 
-//Bit               empty ()                     {return slots.empty();}                                                // Is the leaf empty
-//Bit                full ()                     {return slots.full ();}                                                // Is the leaf full
-//Int               count ()                     {return slots.count();}                                                // Number of key/data pairs in the leaf
-  int             maxSize ()                     {return maxSize;}                                                      // Number of key/data pairs in the leaf
-  private Int        data (Int Index)            {return refData.getInt(Index);}                                        // Get data at a direct index
-  private Int    slotData (Int Index)            {return data(keyIndex( Index));}                                       // Get data at a slot index
-  private int        data (int Index)            {return refData.getInt(Index);}                                        // Get data at an index
+  Int        data (Int Index)            {return refData.getInt(Index);}                                        // Get data at a direct index
   private void       data (Int Index, Int Value) {refData.putInt(Index, Value);}                                        // Set the data at the index specified directly
   private void   slotData (Int Index, Int Value) {refData.putInt(keyIndex(Index), Value);}                              // Set the data at the index specified by slot
-  private int bytesNeeded ()                     {return build.size();}                                                 // Number of bytes needed to contain a leaf
   void              clear ()                     {mainMemoryRef.clear(bytesNeeded());}                                  // Clear memory associated with the leaf
-  void               copy (Leaf Source)          {mainMemoryRef.copy(Source.mainMemoryRef, bytesNeeded());}             // Copy one leaf into another leaf
 
-  private Bint  firstSlot ()                     {return slots.firstSlot();}                                            // First occupied slot
-//private Bint   nextSlot (Int Pos)              {return slots.nextSlot(Pos);}                                          // Next occupied slot after the given slot
-//private Bint   prevSlot (Int Pos)              {return slots.prevSlot(Pos);}                                          // Previous occupied slot before the given slot
-  private Bint   lastSlot ()                     {return slots.lastSlot();}                                             // Last occupied slot
 
 //Bint            lastKey ()                                                                                            // Last key in leaf if there is one
 // {final Bint i = lastSlot();                                                                                          // Index of slot referencing last key
@@ -112,38 +51,6 @@ class Leaf extends Program implements Program.Locatable                         
        }
      };
     return l;
-   }
-
-  Bit empty ()                                                                                                          // Is a remote leaf empty
-   {final Bit e = new Bit("empty leaf");
-
-    new RemoteExecution(at, computables(refSlots.base), e)
-     {void remoteExecutionBody()
-       {e.set(slots.empty());
-       }
-     };
-    return e;
-   }
-
-  Bit full ()                                                                                                           // Is a leaf empty
-   {final Bit e = new Bit("full leaf");
-
-    new RemoteExecution(at, computables(refSlots.base), e)
-     {void remoteExecutionBody()
-       {e.set(slots.full());
-       }
-     };
-    return e;
-   }
-
-  Int count ()                                                                                                          // Count number of key value pairs in a remote leaf
-   {final Int c = new Int("count key/value pairs in leaf");
-    new RemoteExecution(at, computables(refSlots.base), c)
-     {void remoteExecutionBody()
-       {c.set(slots.count());
-       }
-     };
-    return c;
    }
 
   private Slots.FindGe findGe(Int Key)   {return slots.new FindGe(Key);}                                                // Find slot containing the first key greater than or equal to the search key
@@ -188,8 +95,6 @@ class Leaf extends Program implements Program.Locatable                         
   public Bint            delete (Int Key)   {return getDataFromKey(Key, true);}                                         // Get the data associated with a key and delete the key if it exists.  At this point we do not clean up the value corresponding to the key because the determination of whether the value is valid or not is done solely in the slots and, as there is no preferred value to set into the values array to mark it as not in use, it is sufficient to leave the existing value there.
   private void       deleteSlot (Int Slot)  {slots.delete(Slot);}                                                       // Delete a slot in the leaf given the index of the slot
 //private void deleteSlotAndKey (Int Slot)  {slots.delSlotAndKey(Slot);}                                                // Delete the slot and its associated key
-  private Int          keyIndex (Int Index) {return slots.getSlotToKeyIndex(Index);}                                    // The index of the key from the index of the slot in the leaf
-  private Int          keyValue (Int Index) {return slots.getSlotToKeyValue(Index);}                                    // The value of the key from the index of the slot in the leaf
 
   public class FindLeafKey                                                                                              // Find a key within a leaf
    {final Int   key = new Int( "key");                                                                                  // Search key
@@ -415,11 +320,9 @@ class Leaf extends Program implements Program.Locatable                         
     return s;
    }
 
-  public String toString () {return ""+print();}                                                                        // Print leaf
 
 //D1 Tests                                                                                                              // Tests
 
-  void testsStartHere () {super.testsStartHere();}                                                                      // Divider between code to be tested and code to drive testing
 
   static void test_leaf(boolean Ex)
    {sayCurrentTestName();
