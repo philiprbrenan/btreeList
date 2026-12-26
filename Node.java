@@ -166,5 +166,3 @@ abstract class Node extends Program implements Program.Locatable                
      }
    }
  }
-
- }
