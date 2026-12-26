@@ -8,7 +8,8 @@ package com.AppaApps.Silicon;                                                   
 import java.util.*;
 
 class Slots extends Program                                                                                             // Maps a sparse set of slots to a dense set of keys key allowing keys to be inserted in order into an array that can be binary searched
- {final int              numberOfKeys;                                                                                  // The maximum number of references maintained by these slots
+ {final int              numberOfKeys;                                                                                  // The maximum number of slot key integers maintained by these slots, divided into contiguous blocks of currentLogicalKeyLength integers, one block per logical key
+  final int                keyMaxSize;                                                                                  // The length of a logical key in Java integers, of which slotsPrefixSize are held in the common prefix and the remaining currentLogicalKeyLength in each block of slot keys
   final int                      size;                                                                                  // Number of bytes needed to hold slots
   final BitSet        usedSlotsToKeys;                                                                                  // The slots in use.  There are more slots than references so that they can be distributed with intervening empty slots to make insertions faster
   final BitSet               usedKeys;                                                                                  // The references in use.
@@ -18,8 +19,11 @@ class Slots extends Program                                                     
   final Memory.Ref refUsedSlotsToKeys;                                                                                  // Bitset showing which slots are being used to map to keys
   final Memory.Ref        refUsedKeys;                                                                                  // Bitset showing which keys are in use
   final Memory.Ref            refKeys;                                                                                  // The keys are held unordered in this array but ordered by the slot references to them
+  final Memory.Ref refSlotsPrefixSize;                                                                                  // Current length of the common prefix of the keys in these slots, in Java integers. Stored rather than currentLogicalKeyLength so that clearing the slots initialises currentLogicalKeyLength to keyMaxSize
+  final Memory.Ref  refSlotsKeyPrefix;                                                                                  // The common prefix of the keys in these slots, keyMaxSize integers long of which the first slotsPrefixSize are in use
   final Build                   build;                                                                                  // Build details
   final Int              NumberOfKeys;                                                                                  // Number of keys as an integer constant
+  final Int                KeyMaxSize;                                                                                  // Length of a logical key as an integer constant
   final Int       NumberOfSlotsToKeys;                                                                                  // Number of slots to keys as an integer constant
   final Int                        at;                                                                                  // Node containing slots
 
@@ -27,7 +31,8 @@ class Slots extends Program                                                     
 
   final static class Build                                                                                              // Specification of slots
    {boolean                     immediate = true;                                                                       // Immediate execution mode
-    int                      numberOfKeys = 2;                                                                          // Default number of references in the slots
+    int                      numberOfKeys = 2;                                                                          // Default number of slot key integers in the slots
+    int                        keyMaxSize = 1;                                                                          // Default length of a logical key in Java integers
     Memory.Ref              mainMemoryRef;                                                                              // Program memory to be used
     Program                        parent;                                                                              // Parent program if any
     Build.MemoryPositions memoryPositions;                                                                              // Offsets of fields describing this leaf in memory
@@ -39,9 +44,11 @@ class Slots extends Program                                                     
 
     Build    immediate (boolean Immediate) {immediate     = Immediate;    return this;}
     Build numberOfKeys (int  NumberOfKeys) {numberOfKeys  = NumberOfKeys; return this;}
+    Build   keyMaxSize (int    KeyMaxSize) {keyMaxSize    = KeyMaxSize;   return this;}
     Build       slots  (Slots       Slots) {final Slots s = slots = Slots;                                              // Copy values from specified slots
                                             final Slots.Build b = s.build;
                                             numberOfKeys  = b.numberOfKeys;
+                                            keyMaxSize    = b.keyMaxSize;
                                             immediate     = b.immediate;
                                             parent        = s.program();   return this;}
     Build       memory (Memory.Ref    Ref) {mainMemoryRef = Ref;          return this;}
@@ -52,7 +59,9 @@ class Slots extends Program                                                     
     Build       offset (int        Offset) {offset        = Offset;       return this;}
 
     Program.Build build ()                                                                                              // Create a description of the needed containing program
-     {final Program.Build   p = new Program.Build();                                                                    // Description of containing program
+     {if (keyMaxSize < 1)          stop("KeyMaxSize must be at least 1:",     keyMaxSize);                               // A logical key is at least one integer long
+      if (numberOfKeys < keyMaxSize) stop("NumberOfKeys must be at least KeyMaxSize:", numberOfKeys);                   // The slots must be able to hold at least one whole logical key when cleared, with no common prefix
+      final Program.Build   p = new Program.Build();                                                                    // Description of containing program
       final MemoryPositions s = memoryPositions = new MemoryPositions();                                                // Now we know the size of the slots
       if (mainMemoryRef == null) p.memory(memorySize == null ? s.size : memorySize);                                    // Allocate default memory for the slots or the requested amount
       if (parent        != null) p.parent(parent);                                                                      // Parent program if supplied
@@ -72,7 +81,9 @@ class Slots extends Program                                                     
       final int posUsedKeysToSlots = posUsedSlotsToKeys + N;                                                            // Slots in use
       final int        posusedKeys = posUsedKeysToSlots + us.units();                                                   // References in use.  There are fewer references than slots to make insertions faster
       final int            posKeys = posusedKeys        + ur.units();                                                   // Keys used in btree held unordered in this array but ordered by the slot references to them
-      final int               size = posKeys            + N;                                                            // Count of used slots
+      final int posSlotsPrefixSize = posKeys            + N;                                                            // Current length of the common prefix of the keys in these slots
+      final int  posSlotsKeyPrefix = posSlotsPrefixSize + 1;                                                            // The common prefix of the keys in these slots
+      final int               size = posSlotsKeyPrefix  + keyMaxSize;                                                   // Size of slots in memory units
      }
 
     int                size () {return memoryPositions.size;}                                                           // Memory needed for the slots
@@ -83,7 +94,8 @@ class Slots extends Program                                                     
   Slots(Build Build)                                                                                                    // Create the slots
    {super(Build.build());
     build                = Build;                                                                                       // Save build details
-    numberOfKeys         = build.numberOfKeys();                                                                        // Maximum number of keys
+    numberOfKeys         = build.numberOfKeys();                                                                        // Maximum number of slot key integers
+    keyMaxSize           = build.keyMaxSize;                                                                             // Length of a logical key in Java integers
     size                 = build.size();                                                                                // Size of memory used to hold a leaf
     final Build.MemoryPositions m = build.memoryPositions;
     mainMemoryRef        = (build.mainMemoryRef != null ? build.mainMemoryRef : mainMemory.new Ref(true)).step(build.offset); // Either a reference to some memory has been supplied or create a relocatable reference to some locally allocated memory to contain the slots and their associated bits sets, stepped over any containing node mark
@@ -92,9 +104,12 @@ class Slots extends Program                                                     
     refUsedSlotsToKeys   = mainMemoryRef.step(m.posUsedSlotsToKeys);                                                    // Slots in use
     refUsedKeys          = mainMemoryRef.step(m.posusedKeys);                                                           // References in use.  There are fewer references than slots to make insertions faster
     refKeys              = mainMemoryRef.step(m.posKeys);                                                               // Keys used in btree held unordered in this array but ordered by the slot references to them
+    refSlotsPrefixSize   = mainMemoryRef.step(m.posSlotsPrefixSize);                                                    // Current length of the common prefix of the keys in these slots
+    refSlotsKeyPrefix    = mainMemoryRef.step(m.posSlotsKeyPrefix);                                                     // The common prefix of the keys in these slots
     usedSlotsToKeys      = new BitSet(m.us.memory(refUsedSlotsToKeys).parent(parentProgram));                           // Create bitsets to reference the program and memory used by this program
     usedKeys             = new BitSet(m.ur.memory(refUsedKeys)       .parent(parentProgram));                           // Bitset showing keys in use
     NumberOfKeys         = new Int("numberOfKeys",        numberOfKeys);                                                // Number of keys as an integer constant
+    KeyMaxSize           = new Int("keyMaxSize",          keyMaxSize);                                                  // Length of a logical key as an integer constant
     NumberOfSlotsToKeys  = new Int("numberOfSlotsToKeys", numberOfSlotsToKeys());                                       // Number of slots to keys as an integer constant
     at                   = build.atName != null ? new Int(build.atName) : build.at == null ? new Int("slots at").set(0) : build.at; // Memory area containing slots if present, copied into a fresh variable for a node
     if (build.atName != null && build.at != null) at.set(build.at);                                                     // The location of the node, if supplied
@@ -109,7 +124,8 @@ class Slots extends Program                                                     
   private Slots(Build Build, Int Address, Int At)                                                                       // Create a relocatable set of slots from a fresh build
    {super(Build.build());
     build                = Build;                                                                                       // Save build details
-    numberOfKeys         = build.numberOfKeys();                                                                        // Maximum number of keys
+    numberOfKeys         = build.numberOfKeys();                                                                        // Maximum number of slot key integers
+    keyMaxSize           = build.keyMaxSize;                                                                             // Length of a logical key in Java integers
     size                 = build.size();                                                                                // Size of memory used to hold a leaf
     final Build.MemoryPositions m = build.memoryPositions;
     mainMemoryRef        = mainMemory.new Ref(false).step(build.offset);                                                // A new relocatable memory chain within the existing memory based at a different integer variable which can be set independently
@@ -118,9 +134,12 @@ class Slots extends Program                                                     
     refUsedSlotsToKeys   = mainMemoryRef.step(m.posUsedSlotsToKeys);                                                    // Slots in use
     refUsedKeys          = mainMemoryRef.step(m.posusedKeys);                                                           // References in use.  There are fewer references than slots to make insertions faster
     refKeys              = mainMemoryRef.step(m.posKeys);                                                               // Keys used in btree held unordered in this array but ordered by the slot references to them
+    refSlotsPrefixSize   = mainMemoryRef.step(m.posSlotsPrefixSize);                                                    // Current length of the common prefix of the keys in these slots
+    refSlotsKeyPrefix    = mainMemoryRef.step(m.posSlotsKeyPrefix);                                                     // The common prefix of the keys in these slots
     usedSlotsToKeys      = new BitSet(m.us.memory(refUsedSlotsToKeys).parent(parentProgram));                           // Create bitsets to reference the program and memory used by this program
     usedKeys             = new BitSet(m.ur.memory(refUsedKeys)       .parent(parentProgram));                           // Bitset showing keys in use
     NumberOfKeys         = new Int("numberOfKeys",        numberOfKeys);                                                // Number of keys as an integer constant
+    KeyMaxSize           = new Int("keyMaxSize",          keyMaxSize);                                                  // Length of a logical key as an integer constant
     NumberOfSlotsToKeys  = new Int("numberOfSlotsToKeys", numberOfSlotsToKeys());                                       // Number of slots to keys as an integer constant
     at                   = At;                                                                                          // Memory area containing slots if present
     mainMemoryRef.base.set(Address);                                                                                    // Relocate this slots description to the specified address
@@ -132,6 +151,49 @@ class Slots extends Program                                                     
    }
 
   int size() {return build.size();}                                                                                     // Size of slots in memory units
+
+//D2 Common prefix                                                                                                      // The prefix common to every logical key in these slots, held once rather than in each block of slot keys
+
+  Int slotsPrefixSize ()                                                                                                // Current length of the common prefix of the keys in these slots, in Java integers
+   {final Int s = new Int("slots prefix size");
+    new RemoteExecution(at, computables(mainMemoryRef), s)
+     {void remoteExecutionBody()
+       {s.set(refSlotsPrefixSize.getInt());
+       }
+     };
+    return s;
+   }
+
+  void slotsPrefixSize (Int Size)                                                                                       // Set the current length of the common prefix of the keys in these slots, in Java integers
+   {if (immediate() && (Size.i() < 0 || Size.i() > keyMaxSize)) stop("SlotsPrefixSize out of range:", Size);           // The common prefix cannot be longer than a logical key
+    new RemoteExecution(at, computables(Size, mainMemoryRef))
+     {void remoteExecutionBody()
+       {refSlotsPrefixSize.putInt(Size);
+       }
+     };
+   }
+
+  Int slotsKeyPrefix (Int Index)                                                                                        // One integer of the common prefix of the keys in these slots
+   {if (immediate() && (Index.i() < 0 || Index.i() >= keyMaxSize)) stop("SlotsKeyPrefix index out of range:", Index);  // The common prefix is keyMaxSize integers long
+    final Int k = new Int("slots key prefix");
+    new RemoteExecution(at, computables(Index, mainMemoryRef), k)
+     {void remoteExecutionBody()
+       {k.set(refSlotsKeyPrefix.getInt(Index));
+       }
+     };
+    return k;
+   }
+
+  void slotsKeyPrefix (Int Index, Int Value)                                                                            // Set one integer of the common prefix of the keys in these slots
+   {if (immediate() && (Index.i() < 0 || Index.i() >= keyMaxSize)) stop("SlotsKeyPrefix index out of range:", Index);  // The common prefix is keyMaxSize integers long
+    new RemoteExecution(at, computables(Index, Value, mainMemoryRef))
+     {void remoteExecutionBody()
+       {refSlotsKeyPrefix.putInt(Index, Value);
+       }
+     };
+   }
+
+  Int currentLogicalKeyLength () {return KeyMaxSize.Sub(slotsPrefixSize());}                                            // Number of slot key integers in one logical key: the suffix after the common prefix, held as a contiguous block. Derived from slotsPrefixSize, never stored, so clearing the slots initialises it to keyMaxSize
   Int relocationBase ()            {                                 return mainMemoryRef.base;}                        // The variable at the base of the memory references used to define a relocatable set of slots
   Int relocationBase (Int Address) {mainMemoryRef.base.set(Address); return mainMemoryRef.base;}                        // Relocate a set of relocatable slots to a specified location in memory
 
@@ -2553,6 +2615,68 @@ keys     :    0   0   0   0
               test_delete(false);
    }
 
+  static void test_keyPrefix(boolean Ex)
+   {sayCurrentTestName();
+    final Slots s = new Slots(new Build().numberOfKeys(8).keyMaxSize(4).immediate(Ex).memory(1024))
+     {protected void slotsCode()
+       {initializeMemory();                                                                                             // Clearing initialises the common prefix to empty
+        slotsPrefixSize().ok(0);
+        currentLogicalKeyLength().ok(4);                                                                                // So a logical key occupies a block of four slot key integers
+        slotsKeyPrefix(Zero,        new Int(11));
+        slotsKeyPrefix(One,         new Int(22));
+        slotsKeyPrefix(new Int(2),  new Int(33));
+        slotsKeyPrefix(new Int(3),  new Int(44));
+        slotsPrefixSize(new Int(3));                                                                                   // Three of the four integers of each logical key are in the common prefix
+        slotsPrefixSize().ok(3);
+        currentLogicalKeyLength().ok(1);                                                                                // Leaving one slot key integer per logical key
+        slotsKeyPrefix(Zero)      .ok(11);
+        slotsKeyPrefix(One)       .ok(22);
+        slotsKeyPrefix(new Int(2)).ok(33);
+        slotsKeyPrefix(new Int(3)).ok(44);
+        final Slots s = this;
+        final Slots t = new Slots(new Build().slots(s).parent(s).memory(null));                                         // Copy the slots, prefix included, into some more memory
+        t.copy(s);
+        new I() {void a() {ok(t.keyMaxSize, 4); ok(t.refSlotsPrefixSize.getInt(0), 3); ok(t.refSlotsKeyPrefix.getInt(2), 33);} boolean trace() {return false;}};
+        initializeMemory();                                                                                             // Clearing again empties the common prefix
+        slotsPrefixSize().ok(0);
+        currentLogicalKeyLength().ok(4);
+        maxSteps(9_999_999);
+        execute();
+       }
+     };
+
+    final Leaf l = new Leaf(new Leaf.Build().maxSize(8).keyMaxSize(4).immediate(Ex));
+    l.at.set(0);
+    l.clear();
+    l.slotsPrefixSize().ok(0);
+    l.currentLogicalKeyLength().ok(4);
+    l.slotsKeyPrefix(l.Zero, l.new Int(55));
+    l.slotsPrefixSize(l.One);
+    l.slotsPrefixSize().ok(1);
+    l.currentLogicalKeyLength().ok(3);
+    l.slotsKeyPrefix(l.Zero).ok(55);
+    l.maxSteps(999_999);
+    l.execute();
+
+    final Branch b = new Branch(new Branch.Build().maxSize(7).keyMaxSize(4).immediate(Ex));
+    b.at.set(0);
+    b.clear();
+    b.slotsPrefixSize().ok(0);
+    b.currentLogicalKeyLength().ok(4);
+    b.slotsKeyPrefix(b.Zero, b.new Int(66));
+    b.slotsPrefixSize(b.new Int(4));                                                                                   // The whole logical key in the common prefix
+    b.slotsPrefixSize().ok(4);
+    b.currentLogicalKeyLength().ok(0);
+    b.slotsKeyPrefix(b.Zero).ok(66);
+    b.maxSteps(999_999);
+    b.execute();
+   }
+
+  static void test_keyPrefix()
+   {          test_keyPrefix(true);
+              test_keyPrefix(false);
+   }
+
   static void oldTests()                                                                                                // Tests thought to be in good shape
    {if (runTest( 1)) test_slots();
     if (runTest( 2)) test_locateNearestFreeSlotToKey();
@@ -2577,6 +2701,7 @@ keys     :    0   0   0   0
     if (runTest(21)) test_clear();
     if (runTest(22)) test_insertKnown();
     if (runTest(23)) test_delete();
+    if (runTest(24)) test_keyPrefix();
 //  test_stuck();
    }
 
