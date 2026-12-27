@@ -1186,7 +1186,9 @@ class Slots extends Program                                                     
         final int l = refLogicalKeySize.getInt(0);                                                                      // Current size of a logical key
         final int p = keyMaxSize - l;                                                                                   // Current length of the common prefix
         s.append(f("Slots    : size: %2d, count: %2d, keyMaxSize: %2d, logicalKeySize: %2d, prefixSize: %2d\n", numberOfKeys, c.i(), keyMaxSize, l, p)); // Title line
-        s.append("prefix   :");    for (int i = 0; i < p; i++) s.append(f(" %3d", refSlotsKeyPrefix.getInt(i)));        // The common prefix itself
+        s.append("prefix   :");                                                                                         // The prefix storage in full, with a bar marking the end of the current common prefix: values to the right of the bar are stored but not yet part of the prefix
+        for (int i = 0; i < keyMaxSize; i++) {if (i == p) s.append(" |"); s.append(f(" %3d", refSlotsKeyPrefix.getInt(i)));}
+        if (p == keyMaxSize) s.append(" |");
         s.append("\npositions: "); for (int i : N) s.append(f(" %3d", i));
         s.append("\nslotsKeys: "); for (int i : N) s.append(f(" %3d", getSlotToKeyIndex(i)));
         s.append("\nkeysSlots: "); for (int i : N) s.append(f(" %3d", getKeyToSlotIndex(i)));
@@ -1228,7 +1230,7 @@ class Slots extends Program                                                     
         t.copy(s);
         s.check(s.printSlots(), """
 Slots    : size:  8, count:  2, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    1   0   3   0   0   0   0   0   0   0   0   0   0   0   0   0
 keysSlots:    0   0   0   2   0   0   0   0   0   0   0   0   0   0   0   0
@@ -1238,7 +1240,7 @@ keys     :    0  11   0  22   0   0   0   0
 """);
         t.check(t.printSlots(), """
 Slots    : size:  8, count:  2, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    1   0   3   0   0   0   0   0   0   0   0   0   0   0   0   0
 keysSlots:    0   0   0   2   0   0   0   0   0   0   0   0   0   0   0   0
@@ -1252,7 +1254,7 @@ keys     :    0  11   0  22   0   0   0   0
         //stop(s);
         s.check(s.printSlots(), """
 Slots    : size:  8, count:  1, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    1   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
 keysSlots:    0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
@@ -1271,7 +1273,7 @@ keys     :    0  11   0   0   0   0   0   0
 
         t.check(t.printSlots(), """
 Slots    : size:  8, count:  2, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    1   0   3   0   0   0   0   0   0   0   0   0   0   0   0   0
 keysSlots:    0   0   0   2   0   0   0   0   0   0   0   0   0   0   0   0
@@ -1299,7 +1301,7 @@ keys     :    0  11   0  22   0   0   0   0
         //stop(s);
         check(printSlots(), """
 Slots    : size: 16, count:  0, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15  16  17  18  19  20  21  22  23  24  25  26  27  28  29  30  31
 slotsKeys:    0   0   1   0   2   3   4   0   0   5   6   0   7   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
 keysSlots:    0   2   4   5   6   9  10  12   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
@@ -1338,7 +1340,7 @@ keys     :    0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
         //stop(s);
         check(printSlots(), """
 Slots    : size:  4, count:  1, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    0   0   0   0   0   0   0   0
 keysSlots:    0   0   0   0   0   0   0   0
@@ -1353,7 +1355,7 @@ keys     :    0   0   1   0
         //stop(s);
         check(printSlots(), """
 Slots    : size:  4, count:  4, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    0   0   0   0   0   0   0   0
 keysSlots:    0   0   0   0   0   0   0   0
@@ -1382,7 +1384,7 @@ keys     :    2   3   1   4
         //stop(s);
         check(printSlots(), """
 Slots    : size:  4, count:  2, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    0   0   0   2   3   0   0   0
 keysSlots:    0   0   3   4   0   0   0   0
@@ -1395,7 +1397,7 @@ keys     :    0   0   1   2
         //stop(s);
         check(printSlots(), """
 Slots    : size:  4, count:  1, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    0   0   0   0   3   0   0   0
 keysSlots:    0   0   0   4   0   0   0   0
@@ -1424,7 +1426,7 @@ keys     :    0   0   0   2
         //stop(s);
         check(printSlots(), """
 Slots    : size:  4, count:  2, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    0   0   1   0   3   0   0   0
 keysSlots:    0   2   0   4   0   0   0   0
@@ -1437,7 +1439,7 @@ keys     :    0   1   0   2
         //stop(s);
         s.check(s.printSlots(), """
 Slots    : size:  4, count:  2, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    1   3   0   0   0   0   0   0
 keysSlots:    0   0   0   1   0   0   0   0
@@ -1450,7 +1452,7 @@ keys     :    0   1   0   2
         //stop(s);
         s.check(s.printSlots(), """
 Slots    : size:  4, count:  2, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    0   0   0   0   0   0   1   3
 keysSlots:    0   6   0   7   0   0   0   0
@@ -1467,7 +1469,7 @@ keys     :    0   1   0   2
         ok(()->T, "3->0;");
         s.check(s.printSlots(), """
 Slots    : size:  4, count:  2, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    0   0   0   0   0   0   1   0
 keysSlots:    7   6   0   0   0   0   0   0
@@ -1483,7 +1485,7 @@ keys     :    2   1   0   0
         ok(()->U, "0->3;1->2;");
         s.check(s.printSlots(), """
 Slots    : size:  4, count:  2, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    0   0   0   0   0   0   2   3
 keysSlots:    0   0   6   7   0   0   0   0
@@ -1500,7 +1502,7 @@ keys     :    0   0   1   2
         ok(()->W, "3->0;2->1;");
         s.check(s.printSlots(), """
 Slots    : size:  4, count:  2, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    1   0   0   0   0   0   0   0
 keysSlots:    1   0   0   0   0   0   0   0
@@ -1517,7 +1519,7 @@ keys     :    2   1   0   0
         ok(()->X, "0->3;1->2;");
         s.check(s.printSlots(), """
 Slots    : size:  4, count:  2, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    0   0   0   0   0   0   2   3
 keysSlots:    0   0   6   7   0   0   0   0
@@ -1552,7 +1554,7 @@ keys     :    0   0   1   2
         //stop(s);
         check(printSlots(), """
 Slots    : size:  8, count:  7, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   0   1   0   3   0   0   2   4   0   0   0   5   6   0   0
 keysSlots:   14   2   7   4   8  12  13   0   0   0   0   0   0   0   0   0
@@ -1565,7 +1567,7 @@ keys     :    7   1   3   2   4   5   6   0
         //stop(s);
         check(printSlots(), """
 Slots    : size:  8, count:  7, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   1   0   3   0   2   0   4   0   5   0   6   0   0   0   0
 keysSlots:   13   1   5   3   7   9  11   0   0   0   0   0   0   0   0   0
@@ -1599,7 +1601,7 @@ keys     :    7   1   3   2   4   5   6   0
         //stop(s);
         check(printSlots(), """
 Slots    : size:  8, count:  7, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   0   1   0   3   0   0   2   4   0   0   0   5   6   0   0
 keysSlots:   14   2   7   4   8  12  13   0   0   0   0   0   0   0   0   0
@@ -1613,7 +1615,7 @@ keys     :    7   1   3   2   4   5   6   0
         //stop(s);
         check(printSlots(), """
 Slots    : size:  8, count:  7, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   0   0   1   3   0   0   2   4   0   0   0   5   6   0   0
 keysSlots:   14   3   7   4   8  12  13   0   0   0   0   0   0   0   0   0
@@ -1627,7 +1629,7 @@ keys     :    7   1   3   2   4   5   6   0
         //stop(s);
         check(printSlots(), """
 Slots    : size:  8, count:  7, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   0   0   0   0   1   3   2   4   0   0   0   5   6   0   0
 keysSlots:   14   5   7   6   8  12  13   0   0   0   0   0   0   0   0   0
@@ -1642,7 +1644,7 @@ keys     :    7   1   3   2   4   5   6   0
         //stop(s);
         check(printSlots(), """
 Slots    : size:  8, count:  7, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   0   0   0   0   1   3   2   4   5   6   0   0   0   0   0
 keysSlots:   11   5   7   6   8   9  10   0   0   0   0   0   0   0   0   0
@@ -1682,7 +1684,7 @@ keys     :    7   1   3   2   4   5   6   0
         //stop(l);
         l.check(l.printSlots(), """
 Slots    : size:  4, count:  2, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    0   1   0   0   0   0   0   0
 keysSlots:    4   1   0   0   0   0   0   0
@@ -1693,7 +1695,7 @@ keys     :    2   1   0   0
         //stop(r);
         r.check(r.printSlots(), """
 Slots    : size:  4, count:  2, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    0   0   0   0   0   0   1   0
 keysSlots:    4   6   0   0   0   0   0   0
@@ -1704,7 +1706,7 @@ keys     :    3   4   0   0
         l.mergeFromRightEven(r).ok(true);
         l.check(l.printSlots(), """
 Slots    : size:  4, count:  4, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    1   0   0   0   3   0   2   0
 keysSlots:    2   0   6   4   0   0   0   0
@@ -1714,7 +1716,7 @@ keys     :    2   1   4   3
 """);
         r.check(r.printSlots(), """
 Slots    : size:  4, count:  2, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    0   3   0   0   0   2   0   0
 keysSlots:    0   0   5   1   0   0   0   0
@@ -1755,7 +1757,7 @@ keys     :    0   0   4   3
         //stop(l);
         l.check(l.printSlots(), """
 Slots    : size:  4, count:  2, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    0   1   0   0   0   0   0   0
 keysSlots:    5   1   0   0   0   0   0   0
@@ -1766,7 +1768,7 @@ keys     :    2   1   0   0
         //stop(r);
         r.check(r.printSlots(), """
 Slots    : size:  4, count:  4, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    1   0   0   0   3   0   2   0
 keysSlots:    2   0   6   4   0   0   0   0
@@ -1804,7 +1806,7 @@ keys     :    2   1   4   3
         //stop(l);
         l.check(l.printSlots(), """
 Slots    : size:  5, count:  2, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9
 slotsKeys:    0   0   1   0   0   0   0   0   0   0
 keysSlots:    5   2   0   0   0   0   0   0   0   0
@@ -1815,7 +1817,7 @@ keys     :    2   1   0   0   0
         //stop(r);
         r.check(r.printSlots(), """
 Slots    : size:  5, count:  2, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9
 slotsKeys:    0   0   0   0   0   0   0   0   1   0
 keysSlots:    5   8   0   0   0   0   0   0   0   0
@@ -1829,7 +1831,7 @@ keys     :    4   5   0   0   0
         //stop(r);
         l.check(l.printSlots(), """
 Slots    : size:  5, count:  5, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9
 slotsKeys:    1   0   0   0   2   0   4   0   3   0
 keysSlots:    2   0   4   8   6   0   0   0   0   0
@@ -1839,7 +1841,7 @@ keys     :    2   1   3   5   4
 """);
         r.check(r.printSlots(), """
 Slots    : size:  5, count:  2, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9
 slotsKeys:    0   0   4   0   0   0   0   3   0   0
 keysSlots:    0   0   0   7   2   0   0   0   0   0
@@ -1877,7 +1879,7 @@ keys     :    0   0   0   5   4
         //stop(r);
         r.check(r.printSlots(), """
 Slots    : size:  5, count:  2, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9
 slotsKeys:    0   0   0   0   0   0   0   0   1   0
 keysSlots:    5   8   0   0   0   0   0   0   0   0
@@ -1888,7 +1890,7 @@ keys     :    4   5   0   0   0
         //stop(l);
         l.check(l.printSlots(), """
 Slots    : size:  5, count:  2, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9
 slotsKeys:    0   0   0   0   0   0   0   0   1   0
 keysSlots:    5   8   0   0   0   0   0   0   0   0
@@ -1902,7 +1904,7 @@ keys     :    1   2   0   0   0
         //stop(r);
         r.check(r.printSlots(), """
 Slots    : size:  5, count:  5, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9
 slotsKeys:    0   0   1   0   2   0   4   0   3   0
 keysSlots:    0   2   4   8   6   0   0   0   0   0
@@ -1939,7 +1941,7 @@ keys     :    1   2   3   5   4
         //stop(s);
         check(printSlots(), """
 Slots    : size:  8, count:  4, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    1   0   3   0   5   0   0   0   0   0   0   0   0   0   0   0
 keysSlots:   15   0   0   2   0   4   0   0   0   0   0   0   0   0   0   0
@@ -2007,7 +2009,7 @@ Zero:
         //stop(s);
         check(printSlots(), """
 Slots    : size:  8, count:  4, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    1   0   3   0   5   0   0   0   0   0   0   0   0   0   0   0
 keysSlots:   15   0   0   2   0   4   0   0   0   0   0   0   0   0   0   0
@@ -2074,7 +2076,7 @@ Zero:
         //stop(s);
         check(printSlots(), """
 Slots    : size:  8, count:  4, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   0   0   0   0   0   0   0   0   1   0   3   0   5   0   0
 keysSlots:   15   9   0  11   0  13   0   0   0   0   0   0   0   0   0   0
@@ -2154,7 +2156,7 @@ Zero:
 
         check(t, """
 Slots    : size:  8, count:  1, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
 keysSlots:    8   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
@@ -2162,7 +2164,7 @@ usedSlots:    .   .   .   .   .   .   .   .   X   .   .   .   .   .   .   .
 usedKeys :    X   .   .   .   .   .   .   .
 keys     :   14   0   0   0   0   0   0   0
 Slots    : size:  8, count:  2, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   0   0   1   0   0   0   0   0   0   0   0   0   0   0   0
 keysSlots:    8   3   0   0   0   0   0   0   0   0   0   0   0   0   0   0
@@ -2170,7 +2172,7 @@ usedSlots:    .   .   .   X   .   .   .   .   X   .   .   .   .   .   .   .
 usedKeys :    X   X   .   .   .   .   .   .
 keys     :   14  13   0   0   0   0   0   0
 Slots    : size:  8, count:  3, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   0   0   1   0   0   0   0   0   0   0   0   2   0   0   0
 keysSlots:    8   3  12   0   0   0   0   0   0   0   0   0   0   0   0   0
@@ -2178,7 +2180,7 @@ usedSlots:    .   .   .   X   .   .   .   .   X   .   .   .   X   .   .   .
 usedKeys :    X   X   X   .   .   .   .   .
 keys     :   14  13  16   0   0   0   0   0
 Slots    : size:  8, count:  4, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   0   0   1   0   0   0   0   0   0   3   0   2   0   0   0
 keysSlots:    8   3  12  10   0   0   0   0   0   0   0   0   0   0   0   0
@@ -2186,7 +2188,7 @@ usedSlots:    .   .   .   X   .   .   .   .   X   .   X   .   X   .   .   .
 usedKeys :    X   X   X   X   .   .   .   .
 keys     :   14  13  16  15   0   0   0   0
 Slots    : size:  8, count:  5, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   0   0   1   0   0   0   0   0   0   3   0   2   0   4   0
 keysSlots:    8   3  12  10  14   0   0   0   0   0   0   0   0   0   0   0
@@ -2194,7 +2196,7 @@ usedSlots:    .   .   .   X   .   .   .   .   X   .   X   .   X   .   X   .
 usedKeys :    X   X   X   X   X   .   .   .
 keys     :   14  13  16  15  18   0   0   0
 Slots    : size:  8, count:  6, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   0   0   1   0   0   0   0   0   0   3   0   2   5   4   0
 keysSlots:    8   3  12  10  14  13   0   0   0   0   0   0   0   0   0   0
@@ -2202,7 +2204,7 @@ usedSlots:    .   .   .   X   .   .   .   .   X   .   X   .   X   X   X   .
 usedKeys :    X   X   X   X   X   X   .   .
 keys     :   14  13  16  15  18  17   0   0
 Slots    : size:  8, count:  7, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   6   0   1   0   0   0   0   0   0   3   0   2   5   4   0
 keysSlots:    8   3  12  10  14  13   1   0   0   0   0   0   0   0   0   0
@@ -2210,7 +2212,7 @@ usedSlots:    .   X   .   X   .   .   .   .   X   .   X   .   X   X   X   .
 usedKeys :    X   X   X   X   X   X   X   .
 keys     :   14  13  16  15  18  17  12   0
 Slots    : size:  8, count:  8, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    7   6   0   1   0   0   0   0   0   0   3   0   2   5   4   0
 keysSlots:    8   3  12  10  14  13   1   0   0   0   0   0   0   0   0   0
@@ -2254,7 +2256,7 @@ keys     :   14  13  16  15  18  17  12  11
         //stop(this);
         check(printSlots(), """
 Slots    : size:  8, count:  8, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   0   0   0   1   0   2   7   3   0   4   0   5   0   6   0
 keysSlots:    2   4   6   8  10  12  14   7   0   0   0   0   0   0   0   0
@@ -2290,7 +2292,7 @@ keys     :   11  12  13  15  16  17  18  14
         //stop(s);
         check(printSlots(), """
 Slots    : size:  8, count:  8, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   0   0   0   1   0   2   7   3   0   4   0   5   0   6   0
 keysSlots:    2   4   6   8  10  12  14   7   0   0   0   0   0   0   0   0
@@ -2306,7 +2308,7 @@ keys     :   11  12  13  15  16  17  18  14
         //stop(s);
         s.check(s.printSlots(), """
 Slots    : size:  8, count:  4, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   0   0   0   0   1   0   0   0   2   0   0   0   7   0   0
 keysSlots:    1   5   9   0   0   0   0  13   0   0   0   0   0   0   0   0
@@ -2317,7 +2319,7 @@ keys     :   11  12  13   0   0   0   0  14
         //stop(t);
         t.check(t.printSlots(), """
 Slots    : size:  8, count:  4, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   3   0   0   0   4   0   0   0   5   0   0   0   6   0   0
 keysSlots:    0   0   0   1   5   9  13   0   0   0   0   0   0   0   0   0
@@ -2353,7 +2355,7 @@ keys     :    0   0   0  15  16  17  18   0
         //stop(r);
         r.check(r.printSlots(), """
 Slots    : size:  8, count:  8, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   0   0   0   1   0   2   7   3   0   4   0   5   0   6   0
 keysSlots:    2   4   6   8  10  12  14   7   0   0   0   0   0   0   0   0
@@ -2371,7 +2373,7 @@ debug = true;
         //stop(r);
         l.check(l.printSlots(), """
 Slots    : size:  8, count:  4, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   0   0   0   0   1   0   0   0   2   0   0   0   7   0   0
 keysSlots:    1   5   9   0   0   0   0  13   0   0   0   0   0   0   0   0
@@ -2381,7 +2383,7 @@ keys     :   11  12  13   0   0   0   0  14
 """);
         r.check(r.printSlots(), """
 Slots    : size:  8, count:  4, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   3   0   0   0   4   0   0   0   5   0   0   0   6   0   0
 keysSlots:    0   0   0   1   5   9  13   0   0   0   0   0   0   0   0   0
@@ -2416,7 +2418,7 @@ keys     :    0   0   0  15  16  17  18   0
         //stop(s);
         check(printSlots(), """
 Slots    : size:  7, count:  7, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13
 slotsKeys:    0   0   0   0   0   1   0   0   2   6   0   3   4   5
 keysSlots:    2   5   8  11  12  13   9   0   0   0   0   0   0   0
@@ -2432,7 +2434,7 @@ keys     :   11  12  13  15  16  17  14
         //stop(s);
         s.check(s.printSlots(), """
 Slots    : size:  7, count:  3, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13
 slotsKeys:    0   0   0   0   0   0   1   0   0   0   2   0   0   0
 keysSlots:    2   6  10   0   0   0   0   0   0   0   0   0   0   0
@@ -2443,7 +2445,7 @@ keys     :   11  12  13   0   0   0  14
         //stop(t);
         t.check(t.printSlots(), """
 Slots    : size:  7, count:  3, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13
 slotsKeys:    0   0   3   0   0   0   4   0   0   0   5   0   0   0
 keysSlots:    0   0   0   2   6  10   0   0   0   0   0   0   0   0
@@ -2478,7 +2480,7 @@ keys     :    0   0   0  15  16  17   0
         //stop(s);
         check(printSlots(), """
 Slots    : size:  7, count:  7, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13
 slotsKeys:    0   0   0   0   0   1   0   0   2   6   0   3   4   5
 keysSlots:    2   5   8  11  12  13   9   0   0   0   0   0   0   0
@@ -2495,7 +2497,7 @@ keys     :   11  12  13  15  16  17  14
         //stop(s);
         l.check(l.printSlots(), """
 Slots    : size:  7, count:  3, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13
 slotsKeys:    0   0   0   0   0   0   1   0   0   0   2   0   0   0
 keysSlots:    2   6  10   0   0   0   0   0   0   0   0   0   0   0
@@ -2505,7 +2507,7 @@ keys     :   11  12  13   0   0   0   0
 """);
         r.check(r.printSlots(), """
 Slots    : size:  7, count:  3, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13
 slotsKeys:    0   0   3   0   0   0   4   0   0   0   5   0   0   0
 keysSlots:    0   0   0   2   6  10   0   0   0   0   0   0   0   0
@@ -2540,7 +2542,7 @@ keys     :    0   0   0  15  16  17  14
         //stop(s);
         check(printSlots(), """
 Slots    : size:  7, count:  7, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13
 slotsKeys:    0   0   0   0   0   1   0   0   2   6   0   3   4   5
 keysSlots:    2   5   8  11  12  13   9   0   0   0   0   0   0   0
@@ -2552,7 +2554,7 @@ keys     :   11  12  13  15  16  17  14
         //stop(s);
         check(printSlots(), """
 Slots    : size:  7, count:  0, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13
 slotsKeys:    0   0   0   0   0   0   0   0   0   0   0   0   0   0
 keysSlots:    0   0   0   0   0   0   0   0   0   0   0   0   0   0
@@ -2612,7 +2614,7 @@ keys     :    0   0   0   0   0   0   0
         //stop(s);
         check(printSlots(), """
 Slots    : size:  7, count:  1, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13
 slotsKeys:    0   0   0   0   0   0   0   0   0   0   0   0   0   0
 keysSlots:    7   0   0   0   0   0   0   0   0   0   0   0   0   0
@@ -2625,7 +2627,7 @@ keys     :    4   0   0   0   0   0   0
         //stop(s);
         check(printSlots(), """
 Slots    : size:  7, count:  3, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13
 slotsKeys:    0   0   0   1   0   0   0   0   0   0   0   2   0   0
 keysSlots:    7   3  11   0   0   0   0   0   0   0   0   0   0   0
@@ -2658,7 +2660,7 @@ keys     :    4   2   6   0   0   0   0
         //stop(s);
         check(printSlots(), """
 Slots    : size:  4, count:  4, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    3   1   2   0   0   0   0   0
 keysSlots:    4   1   2   0   0   0   0   0
@@ -2673,7 +2675,7 @@ keys     :    4   2   3   1
         //stop(s);
         check(printSlots(), """
 Slots    : size:  4, count:  3, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    3   1   0   0   0   0   0   0
 keysSlots:    4   1   0   0   0   0   0   0
@@ -2686,7 +2688,7 @@ keys     :    4   2   0   1
         //stop(s);
         check(printSlots(), """
 Slots    : size:  4, count:  2, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    3   0   0   0   0   0   0   0
 keysSlots:    4   0   0   0   0   0   0   0
@@ -2701,7 +2703,7 @@ keys     :    4   0   0   1
         //stop(s);
         check(printSlots(), """
 Slots    : size:  4, count:  1, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    0   0   0   0   0   0   0   0
 keysSlots:    4   0   0   0   0   0   0   0
@@ -2716,7 +2718,7 @@ keys     :    4   0   0   0
         //stop(s);
         check(printSlots(), """
 Slots    : size:  4, count:  0, keyMaxSize:  1, logicalKeySize:  1, prefixSize:  0
-prefix   :
+prefix   : |   0
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    0   0   0   0   0   0   0   0
 keysSlots:    0   0   0   0   0   0   0   0
@@ -2750,10 +2752,9 @@ keys     :    0   0   0   0
         slotsKeyPrefix(One,         new Int(22));
         slotsKeyPrefix(new Int(2),  new Int(33));
         slotsKeyPrefix(new Int(3),  new Int(44));
-say("AAAA", printSlots());
         check(printSlots(), """
 Slots    : size:  8, count:  0, keyMaxSize:  4, logicalKeySize:  4, prefixSize:  0
-prefix   :
+prefix   : |  11  22  33  44
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
 keysSlots:    0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
@@ -2761,47 +2762,74 @@ usedSlots:    .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .
 usedKeys :    .   .   .   .   .   .   .   .
 keys     :    0   0   0   0   0   0   0   0
 """);
-/*        logicalKeySize(One);                                                                                            // Three of the four integers of each logical key are in the common prefix, leaving one slot key integer per logical key
-        logicalKeySize().ok(1);
-        slotsPrefixSize().ok(3);
-        slotsKeyPrefix(Zero)      .ok(11);
-        slotsKeyPrefix(One)       .ok(22);
-        slotsKeyPrefix(new Int(2)).ok(33);
-        slotsKeyPrefix(new Int(3)).ok(44);
+        logicalKeySize(One);                                                                                            // Three of the four integers of each logical key are in the common prefix, leaving one slot key integer per logical key
+        check(printSlots(), """
+Slots    : size:  8, count:  0, keyMaxSize:  4, logicalKeySize:  1, prefixSize:  3
+prefix   :  11  22  33 |  44
+positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
+slotsKeys:    0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
+keysSlots:    0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
+usedSlots:    .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .
+usedKeys :    .   .   .   .   .   .   .   .
+keys     :    0   0   0   0   0   0   0   0
+""");
         final Slots s = this;
         final Slots t = new Slots(new Build().slots(s).parent(s).memory(null));                                         // Copy the slots, prefix included, into some more memory
         t.copy(s);
-        new I() {void a() {ok(t.keyMaxSize, 4); ok(t.refLogicalKeySize.getInt(0), 1); ok(t.refSlotsKeyPrefix.getInt(2), 33);} boolean trace() {return false;}};
+        check(t.printSlots(), """
+Slots    : size:  8, count:  0, keyMaxSize:  4, logicalKeySize:  1, prefixSize:  3
+prefix   :  11  22  33 |  44
+positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
+slotsKeys:    0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
+keysSlots:    0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
+usedSlots:    .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .
+usedKeys :    .   .   .   .   .   .   .   .
+keys     :    0   0   0   0   0   0   0   0
+""");
+
         logicalKeySize(new Int(2));                                                                                     // Two integers in the common prefix, two in each block of physical keys
         putKey(Zero,       0, new Int(101));                                                                            // First logical key, in the block starting at physical key 0
         putKey(Zero,       1, new Int(102));
         putKey(new Int(2), 0, new Int(201));                                                                            // Second logical key, in the block starting at physical key 2
         putKey(new Int(2), 1, new Int(202));
+        check(t.printSlots(), """
+Slots    : size:  8, count:  4, keyMaxSize:  4, logicalKeySize:  2, prefixSize:  2
+prefix   :  11  22 |  33  44
+positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
+slotsKeys:    0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
+keysSlots:    0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
+usedSlots:    .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .
+usedKeys :    X   x   X   x   .   .   .   .
+keys     :  101 102 201 202   0   0   0   0
+""");
         getKeyValue(Zero,       0).ok(101);
         getKeyValue(Zero,       1).ok(102);
         getKeyValue(new Int(2), 1).ok(202);
         putSlotToKeys(Zero, Zero);                                                                                      // Slot 0 points to the start of the first block
+        putSlotToKeys(new Int(2), new Int(2));                                                                          // Slot 0 points to the start of the first block
         getSlotToKeyValue(Zero, 1).ok(102);                                                                             // The second physical key of the logical key in slot 0
         check(printSlots(), """
 Slots    : size:  8, count:  4, keyMaxSize:  4, logicalKeySize:  2, prefixSize:  2
-prefix   :  11  22
+prefix   :  11  22 |  33  44
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
-keysSlots:    0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
-usedSlots:    X   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .
+slotsKeys:    0   0   2   0   0   0   0   0   0   0   0   0   0   0   0   0
+keysSlots:    0   0   2   0   0   0   0   0   0   0   0   0   0   0   0   0
+usedSlots:    X   .   X   .   .   .   .   .   .   .   .   .   .   .   .   .
 usedKeys :    X   x   X   x   .   .   .   .
 keys     :  101 102 201 202   0   0   0   0
 """);
         delKey(Zero, 1);                                                                                                // Remove the second physical key of the first logical key
         getKeyValue(Zero, 1).ok(0);
-        initializeMemory();                                                                                             // Clearing again empties the common prefix
-        logicalKeySize().ok(4);
-        slotsPrefixSize().ok(0);
-say("AAAA", printSlots());
         check(printSlots(), """
-
+Slots    : size:  8, count:  3, keyMaxSize:  4, logicalKeySize:  2, prefixSize:  2
+prefix   :  11  22 |  33  44
+positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
+slotsKeys:    0   0   2   0   0   0   0   0   0   0   0   0   0   0   0   0
+keysSlots:    0   0   2   0   0   0   0   0   0   0   0   0   0   0   0   0
+usedSlots:    X   .   X   .   .   .   .   .   .   .   .   .   .   .   .   .
+usedKeys :    X   .   X   x   .   .   .   .
+keys     :  101   0 201 202   0   0   0   0
 """);
-*/
         maxSteps(9_999_999);
         execute();
        }
@@ -2825,7 +2853,7 @@ say("AAAA", printSlots());
         putKey       (new Int(6), 1, new Int(2));
         check(printSlots(), """
 Slots    : size:  8, count:  8, keyMaxSize:  2, logicalKeySize:  2, prefixSize:  0
-prefix   :
+prefix   : |   0   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   2   4   6   0   0   0   0   0   0   0   0   0   0   0   0
 keysSlots:    0   0   1   0   2   0   3   0   0   0   0   0   0   0   0   0
@@ -2842,7 +2870,7 @@ keys     :   10   1  10   2  20   1  30   2
         right.getSlotToKeyValue(new Int(3), 0).eq(right.getSlotToKeyValue(new Int(11), 0)).ok(false);                  // The right hand first physical keys disagree, so the prefix cannot be extended there
         check(printSlots(), """
 Slots    : size:  8, count:  4, keyMaxSize:  2, logicalKeySize:  2, prefixSize:  0
-prefix   :
+prefix   : |   0   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   0   0   0   0   0   0   0   0   0   0   2   0   0   0   0
 keysSlots:    3   0  11   0   0   0   0   0   0   0   0   0   0   0   0   0
@@ -2852,7 +2880,7 @@ keys     :   10   1  10   2   0   0   0   0
 """);
         right.check(right.printSlots(), """
 Slots    : size:  8, count:  4, keyMaxSize:  2, logicalKeySize:  2, prefixSize:  0
-prefix   :
+prefix   : |   0   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   0   0   4   0   0   0   0   0   0   0   6   0   0   0   0
 keysSlots:    0   0   0   0   3   0  11   0   0   0   0   0   0   0   0   0
@@ -2889,7 +2917,7 @@ keys     :    0   0   0   0  20   1  30   2
         right.getSlotToKeyValue(new Int(4), 0).eq(right.getSlotToKeyValue(new Int(14), 0)).ok(false);                  // The right hand first physical keys disagree, so the prefix cannot be extended there
         check(printSlots(), """
 Slots    : size: 10, count:  4, keyMaxSize:  2, logicalKeySize:  2, prefixSize:  0
-prefix   :
+prefix   : |   0   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15  16  17  18  19
 slotsKeys:    0   0   0   0   0   0   0   0   0   0   0   0   0   0   2   0   0   0   0   0
 keysSlots:    4   0  14   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
@@ -2899,7 +2927,7 @@ keys     :   10   1  10   2  20   1   0   0   0   0
 """);
         right.check(right.printSlots(), """
 Slots    : size: 10, count:  4, keyMaxSize:  2, logicalKeySize:  2, prefixSize:  0
-prefix   :
+prefix   : |   0   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15  16  17  18  19
 slotsKeys:    0   0   0   0   6   0   0   0   0   0   0   0   0   0   8   0   0   0   0   0
 keysSlots:    0   0   0   0   0   0   4   0  14   0   0   0   0   0   0   0   0   0   0   0
@@ -2942,6 +2970,8 @@ keys     :    0   0   0   0   0   0  30   1  40   2
   static void test_keyPrefix()
    {          test_keyPrefix(true);
               test_keyPrefix(false);
+              test_keyPrefix2(true);
+              test_keyPrefix2(false);
    }
 
   static void oldTests()                                                                                                // Tests thought to be in good shape
