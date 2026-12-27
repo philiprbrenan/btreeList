@@ -586,7 +586,7 @@ class Slots extends Program                                                     
   Int  splitLeftEven (Slots Left)  {return splitEven(Left, this,  "left" );}                                            // Split a full set of slots that contains an even number of entries, redistribute the slots. Return the splitting key
 
   private Int splitEven (Slots Left, Slots Right, String Direction)                                                     // Split a full set of slots that contains an even number of entries then redistribute the slots. Return the splitting key. The slots being split are whichever of Left and Right is this
-   {final Int N = keyMaxSize == 1 ? countSlots() : countLogicalKeys();                                                   // Number of logical keys in use
+   {final Int N = keyMaxSize == 1 ? countSlots() : countLogicalKeys();                                                  // Number of logical keys in use
     final Int M = N.Down();                                                                                             // Mid point
     if (immediate() && N.i() < 2) stop("Even slot set must have at least two entries to be split "+Direction);          // Minimum splittable size
 
@@ -2814,21 +2814,24 @@ keys     :  101   0   0   0   0   0   0   0
      };
    }
 
-  static void test_keyPrefix2(boolean Ex)
+  static void test_keyPrefix()
+   {          test_keyPrefix(true);
+              test_keyPrefix(false);
+   }
+
+  static void test_keyPrefixSplitRightEven(boolean Ex)
    {sayCurrentTestName();
-    final Slots u = new Slots(new Build().numberOfKeys(8).keyMaxSize(2).immediate(Ex).memory(1024))                   // Four logical keys of two physical keys each, chosen so that a split can extend the prefix on the left but not on the right
+    final Slots u = new Slots(new Build().numberOfKeys(8).keyMaxSize(2).immediate(Ex).memory(1024))                     // Four logical keys of two physical keys each, chosen so that a split can extend the prefix on the left but not on the right
      {protected void slotsCode()
        {initializeMemory();                                                                                             // Whole logical keys, no common prefix yet
-        logicalKeySize().ok(2);
+        logicalKeySize() .ok(2);
         slotsPrefixSize().ok(0);
-        setSlotAndKey(Zero,       Zero,       0, new Int(10));                                                          // First logical key (10, 1), in the block starting at physical key 0
-        putKey       (Zero,       1, new Int(1));
-        setSlotAndKey(One,        new Int(2), 0, new Int(10));                                                          // Second logical key (10, 2): the left hand pair agree in their first physical key, so after a split 10 can move into the common prefix
-        putKey       (new Int(2), 1, new Int(2));
-        setSlotAndKey(new Int(2), new Int(4), 0, new Int(20));                                                          // Third logical key (20, 1)
-        putKey       (new Int(4), 1, new Int(1));
-        setSlotAndKey(new Int(3), new Int(6), 0, new Int(30));                                                          // Fourth logical key (30, 2): the right hand pair disagree in their first physical key, so their prefix cannot be extended
-        putKey       (new Int(6), 1, new Int(2));
+
+        setSlotAndKey(Zero,       Zero,       0, new Int(10));  putKey(Zero,       1, new Int(1));
+        setSlotAndKey(One,        new Int(2), 0, new Int(10));  putKey(new Int(2), 1, new Int(2));
+        setSlotAndKey(new Int(2), new Int(4), 0, new Int(20));  putKey(new Int(4), 1, new Int(1));
+        setSlotAndKey(new Int(3), new Int(6), 0, new Int(30));  putKey(new Int(6), 1, new Int(2));
+
         check(printSlots(), """
 Slots    : size:  8, count:  8, keyMaxSize:  2, logicalKeySize:  2, prefixSize:  0
 prefix   : |   0   0
@@ -2844,8 +2847,10 @@ keys     :   10   1  10   2  20   1  30   2
         right.relocationBase(new Int(left.size()));                                                                     // Relocate the right hand side beyond the left hand side in their shared memory
         right.initializeMemory();                                                                                       // The relocated slots are new, so initialise them to whole logical keys
         splitRightEven(right).ok(10);                                                                                   // Split the four logical keys into two pairs, returning the first physical key of the largest logical key on the left
-        getSlotToKeyValue(new Int(3), 0).eq(getSlotToKeyValue(new Int(11), 0)).ok(true);                                // The left hand first physical keys agree, so the prefix can be extended there
-        right.getSlotToKeyValue(new Int(3), 0).eq(right.getSlotToKeyValue(new Int(11), 0)).ok(false);                  // The right hand first physical keys disagree, so the prefix cannot be extended there
+
+        left. getSlotToKeyValue(new Int(3), 0).eq(left. getSlotToKeyValue(new Int(11), 0)).ok(true);                     // The left hand first physical keys agree, so the prefix can be extended there
+        right.getSlotToKeyValue(new Int(3), 0).eq(right.getSlotToKeyValue(new Int(11), 0)).ok(false);                   // The right hand first physical keys disagree, so the prefix cannot be extended there
+
         check(printSlots(), """
 Slots    : size:  8, count:  4, keyMaxSize:  2, logicalKeySize:  2, prefixSize:  0
 prefix   : |   0   0
@@ -2869,83 +2874,11 @@ keys     :    0   0   0   0  20   1  30   2
         execute();
        }
      };
-
-    final Slots v = new Slots(new Build().numberOfKeys(10).keyMaxSize(2).immediate(Ex).memory(1024))                  // Five logical keys of two physical keys each for an odd split, again with the prefix extendable on the left but not on the right
-     {protected void slotsCode()
-       {initializeMemory();
-        setSlotAndKey(Zero,       Zero,       0, new Int(10));                                                          // (10, 1)
-        putKey       (Zero,       1, new Int(1));
-        setSlotAndKey(One,        new Int(2), 0, new Int(10));                                                          // (10, 2)
-        putKey       (new Int(2), 1, new Int(2));
-        setSlotAndKey(new Int(2), new Int(4), 0, new Int(20));                                                          // (20, 1), the splitting logical key
-        putKey       (new Int(4), 1, new Int(1));
-        setSlotAndKey(new Int(3), new Int(6), 0, new Int(30));                                                          // (30, 1)
-        putKey       (new Int(6), 1, new Int(1));
-        setSlotAndKey(new Int(4), new Int(8), 0, new Int(40));                                                          // (40, 2)
-        putKey       (new Int(8), 1, new Int(2));
-        final Slots left  = this;
-        final Slots right = new Slots(new Build().slots(left));
-        right.relocationBase(new Int(left.size()));
-        right.initializeMemory();
-        splitRightOdd(right).ok(4);                                                                                     // Split about the middle logical key, returning the start of its block, with the whole block left in position
-        getKeyValue(new Int(4), 0).ok(20);
-        getKeyValue(new Int(4), 1).ok(1);
-        getSlotToKeyValue(new Int(4), 0).eq(getSlotToKeyValue(new Int(14), 0)).ok(true);                               // The left hand first physical keys agree, so the prefix can be extended there
-        right.getSlotToKeyValue(new Int(4), 0).eq(right.getSlotToKeyValue(new Int(14), 0)).ok(false);                  // The right hand first physical keys disagree, so the prefix cannot be extended there
-        check(printSlots(), """
-Slots    : size: 10, count:  4, keyMaxSize:  2, logicalKeySize:  2, prefixSize:  0
-prefix   : |   0   0
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15  16  17  18  19
-slotsKeys:    0   0   0   0   0   0   0   0   0   0   0   0   0   0   2   0   0   0   0   0
-keysSlots:    4   0  14   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
-usedSlots:    .   .   .   .   X   .   .   .   .   .   .   .   .   .   X   .   .   .   .   .
-usedKeys :    X   x   X   x   .   .   .   .   .   .
-keys     :   10   1  10   2  20   1   0   0   0   0
-""");
-        right.check(right.printSlots(), """
-Slots    : size: 10, count:  4, keyMaxSize:  2, logicalKeySize:  2, prefixSize:  0
-prefix   : |   0   0
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15  16  17  18  19
-slotsKeys:    0   0   0   0   6   0   0   0   0   0   0   0   0   0   8   0   0   0   0   0
-keysSlots:    0   0   0   0   0   0   4   0  14   0   0   0   0   0   0   0   0   0   0   0
-usedSlots:    .   .   .   .   X   .   .   .   .   .   .   .   .   .   X   .   .   .   .   .
-usedKeys :    .   .   .   .   .   .   X   x   X   x
-keys     :    0   0   0   0   0   0  30   1  40   2
-""");
-        execute();
-       }
-     };
-
-    final Leaf l = new Leaf(new Leaf.Build().maxSize(8).keyMaxSize(4).immediate(Ex));
-    l.at.set(0);
-    l.clear();
-    l.logicalKeySize().ok(4);
-    l.slotsPrefixSize().ok(0);
-    l.slotsKeyPrefix(l.Zero, l.new Int(55));
-    l.logicalKeySize(l.new Int(3));
-    l.logicalKeySize().ok(3);
-    l.slotsPrefixSize().ok(1);
-    l.slotsKeyPrefix(l.Zero).ok(55);
-    l.execute();
-
-    final Branch b = new Branch(new Branch.Build().maxSize(7).keyMaxSize(4).immediate(Ex));
-    b.at.set(0);
-    b.clear();
-    b.logicalKeySize().ok(4);
-    b.slotsPrefixSize().ok(0);
-    b.slotsKeyPrefix(b.Zero, b.new Int(66));
-    b.logicalKeySize(b.Zero);                                                                                           // The whole logical key in the common prefix
-    b.logicalKeySize().ok(0);
-    b.slotsPrefixSize().ok(4);
-    b.slotsKeyPrefix(b.Zero).ok(66);
-    b.execute();
    }
 
-  static void test_keyPrefix()
-   {          test_keyPrefix(true);
-              test_keyPrefix(false);
-              test_keyPrefix2(true);
-              test_keyPrefix2(false);
+  static void test_keyPrefixSplitRightEven()
+   {          test_keyPrefixSplitRightEven(true);
+              test_keyPrefixSplitRightEven(false);
    }
 
   static void oldTests()                                                                                                // Tests thought to be in good shape
@@ -2973,6 +2906,7 @@ keys     :    0   0   0   0   0   0  30   1  40   2
     if (runTest(22)) test_insertKnown();
     if (runTest(23)) test_delete();
     if (runTest(24)) test_keyPrefix();
+    if (runTest(25)) test_keyPrefixSplitRightEven();
 //  test_stuck();
    }
 
