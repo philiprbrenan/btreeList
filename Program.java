@@ -83,7 +83,7 @@ public class Program extends Test                                               
   I                                            executing = null;                                                        // Instruction currently being executed
   I                                            compiling = null;                                                        // Instruction currently being compiled
   int                                      transactionId;                                                               // Transaction Id - this is used to identify the holders of a lock
-  int                                           maxSteps = 9_999_999;                                                      // Number of steps permitted in code execution - this provides some protection against endless loops during development
+  int                                           maxSteps = 9_999_999;                                                   // Number of steps permitted in code execution - this provides some protection against endless loops during development
   int                                              steps = 0;                                                           // Number of instruction steps executed so far during the latest execution of this program
   int                                                 pc;                                                               // Program counter indicating the instruction to be executed after the current one
   int                                          currentPc = 0;                                                           // Current program counter
