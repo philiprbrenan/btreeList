@@ -2721,8 +2721,7 @@ keys     :    0   0   0   0
    {sayCurrentTestName();
     final Slots s = new Slots(new Build().numberOfKeys(8).keyMaxSize(4).immediate(Ex).memory(1024))
      {protected void slotsCode()
-       {initializeMemory();                                                                                             // Clearing initialises the common prefix to empty
-        logicalKeySize().ok(4);                                                                                         // Clearing initialises whole logical keys, occupying blocks of four slot key integers
+       {logicalKeySize().ok(4);                                                                                         // Clearing initialises whole logical keys, occupying blocks of four slot key integers
         slotsPrefixSize().ok(0);                                                                                        // With no common prefix yet
         slotsKeyPrefix(Zero,        new Int(11));
         slotsKeyPrefix(One,         new Int(22));
@@ -2823,8 +2822,7 @@ keys     :  101   0   0   0   0   0   0   0
    {sayCurrentTestName();
     final Slots u = new Slots(new Build().numberOfKeys(8).keyMaxSize(2).immediate(Ex).memory(1024))                     // Four logical keys of two physical keys each, chosen so that a split can extend the prefix on the left but not on the right
      {protected void slotsCode()
-       {initializeMemory();                                                                                             // Whole logical keys, no common prefix yet
-        logicalKeySize() .ok(2);
+       {logicalKeySize() .ok(2);
         slotsPrefixSize().ok(0);
 
         setSlotAndKey(Zero,       Zero,       0, new Int(10));  putKey(Zero,       1, new Int(1));
@@ -2845,7 +2843,6 @@ keys     :   10   1  10   2  20   1  30   2
         final Slots left  = this;                                                                                       // The left hand side of the split, retaining the first two logical keys
         final Slots right = new Slots(new Build().slots(left));                                                         // The right hand side of the split, retaining the last two logical keys
         right.relocationBase(new Int(left.size()));                                                                     // Relocate the right hand side beyond the left hand side in their shared memory
-        right.initializeMemory();                                                                                       // The relocated slots are new, so initialise them to whole logical keys
         splitRightEven(right).ok(10);                                                                                   // Split the four logical keys into two pairs, returning the first physical key of the largest logical key on the left
 
         left. getSlotToKeyValue(new Int(3), 0).eq(left. getSlotToKeyValue(new Int(11), 0)).ok(true);                     // The left hand first physical keys agree, so the prefix can be extended there
