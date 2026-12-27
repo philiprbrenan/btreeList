@@ -352,7 +352,6 @@ Leaf           size:   8, count:   4
 
     l.delete(l.One).valid().ok(false);
 
-    l.maxSteps(999_999);
     l.execute();
    }
 
@@ -387,7 +386,6 @@ Leaf           size:   8, count:   3
    2     3    33
    1     4    44
 """);
-    l.maxSteps(999_999);
     l.execute();
    }
 
@@ -423,7 +421,6 @@ Leaf           size:   8, count:   4
    5     3    33
    6     4    44
 """);
-    l.maxSteps(999_999);
     l.execute();
    }
 
@@ -479,7 +476,6 @@ Leaf           size:   8, count:   4
    5     7    77
    7     8    88
 """);
-    l.maxSteps(999_999);
     l.execute();
    }
 
@@ -534,7 +530,6 @@ Leaf           size:   8, count:   4
    5     7    77
    7     8    88
 """);
-    r.maxSteps(999_999);
     r.execute();
    }
 
@@ -601,7 +596,6 @@ Leaf           size:   8, count:   8
    5     7    77
    7     8    88
 """);
-    l.maxSteps(999_999);
     l.execute();
    }
 
@@ -672,7 +666,6 @@ Leaf           size:   8, count:   8
    5     7    77
    7     8    88
 """);
-    r.maxSteps(999_999);
     r.execute();
    }
 
@@ -729,7 +722,6 @@ Leaf           size:   8, count:   0
  Ref   Key  Data
 """);
 
-    l.maxSteps(999_999);
     l.execute();
    }
 
@@ -776,7 +768,6 @@ Leaf           size:   8, count:   8
 //   8    88
 //""");
 
-        maxSteps(999_999);
         execute();
        }
      };
