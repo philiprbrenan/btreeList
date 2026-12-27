@@ -71,8 +71,8 @@ class Tree extends Program                                                      
     Program.Build build()                                                                                               // Describe the program used to execute the tree algorithm
      {final Program.Build p = new Program.Build();                                                                      // Description of containing program
       usedChain             = new BitSet .Build().bitSize(numberOfNodes); usedChain.build();                            // Size of used chain
-      branch                = new Branch .Build().maxSize(maxBranchSize).keyMaxSize(keyMaxSize); branch.build();         // Size of a branch
-      leaf                  = new Leaf   .Build().maxSize(maxLeafSize)  .keyMaxSize(keyMaxSize); leaf  .build();         // Size of a leaf
+      branch                = new Branch .Build().maxSize(maxBranchSize).keyMaxSize(keyMaxSize); branch.build();        // Size of a branch
+      leaf                  = new Leaf   .Build().maxSize(maxLeafSize)  .keyMaxSize(keyMaxSize); leaf  .build();        // Size of a leaf
       leafSize              = leaf.size();
       branchSize            = branch.size();
       nodeSize              = nextPowerOfTwo(max(branchSize, leafSize));                                                // Next power of two to make it easy to find the node we are in for a given address and hence set locking
@@ -798,7 +798,7 @@ class Tree extends Program                                                      
               final Int    t = b.top();                                                                                 // Top of remote branch
               new If (t.eq(q))                                                                                          // Child is the top of its parent
                {void Then()
-                 {new If (b.empty())                                                                                   // Body of parent is now empty and top refers to an empty leaf or branch so the parent branch can be removed as well
+                 {new If (b.empty())                                                                                    // Body of parent is now empty and top refers to an empty leaf or branch so the parent branch can be removed as well
                    {void Then()
                      {free(q);                                                                                          // Free the empty child
                       q.set(B);                                                                                         // Child is a branch made empty by removal of top child
@@ -991,7 +991,7 @@ class Tree extends Program                                                      
 //  final Bint s = new Bint();                                                                                          // Record the slot through which we are stepping from the parent of the last full branch in the path
 //  new If (d.slot) {void Then() {s.copy(d.slot);}};                                                                    // If the leaf was reached by stepping through top then insert the new left leaf high
 
-    P.insert(sk, l.at, d.slot);                                                                                              // Insert new left leaf below the key in the indicated slot
+    P.insert(sk, l.at, d.slot);                                                                                         // Insert new left leaf below the key in the indicated slot
 
     final Int i = new Int("Leaf to insert");                                                                            // The leaf to insert into
     final Int u = new Int("Leaf to unlock");                                                                            // The leaf to unlock
@@ -1100,7 +1100,7 @@ class Tree extends Program                                                      
   private void mergeLeftLeafIntoRightSibling (Branch Parent, Int LeftSlot, Leaf Left, Leaf Right)                       // Merge the specified left leaf sibling into its right sibling if possible.  The left sibling is specified by the index of its slot in the specified parent, the right by a leaf description
    {new If (Right.mergeLeft(Left))                                                                                      // Successfully merged
      {void Then()                                                                                                       // Remove left sibling leaf from parent and free
-       {Parent.deleteSlotRemote(LeftSlot);                                                                                    // Remove leaf leaf from parent
+       {Parent.deleteSlotRemote(LeftSlot);                                                                              // Remove leaf leaf from parent
         free(Left);                                                                                                     // Free leaf
        }
      };
@@ -1116,7 +1116,7 @@ class Tree extends Program                                                      
 
     new If (Right.mergeLeft(Left, k))                                                                                   // Successfully merged
      {void Then()                                                                                                       // Remove left sibling branch from parent and free
-       {Parent.deleteSlotRemote(LeftSlot);                                                                                    // Remove left sibling branch from parent
+       {Parent.deleteSlotRemote(LeftSlot);                                                                              // Remove left sibling branch from parent
         free(Left);                                                                                                     // Free removed left branch sibling
        }
      };
@@ -1336,7 +1336,7 @@ class Tree extends Program                                                      
          (int K, int Index, int Depth, int Level, int Parent, int Slot, int Key, int Child)
          {final int d = Depth * linesToPrintABranch, ll = d + linesToPrintABranch - 1;                                  // Last line for branch print block
           if (Context)                                                                                                  // Print relationships with surrounding nodes
-           {pad(ll);                                                                                                   // Pad the output area so that all the lines have the same length
+           {pad(ll);                                                                                                    // Pad the output area so that all the lines have the same length
             P.elementAt(d).append(f("%04d", Key));                                                                      // Write key into output area
             if (Depth == 0) P.elementAt(d+1).append("("+Index+","+Slot+")");                                            // Format second line for a root
             else P.elementAt(d+1).append("("+Index+","+Parent+","+Slot+")");                                            // Format second line for a non root branch showing the parent of the branch and the slot in the parent this branch came from
@@ -1350,7 +1350,7 @@ class Tree extends Program                                                      
 
         @Override void branchTop(int Keys, int Index, int Depth)                                                        // Print node referenced by top
          {if (Context)
-           {final int d = Depth * linesToPrintABranch, ll = d + linesToPrintABranch - 1;                                  // Last line for branch print block
+           {final int d = Depth * linesToPrintABranch, ll = d + linesToPrintABranch - 1;                                // Last line for branch print block
             pad(ll);                                                                                                    // Pad the output area so that all the lines have the same length
             P.elementAt(d+1).append(" "+Index);                                                                         // Add index of top to slot second line
            }
@@ -1502,7 +1502,7 @@ class Tree extends Program                                                      
      };
    }
 
-  static Tree loadTree(DataInputStream In) throws Exception                                                              // Create a tree from the input stream, always in immediate, non-client-server mode regardless of the modes specified in the description.
+  static Tree loadTree(DataInputStream In) throws Exception                                                             // Create a tree from the input stream, always in immediate, non-client-server mode regardless of the modes specified in the description.
    {final boolean immediate = In.readBoolean();
     final int   maxLeafSize = In.readInt();
     final int maxBranchSize = In.readInt();
