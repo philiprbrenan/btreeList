@@ -222,7 +222,7 @@ class Slots extends Program                                                     
     return Offset == 0 ? Index : Index.Add(Offset);                                                                     // Offset zero is the current behaviour and generates no extra code
    }
 
-  void putKey (Int Index, Int Key) {putKey(Index, 0, Key);}                                                            // Set a key
+  void putKey (Int Index, Int Key) {putKey(Index, 0, Key);}                                                             // Set a key
 
   void putKey (Int Index, int Offset, Int Key)                                                                          // Set a key at a given offset in a block of physical keys representing one logical key
    {final Int i = physicalKeyIndex(Index, Offset);                                                                      // Physical key to set
@@ -230,7 +230,11 @@ class Slots extends Program                                                     
     usedKeys.set(i, true);
    }
 
-  void delKey (Int Index) {delKey(Index, 0);}                                                                           // Clear a key
+  void delKey (Int Index)                                                                                               // Clear a whole logical key: every physical key in the block starting at Index
+   {if (keyMaxSize == 1) {delKey(Index, 0); return;}                                                                     // An ordinary key is a block of one, so the existing code is generated unchanged
+    final Int l = logicalKeySize();                                                                                     // Number of physical keys in the block
+    for (int i : range(keyMaxSize)) {final int o = i; new If (l.gt(o)) {void Then() {delKey(Index, o);}};}              // Clear each physical key in the block, unrolled over the maximum key length as this is called from within loops
+   }
 
   void delKey (Int Index, int Offset)                                                                                   // Clear a key at a given offset in a block of physical keys representing one logical key
    {final Int i = physicalKeyIndex(Index, Offset);                                                                      // Physical key to clear
@@ -592,13 +596,13 @@ class Slots extends Program                                                     
     final Int sk = new Int(new Int.Constant(), "splitting key", getSlotToKeyValue(M.Dec()));                            // The splitting key is always equal to the largest element in its sub tree
     new RemoteExecution(Right.at, computables(M, Right.mainMemoryRef))
      {void remoteExecutionBody()
-       {new ForCount(M)    {void body(Int Index) {Right.deleteLogicalSlot(Index);}};                                           // Clear lower half of target right slots
+       {new ForCount(M)    {void body(Int Index) {Right.deleteSlot(Index);}};                                           // Clear lower half of target right slots
        }
      };
 
     new RemoteExecution(Left.at, computables(M, N, Left.mainMemoryRef))
      {void remoteExecutionBody()
-       {new ForCount(M, N) {void body(Int Index) {Left .deleteLogicalSlot(Index);}};                                           // Clear upper half of left slots
+       {new ForCount(M, N) {void body(Int Index) {Left .deleteSlot(Index);}};                                           // Clear upper half of left slots
        }
      };
 
@@ -628,13 +632,13 @@ class Slots extends Program                                                     
 
     new RemoteExecution(Right.at, computables(R, Right.mainMemoryRef))
      {void remoteExecutionBody()
-       {new ForCount(R)    {void body(Int Index) {Right.deleteLogicalSlot(Index);}};                                           // Clear lower half of target right slots
+       {new ForCount(R)    {void body(Int Index) {Right.deleteSlot(Index);}};                                           // Clear lower half of target right slots
        }
      };
 
     new RemoteExecution(Left.at, computables(M, N, Left.mainMemoryRef))
      {void remoteExecutionBody()
-       {new ForCount(M, N) {void body(Int Index) {Left .deleteLogicalSlot(Index);}};                                           // Clear upper half of left slots
+       {new ForCount(M, N) {void body(Int Index) {Left .deleteSlot(Index);}};                                           // Clear upper half of left slots
        }
      };
 
@@ -1165,14 +1169,6 @@ class Slots extends Program                                                     
 
   void deleteSlot (Int Slot) {deleteSlotAndKey(Slot);}                                                                  // Delete the key in a slot, named for the slot so that a leaf or branch can delete by key
 
-  void deleteLogicalSlot (Int Slot)                                                                                     // Delete the logical key in a slot: every physical key in its block, then the slot itself
-   {if (keyMaxSize == 1) {deleteSlot(Slot); return;}                                                                     // An ordinary key is a block of one, so the existing code is generated unchanged
-    final Int k = getSlotToKeyIndex(Slot);                                                                              // Start of the block of physical keys representing the logical key
-    final Int l = logicalKeySize();                                                                                     // Number of physical keys in the block
-    for (int i : range(keyMaxSize)) {final int o = i; new If (l.gt(o)) {void Then() {delKey(k, o);}};}                  // Clear each physical key in the block, unrolled over the maximum key length as this is called from within the split loops
-    delSlotToKeys(Slot);                                                                                                // Clear the slot
-   }
-
 //D2 Print                                                                                                              // Print the slots
 
   StringBuilder printSlots ()                                                                                           // Print the slots
@@ -1527,7 +1523,6 @@ usedSlots:    .   .   .   .   .   .   X   X
 usedKeys :    .   .   X   X
 keys     :    0   0   1   2
 """);
-        maxSteps(9_999_999);
         execute();
        }
      };
@@ -1542,8 +1537,7 @@ keys     :    0   0   1   2
    {sayCurrentTestName();
     final Slots s = new Slots(new Build().numberOfKeys(8).immediate(Ex))
      {protected void slotsCode()
-       {maxSteps(9_999_999);
-        setSlotAndKey(new Int(2),   One,  One);
+       {setSlotAndKey(new Int(2),   One,  One);
         setSlotAndKey(new Int(4),   new Int(3),  new Int(2));
         setSlotAndKey(new Int(7),   new Int(2),  new Int(3));
         setSlotAndKey(new Int(8),   new Int(4),  new Int(4));
@@ -1589,8 +1583,7 @@ keys     :    7   1   3   2   4   5   6   0
    {sayCurrentTestName();
     final Slots s = new Slots(new Build().numberOfKeys(8).immediate(Ex))
      {protected void slotsCode()
-       {maxSteps(9_999_999);
-        setSlotAndKey(new Int(2),   One,  One);
+       {setSlotAndKey(new Int(2),   One,  One);
         setSlotAndKey(new Int(4),   new Int(3),  new Int(2));
         setSlotAndKey(new Int(7),   new Int(2),  new Int(3));
         setSlotAndKey(new Int(8),   new Int(4),  new Int(4));
@@ -1724,7 +1717,6 @@ usedSlots:    .   X   .   .   .   X   .   .
 usedKeys :    .   .   X   X
 keys     :    0   0   4   3
 """);
-        maxSteps(9_999_999);
         execute();
        }
      };
@@ -1776,7 +1768,6 @@ usedSlots:    X   .   X   .   X   .   X   .
 usedKeys :    X   X   X   X
 keys     :    2   1   4   3
 """);
-        maxSteps(9_999_999);
         execute();
        }
      };
@@ -1849,7 +1840,6 @@ usedSlots:    .   .   X   .   .   .   .   X   .   .
 usedKeys :    .   .   .   X   X
 keys     :    0   0   0   5   4
 """);
-        maxSteps(9_999_999);
         execute();
        }
      };
@@ -1912,7 +1902,6 @@ usedSlots:    X   .   X   .   X   .   X   .   X   .
 usedKeys :    X   X   X   X   X
 keys     :    1   2   3   5   4
 """);
-        maxSteps(9_999_999);
         execute();
        }
      };
@@ -1970,7 +1959,6 @@ Zero:
    3   43    2 |  0  0
    4   45    1 |  0
 """);
-        maxSteps(9_999_999);
         execute();
         //Update once when the number of variable is stable
         //check(new Find(new Int( 5)).print(), "Find(slot=Bint: unnamed(441) = 0, lower=Bit: unnamed(115) = true, higher=Bit: unnamed(116) = false, equal=Bit: unnamed(117) = false, empty=Bit: unnamed(118) = false)");
@@ -2048,7 +2036,6 @@ Zero:
         final FindGe f44 = new FindGe(new Int(44)); f44.slot.ok(15);
         final FindGe f45 = new FindGe(new Int(45)); f45.slot.notValid().ok();
 
-        maxSteps(9_999_999);
         execute();
        }
      };
@@ -2105,7 +2092,6 @@ Zero:
    3   43    2 |  0  0
    4   45    1 |  0
 """);
-        maxSteps(9_999_999);
         execute();
         //Update once when the number of variable is stable
         //check(new Find(new Int( 5)).print(), "Find(slot=Bint: unnamed(417) = 9, lower=Bit: unnamed(108) = true, higher=Bit: unnamed(109) = false, equal=Bit: unnamed(110) = false, empty=Bit: unnamed(111) = false)");
@@ -2220,7 +2206,6 @@ usedSlots:    X   X   .   X   .   .   .   .   X   .   X   .   X   X   X   .
 usedKeys :    X   X   X   X   X   X   X   X
 keys     :   14  13  16  15  18  17  12  11
 """);
-        maxSteps(9_999_999);
         execute();
        }
      };
@@ -2264,7 +2249,6 @@ usedSlots:    .   .   X   .   X   .   X   X   X   .   X   .   X   .   X   .
 usedKeys :    X   X   X   X   X   X   X   X
 keys     :   11  12  13  15  16  17  18  14
 """);
-        maxSteps(9_999_999);
         execute();
        }
      };
@@ -2327,7 +2311,6 @@ usedSlots:    .   X   .   .   .   X   .   .   .   X   .   .   .   X   .   .
 usedKeys :    .   .   .   X   X   X   X   .
 keys     :    0   0   0  15  16  17  18   0
 """);
-        maxSteps(9_999_999);
         execute();
        }
      };
@@ -2391,7 +2374,6 @@ usedSlots:    .   X   .   .   .   X   .   .   .   X   .   .   .   X   .   .
 usedKeys :    .   .   .   X   X   X   X   .
 keys     :    0   0   0  15  16  17  18   0
 """);
-        maxSteps(9_999_999);
         execute();
        }
      };
@@ -2453,7 +2435,6 @@ usedSlots:    .   .   X   .   .   .   X   .   .   .   X   .   .   .
 usedKeys :    .   .   .   X   X   X   .
 keys     :    0   0   0  15  16  17   0
 """);
-        maxSteps(9_999_999);
         execute();
        }
      };
@@ -2515,7 +2496,6 @@ usedSlots:    .   .   X   .   .   .   X   .   .   .   X   .   .   .
 usedKeys :    .   .   .   X   X   X   .
 keys     :    0   0   0  15  16  17  14
 """);
-        maxSteps(9_999_999);
         execute();
        }
      };
@@ -2563,7 +2543,6 @@ usedKeys :    .   .   .   .   .   .   .
 keys     :    0   0   0   0   0   0   0
 """);
 
-        maxSteps(9_999_999);
         execute();
        }
      };
@@ -2593,7 +2572,6 @@ keys     :    0   0   0   0   0   0   0
 //        stuckPop ().ok(33);
 //        stuckPop ().ok(2);
 //        stuckPop ().ok(11);
-//        maxSteps(9_999_999);
 //        execute();
 //       }
 //     };
@@ -2635,7 +2613,6 @@ usedSlots:    .   .   .   X   .   .   .   X   .   .   .   X   .   .
 usedKeys :    X   X   X   .   .   .   .
 keys     :    4   2   6   0   0   0   0
 """);
-        maxSteps(9_999_999);
         execute();
        }
      };
@@ -2730,7 +2707,6 @@ keys     :    0   0   0   0
         indexOfFirstKey().notValid();
         indexOfLastKey ().notValid();
 
-        maxSteps(9_999_999);
         execute();
        }
      };
@@ -2820,17 +2796,19 @@ keys     :  101 102 201 202   0   0   0   0
 """);
         delKey(Zero, 1);                                                                                                // Remove the second physical key of the first logical key
         getKeyValue(Zero, 1).ok(0);
+        delKey(new Int(2));                                                                                             // Remove the whole second logical key, both physical keys at once
+        getKeyValue(new Int(2), 0).ok(0);
+        getKeyValue(new Int(2), 1).ok(0);
         check(printSlots(), """
-Slots    : size:  8, count:  3, keyMaxSize:  4, logicalKeySize:  2, prefixSize:  2
+Slots    : size:  8, count:  1, keyMaxSize:  4, logicalKeySize:  2, prefixSize:  2
 prefix   :  11  22 |  33  44
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   0   2   0   0   0   0   0   0   0   0   0   0   0   0   0
 keysSlots:    0   0   2   0   0   0   0   0   0   0   0   0   0   0   0   0
 usedSlots:    X   .   X   .   .   .   .   .   .   .   .   .   .   .   .   .
-usedKeys :    X   .   X   x   .   .   .   .
-keys     :  101   0 201 202   0   0   0   0
+usedKeys :    X   .   .   .   .   .   .   .
+keys     :  101   0   0   0   0   0   0   0
 """);
-        maxSteps(9_999_999);
         execute();
        }
      };
@@ -2888,7 +2866,6 @@ usedSlots:    .   .   .   X   .   .   .   .   .   .   .   X   .   .   .   .
 usedKeys :    .   .   .   .   X   x   X   x
 keys     :    0   0   0   0  20   1  30   2
 """);
-        maxSteps(9_999_999);
         execute();
        }
      };
@@ -2935,7 +2912,6 @@ usedSlots:    .   .   .   .   X   .   .   .   .   .   .   .   .   .   X   .   . 
 usedKeys :    .   .   .   .   .   .   X   x   X   x
 keys     :    0   0   0   0   0   0  30   1  40   2
 """);
-        maxSteps(9_999_999);
         execute();
        }
      };
@@ -2950,7 +2926,6 @@ keys     :    0   0   0   0   0   0  30   1  40   2
     l.logicalKeySize().ok(3);
     l.slotsPrefixSize().ok(1);
     l.slotsKeyPrefix(l.Zero).ok(55);
-    l.maxSteps(999_999);
     l.execute();
 
     final Branch b = new Branch(new Branch.Build().maxSize(7).keyMaxSize(4).immediate(Ex));
@@ -2963,7 +2938,6 @@ keys     :    0   0   0   0   0   0  30   1  40   2
     b.logicalKeySize().ok(0);
     b.slotsPrefixSize().ok(4);
     b.slotsKeyPrefix(b.Zero).ok(66);
-    b.maxSteps(999_999);
     b.execute();
    }
 
