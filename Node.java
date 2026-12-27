@@ -60,8 +60,8 @@ abstract class Node extends Slots implements Program.Locatable                  
    {final int maxSize = Build.maxSize;
     if ((maxSize % 2 == 0) != Even) stop("MaxSize should be " + (Even ? "even not odd:" : "odd not even:"), maxSize);   // Not strictly true but slightly easier to cope with
     if (maxSize < MinSize)          stop("MaxSize must be at least " + MinSize + ":",     maxSize);
-    if (Build.keyMaxSize < 1)       stop("KeyMaxSize must be at least 1:",                Build.keyMaxSize);           // A logical key is at least one integer long
-    if (maxSize < Build.keyMaxSize) stop("MaxSize must be at least KeyMaxSize:",          maxSize);                    // The node must be able to hold at least one whole logical key when cleared, with no common prefix
+    if (Build.keyMaxSize < 1)       stop("KeyMaxSize must be at least 1:",                Build.keyMaxSize);            // A logical key is at least one integer long
+    if (maxSize < Build.keyMaxSize) stop("MaxSize must be at least KeyMaxSize:",          maxSize);                     // The node must be able to hold at least one whole logical key when cleared, with no common prefix
     Build.build();                                                                                                      // Lay out the node so that the slots know where they sit in it and how much memory the node needs
     return new Slots.Build().numberOfKeys(maxSize).keyMaxSize(Build.keyMaxSize).immediate(Build.immediate).parent(Build.parent)
            .memory(Build.mainMemoryRef).memory(Build.size()).offset(Build.nodeMemoryPositions.posSlots)
@@ -154,7 +154,7 @@ abstract class Node extends Slots implements Program.Locatable                  
    {mainArguments = args;                                                                                               // Test groups if supplied
     try                                                                                                                 // Get a traceback in a format clickable in Geany if something goes wrong to speed up debugging.
      {if (github_action) oldTests(); else newTests();                                                                   // Tests to run
-      //if (coverageAnalysis && github_action) coverageAnalysis(12);                                                      // Coverage analysis
+      //if (coverageAnalysis && github_action) coverageAnalysis(12);                                                    // Coverage analysis
       testSummary();                                                                                                    // Summarize test results
       System.exit(testsFailed);
      }
