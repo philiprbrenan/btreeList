@@ -59,7 +59,7 @@ class Slots extends Program                                                     
     Build       offset (int        Offset) {offset        = Offset;       return this;}
 
     Program.Build build ()                                                                                              // Create a description of the needed containing program
-     {if (keyMaxSize < 1)          stop("KeyMaxSize must be at least 1:",     keyMaxSize);                               // A logical key is at least one integer long
+     {if (keyMaxSize < 1)          stop("KeyMaxSize must be at least 1:",     keyMaxSize);                              // A logical key is at least one integer long
       if (numberOfKeys < keyMaxSize) stop("NumberOfKeys must be at least KeyMaxSize:", numberOfKeys);                   // The slots must be able to hold at least one whole logical key when cleared, with no common prefix
       final Program.Build   p = new Program.Build();                                                                    // Description of containing program
       final MemoryPositions s = memoryPositions = new MemoryPositions();                                                // Now we know the size of the slots
@@ -95,7 +95,7 @@ class Slots extends Program                                                     
    {super(Build.build());
     build                = Build;                                                                                       // Save build details
     numberOfKeys         = build.numberOfKeys();                                                                        // Maximum number of slot key integers
-    keyMaxSize           = build.keyMaxSize;                                                                             // Length of a logical key in Java integers
+    keyMaxSize           = build.keyMaxSize;                                                                            // Length of a logical key in Java integers
     size                 = build.size();                                                                                // Size of memory used to hold a leaf
     final Build.MemoryPositions m = build.memoryPositions;
     mainMemoryRef        = (build.mainMemoryRef != null ? build.mainMemoryRef : mainMemory.new Ref(true)).step(build.offset); // Either a reference to some memory has been supplied or create a relocatable reference to some locally allocated memory to contain the slots and their associated bits sets, stepped over any containing node mark
@@ -126,7 +126,7 @@ class Slots extends Program                                                     
    {super(Build.build());
     build                = Build;                                                                                       // Save build details
     numberOfKeys         = build.numberOfKeys();                                                                        // Maximum number of slot key integers
-    keyMaxSize           = build.keyMaxSize;                                                                             // Length of a logical key in Java integers
+    keyMaxSize           = build.keyMaxSize;                                                                            // Length of a logical key in Java integers
     size                 = build.size();                                                                                // Size of memory used to hold a leaf
     final Build.MemoryPositions m = build.memoryPositions;
     mainMemoryRef        = mainMemory.new Ref(false).step(build.offset);                                                // A new relocatable memory chain within the existing memory based at a different integer variable which can be set independently
@@ -167,7 +167,7 @@ class Slots extends Program                                                     
    }
 
   void logicalKeySize (Int Size)                                                                                        // Set the current size of a logical key in these slots, in Java integers
-   {if (immediate() && (Size.i() < 0 || Size.i() > keyMaxSize)) stop("LogicalKeySize out of range:", Size);            // A logical key cannot be larger than the maximum key length
+   {if (immediate() && (Size.i() < 0 || Size.i() > keyMaxSize)) stop("LogicalKeySize out of range:", Size);             // A logical key cannot be larger than the maximum key length
     new RemoteExecution(at, computables(Size, mainMemoryRef))
      {void remoteExecutionBody()
        {refLogicalKeySize.putInt(Size);
@@ -231,7 +231,7 @@ class Slots extends Program                                                     
    }
 
   void delKey (Int Index)                                                                                               // Clear a whole logical key: every physical key in the block starting at Index
-   {if (keyMaxSize == 1) {delKey(Index, 0); return;}                                                                     // An ordinary key is a block of one, so the existing code is generated unchanged
+   {if (keyMaxSize == 1) {delKey(Index, 0); return;}                                                                    // An ordinary key is a block of one, so the existing code is generated unchanged
     final Int l = logicalKeySize();                                                                                     // Number of physical keys in the block
     for (int i : range(keyMaxSize)) {final int o = i; new If (l.gt(o)) {void Then() {delKey(Index, o);}};}              // Clear each physical key in the block, unrolled over the maximum key length as this is called from within loops
    }
@@ -252,7 +252,7 @@ class Slots extends Program                                                     
 
   int      getSlotToKeyValue (int Index)    {return getKeyValue(getSlotToKeyIndex(Index));}                             // Value of a key via a specified slot
 
-  Bit                   full ()             {return fullSlots();}                                                        // Are the slots full, overridden by a node to ask remotely
+  Bit                   full ()             {return fullSlots();}                                                       // Are the slots full, overridden by a node to ask remotely
   Bit              fullSlots ()             {return usedKeys.full ();}                                                  // The number of bits in the bitset slots is either equal to or greater than the number of slots so we cannot rely on them being simultaneously full
 //Int           numberOfKeys ()             {return NumberOfKeys;}                                                      // The number of references in the slots definition
   int    numberOfSlotsToKeys ()             {return numberOfKeys<<1;}                                                   // Number of slots from number of refs
@@ -263,9 +263,9 @@ class Slots extends Program                                                     
   Bint              prevSlot (Int Pos)      {return usedSlotsToKeys.prevOne(Pos);}                                      // Previous slot
   Bint  locateFirstUnusedKey ()             {return usedKeys.firstZero();}                                              // Absolute position of the first unused key
 
-  Int                   count ()             {return countSlots();}                                                                                   // Count the active keys in the slots, overridden by a node to label the count for the node
+  Int                   count ()            {return countSlots();}                                                      // Count the active keys in the slots, overridden by a node to label the count for the node
 
-  Int countSlots ()                                                                                                          // The computed number of active keys in the slots
+  Int countSlots ()                                                                                                     // The computed number of active keys in the slots
    {final Int c = new Int("count slots");
     new RemoteExecution(at, computables(mainMemoryRef), c)
      {void remoteExecutionBody()
@@ -285,9 +285,9 @@ class Slots extends Program                                                     
     return c;
    }
 
-  Bit                   empty ()             {return emptySlots();}                                                                                   // Are the slots empty, overridden by a node to label the result for the node
+  Bit empty () {return emptySlots();}                                                                                   // Are the slots empty, overridden by a node to label the result for the node
 
-  Bit emptySlots ()                                                                                                          // All bits in the corresponding bitset are unused so the Slots must be empty
+  Bit emptySlots ()                                                                                                     // All bits in the corresponding bitset are unused so the Slots must be empty
    {final Bit e = new Bit("empty slots");
     new RemoteExecution(at, computables(mainMemoryRef), e)
      {void remoteExecutionBody()
@@ -486,7 +486,7 @@ class Slots extends Program                                                     
   private void compactSlots (boolean Left)                                                                              // Compact the slots to the left hand side if Left, else to the right hand side
    {new RemoteExecution(at, computables(mainMemoryRef))
      {void remoteExecutionBody()
-       {new If (emptySlots().flip())                                                                                         // Compact slots
+       {new If (emptySlots().flip())                                                                                    // Compact slots
          {void Then() {}                                                                                                // Nothing to compact as empty
            {new For(NumberOfKeys)                                                                                       // No need to make any more than this number of moves
              {void body(Int Index, Bit Continue)
@@ -507,9 +507,9 @@ class Slots extends Program                                                     
   private void compactKeys (boolean Left, CompactData CompactData)                                                      // Compact the keys to the left if Left, else to the right, using as few moves as possible while allowing the caller to observe the moves made
    {new RemoteExecution(at, computables(mainMemoryRef))
      {void remoteExecutionBody()
-       {new If (emptySlots().flip())                                                                                         // Keys cannot be compacted if the slots are full or empty
+       {new If (emptySlots().flip())                                                                                    // Keys cannot be compacted if the slots are full or empty
          {void Then()
-           {new If (fullSlots().flip())                                                                                      // Keys cannot be compacted if the slots are full or empty
+           {new If (fullSlots().flip())                                                                                 // Keys cannot be compacted if the slots are full or empty
              {void Then()
                {new For(NumberOfKeys)                                                                                   // No need to make any more than this number of moves
                  {void body(Int Index, Bit Continue)
@@ -539,7 +539,7 @@ class Slots extends Program                                                     
   void redistribute ()                                                                                                  // Improve insert performance by making the slots sparse while leaving the keys in their current positions
    {new RemoteExecution(at, computables(mainMemoryRef))
      {void remoteExecutionBody()
-       {new If (emptySlots().flip())                                                                                         // Something to redistribute
+       {new If (emptySlots().flip())                                                                                    // Something to redistribute
          {void Then()                                                                                                   // Redistribute
            {final Int         N = NumberOfSlotsToKeys;                                                                  // Maximum number of slots
             final Int         R = NumberOfKeys;                                                                         // Maximum number of keys
@@ -617,7 +617,7 @@ class Slots extends Program                                                     
   Int  splitLeftOdd (Slots Left)  {return splitOdd(Left, this,  "left" );}                                              // Split a full set of slots that contains an odd number of entries optionally redistributing the slots in the source and target slots. Return the index of the splitting key
 
   private Int splitOdd (Slots Left, Slots Right, String Direction)                                                      // Split a full set of slots that contains an odd number of entries redistributing the slots in the source and target slots. Return the index of the splitting key. The slots being split are whichever of Left and Right is this
-   {final Int N = new Int(new Int.Constant(), "count",             keyMaxSize == 1 ? countSlots() : countLogicalKeys());   // Number of logical keys in use
+   {final Int N = new Int(new Int.Constant(), "count",             keyMaxSize == 1 ? countSlots() : countLogicalKeys());// Number of logical keys in use
     final Int M = new Int(new Int.Constant(), "midPoint",          N.Down());                                           // Mid point
     final Int R = new Int(new Int.Constant(), "right range start", M.Inc());                                            // Start of right range
     if (immediate() && N.i() < 3) stop("Odd slot set must have at least three keys to be split "+Direction);            // Minimum splittable size - this is not magic - just a fact of life
@@ -660,8 +660,9 @@ class Slots extends Program                                                     
    {final Int      N = NumberOfSlotsToKeys;                                                                             // Number of slots to keys as a constant
     final Bit      r = new Bit().clear();                                                                               // Assume a merge is not possible
 
-    if (immediate() && Left.countSlots().i() + Right.countSlots().i() > numberOfKeys) stop("Too many keys to be inserted");       // Make sure that there is enough room
-
+    if (immediate() && Left.countSlots().i() + Right.countSlots().i() > numberOfKeys)                                   // Make sure that there is enough room
+     {stop("Too many keys to be inserted");
+     }
     r.set(true);                                                                                                        // Able to merge
     Left .compactSlotsLeft();
     Right.compactSlotsRight();
@@ -701,7 +702,7 @@ class Slots extends Program                                                     
     final Int     lc = Left.countSlots();
     final Bit      r = new Bit().clear();                                                                               // Assume a merge is not possible
 
-    if (immediate() && lc.i() + Right.countSlots().i() >= numberOfKeys) stop("Too many keys to be inserted");                // Make sure that there is enough room for the existing keys and the splitting key that is being added
+    if (immediate() && lc.i() + Right.countSlots().i() >= numberOfKeys) stop("Too many keys to be inserted");           // Make sure that there is enough room for the existing keys and the splitting key that is being added
 
     r.set(true);                                                                                                        // Able to merge
     Left .compactSlotsLeft();
@@ -834,7 +835,7 @@ class Slots extends Program                                                     
           final Int  s = new Int(f.slot.i());                                                                           // Nearest existing key slot
           final Int  p = locateNearestFreeSlotToKey(s, f.lower).dup();                                                  // Start at absolute position of nearest free slot
 
-          if (immediate() && emptySlots().b()) stop("Insert after find requires a non empty set of slots");                  // The slots must have at least one element
+          if (immediate() && emptySlots().b()) stop("Insert after find requires a non empty set of slots");             // The slots must have at least one element
 
           final Bit rd = new Bit().clear();                                                                             // Block extends far enough up to require a redistribution to create new insertion points within it.  Might it be possible to do this locally without having to redistribute through the entire set of slots?
           new If (s.ge(p))                                                                                              // Nearest free slot is above desired insertion point
@@ -945,7 +946,7 @@ class Slots extends Program                                                     
     Find (Int Key)                                                                                                      // Find the location of the specified search key in the slots by stepping down from the top of the one tree checking first the left sub tree then the right to successively narrow the range in which the equal key should appear
      {final BitSet u = usedSlotsToKeys;
 
-      new If (emptySlots())                                                                                                  // Nothing to find if all the slots are empty
+      new If (emptySlots())                                                                                             // Nothing to find if all the slots are empty
        {void Then()
          {set(Zero, new Bit().clear(), new Bit().clear());                                                              // Empty
          }
@@ -1065,7 +1066,7 @@ class Slots extends Program                                                     
     FindGe (Int Key)                                                                                                    // Find the slot referencing the first key greater or equal to a search key
      {final BitSet u = usedSlotsToKeys;
 
-      new If (emptySlots().Flip())                                                                                           // Nothing to find if all the slots are empty
+      new If (emptySlots().Flip())                                                                                      // Nothing to find if all the slots are empty
        {void Then()                                                                                                     // Not empty
          {final Int p = u.topOne();                                                                                     // Position in ones tree - start at the top
           final Int l = u.lowOne (p);                                                                                   // Index of lower bound in slots - start at the slot referring to the lowest key
@@ -1143,7 +1144,7 @@ class Slots extends Program                                                     
     final Insert i = new Insert();                                                                                      // Record the insertion result
     new RemoteExecution(at, computables(Key, mainMemoryRef), i.key, i.slot, i.inserted)
      {void remoteExecutionBody()
-       {new If (emptySlots())                                                                                                // Slots are empty so insert immediately in the middle
+       {new If (emptySlots())                                                                                           // Slots are empty so insert immediately in the middle
          {void Then()
            {i.set(Key, insertEmpty(Key), true);                                                                         // New key as slots are empty
            }
@@ -2845,7 +2846,7 @@ keys     :   10   1  10   2  20   1  30   2
         right.relocationBase(new Int(left.size()));                                                                     // Relocate the right hand side beyond the left hand side in their shared memory
         splitRightEven(right).ok(10);                                                                                   // Split the four logical keys into two pairs, returning the first physical key of the largest logical key on the left
 
-        left. getSlotToKeyValue(new Int(3), 0).eq(left. getSlotToKeyValue(new Int(11), 0)).ok(true);                     // The left hand first physical keys agree, so the prefix can be extended there
+        left. getSlotToKeyValue(new Int(3), 0).eq(left. getSlotToKeyValue(new Int(11), 0)).ok(true);                    // The left hand first physical keys agree, so the prefix can be extended there
         right.getSlotToKeyValue(new Int(3), 0).eq(right.getSlotToKeyValue(new Int(11), 0)).ok(false);                   // The right hand first physical keys disagree, so the prefix cannot be extended there
 
         check(printSlots(), """
