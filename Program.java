@@ -6,7 +6,7 @@
 // Add current transaction field to the end of memory after height so that each memory area can record the transaction currently being used to process it and thus make the memory area wait for a transaction to finish before another transaction can start processing the same block of memory
 // Reduce memory used by InstructionMatches
 // How many variables are actually used on the servers versus the client?
-// ReverseSub so n-x is the same as X rsub N
+// Create a pc(int target) to set the pc and change all program().pc = statements to use it
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
@@ -397,9 +397,7 @@ public class Program extends Test                                               
 
         final I Then = new I(false)                                                                                     // Jump to else if condition is false
          {void   a() {if (!Condition.b()) program().pc = lse.offset;}
-          String v()
-           {return "if ("+bitMemory().read0Int()+" == 0) pc <= "+cawci+"; else pc <= pc + 1;";
-           }
+          String v() {return "if ("+bitMemory().read0Int()+" == 0) pc <= "+cawci+"; else pc <= pc + 1;";}
           int traces () {return 0;}
          };
         Then();                                                                                                         // Then body
@@ -421,6 +419,66 @@ public class Program extends Test                                               
     abstract void Then ();                                                                                              // Then clause
              void Else () {}                                                                                            // Else clause
    } // If
+
+//D2 Switch                                                                                                             // Execute a block of code chosen by an integer from several such blocks
+
+  abstract class Switch                                                                                                 // Switch statement
+   {final int blocks;
+    final Int block;
+
+    Switch (int Blocks, Int Block)
+     {blocks = Blocks; block = Block;
+
+      if (immediate())                                                                                                  // Immediate execution
+       {switchCase(Block.i());
+       }
+     else                                                                                                               // Delayed execution
+       {final Label[]cases = new Label[blocks];                                                                         // Start of each block
+        final I    []jumps = new I    [blocks];                                                                         // Instruction to jump to the start of each case
+        final Label  end   = new Label();                                                                               // End of switch statement
+
+        new If (block.ge(blocks))                                                                                       // Range check which should be removed in the final product
+         {void Then()
+           {new I()
+             {void     a() {stopIn("Case chosen is not in range:", blocks, block);}
+              int traces() {return 0;}
+             };
+           }
+         };
+
+        new I(false)                                                                                                    // Jump to jump which jumps to chosen block
+         {void     a() {program().pc += block.i();}
+          String   v() {return "pc <= pc + "+block.i()+";";}                                                            //FIX
+          int traces() {return 0;}
+         };
+
+        for(int i = 0; i < blocks; ++i)                                                                                 // An indexable sequence of same sized jump instructions which jump to the case block in question
+         {final int b = i;                                                                                              // Finalize current block
+          cases[i] = new Label();
+          jumps[i] = new I(false)                                                                                       // Jump to start of chosen block
+           {void     a() {program().pc = cases[b].offset;}
+            String   v() {return "pc <= "+cawci+"; else pc <= pc + 1;";}                                                //FIX
+            int traces() {return 0;}
+           };
+         }
+
+        for(int i = 0; i < blocks; ++i)                                                                                 // Block of code processing each case
+         {cases[i] = new Label();
+          switchCase(i);
+          final I e = new I(false)                                                                                      // Jump to end after executing chosen block
+           {void     a() {program().pc = end.offset;}
+            String   v() {return "pc <= "+cawci+"; else pc <= pc + 1;";}                                                //FIX
+            int traces() {return 0;}
+           };
+          pcConstant(e, end);                                                                                           // Set end jump now we know its target
+         }
+        end.set();                                                                                                      // End of the switch statement
+        for(int i = 0; i < blocks; ++i) pcConstant(jumps[i], cases[i]);                                                 // Set jumps now we know their targets
+       }
+     }
+
+    abstract void switchCase (int Case);                                                                                // Generate the code for this case
+   } // Switch
 
 //D2 Server, Client Local If                                                                                            // If Server|Client|Local execution
 
@@ -4704,6 +4762,33 @@ Locks, size: 2
     else startCopies(1, server, "runTest="+T);                                                                          // Start server as a copy of this program with additional parameters
    }
 
+  static void test_switch (boolean Ex)
+   {sayCurrentTestName();
+    new Program(new Build().immediate(Ex))
+     {protected void code()
+       {final Int a = new  Int("a");
+        final Int b = new  Int("b");
+        final Int c = new  Int("c");
+
+        a.set(2);
+        new Switch(8, a)
+         {void switchCase(int i)
+           {b.set(2*i);
+            c.set(3*i);
+           }
+         };
+        b.ok(4);
+        c.ok(6);
+        execute();
+       }
+     };
+   }
+
+  static void test_switch()
+   {          test_switch(true);
+              test_switch(false);
+   }
+
   static void oldTests()                                                                                                // Tests thought to be in good shape
    {if (runTest( 1)) test_ifThen();
     if (runTest( 2)) test_ifElse();
@@ -4741,11 +4826,15 @@ Locks, size: 2
     if (runTest(34)) test_remoteExecution();
     if (runTest(35)) test_currentTestNumber(35);
     if (runTest(36)) test_remoteExecutionVars();
+    if (runTest(37)) test_switch();
+    if (runTest(38)) {}
+    if (runTest(39)) {}
+    if (runTest(40)) {}
    }
 
   static void newTests()                                                                                                // Tests being worked on
-   {oldTests();
-    //test_remoteExecution();
+   {//oldTests();
+    test_switch();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
