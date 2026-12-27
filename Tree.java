@@ -1656,7 +1656,6 @@ Height        :    1
 """);
 
     t.freeAllLocks();
-    t.maxSteps(999_999);
     t.execute();
    }
 
@@ -1754,7 +1753,6 @@ Height        :    1
 
         usedChainCount().ok(20);
         freeAllLocks();
-        maxSteps(9_999_999);
         execute();
        }
      };
@@ -1803,7 +1801,6 @@ Height        :    1
 """);
 
         usedChainCount().ok(11);
-        maxSteps(9_999_999);
         execute();
        }
      };
@@ -1851,7 +1848,6 @@ Height        :    1
 """);
 
         usedChainCount().ok(11);
-        maxSteps(9_999_999);
         execute();
        }
      };
@@ -1912,7 +1908,6 @@ Height        :    1
 
         freeAllLocks();
         usedChainCount().ok(15);
-        maxSteps(9_999_999);
         execute();
        }
      };
@@ -2225,7 +2220,6 @@ a25d21c073ec186fca9375df1f8f8b1e
 """);
         scDieAreaX = 500; scDieAreaY = 550;
         freeAllLocks();
-        maxSteps(9_999_999);
         execute();
        }
      };
@@ -2520,7 +2514,6 @@ c20e057d0725979f972f24621952801d
 """);
 
         scDieAreaX = 700; scDieAreaY = 700;
-        maxSteps(9_999_999);
         execute();
        }
      };
@@ -2822,7 +2815,6 @@ ed06ca2df156ec2c733ea23468cec669
 22|
 """);
 
-        maxSteps(9_999_999);
         execute();
        }
      };
@@ -2909,7 +2901,6 @@ Leaf   at:  12 size:   2, count:   2
    0    12    13
    1    13    14
 """);
-        maxSteps(9_999_999);
         execute();
        }
      };
@@ -2941,7 +2932,6 @@ Leaf   at:  12 size:   2, count:   2
      };
 
     t.dumpProgramState("AAAA");
-    t.maxSteps(9_999_999);
     t.execute();
    }
 
@@ -2993,7 +2983,6 @@ Leaf   at:  12 size:   2, count:   2
          };
 
         freeAllLocks();
-        maxSteps(9_999_999);
         execute();
        }
      };
@@ -3024,7 +3013,6 @@ Leaf   at:  12 size:   2, count:   2
              }
            };
           dumpMemory(saveFile);
-          maxSteps(9_999_999);
           execute();
          }
        };
@@ -3050,7 +3038,6 @@ Leaf   at:  12 size:   2, count:   2
             freeAllLocks();                                                                                             // Free all locks acquired during find
            }
          };
-        maxSteps(9_999_999);
         execute();
        }
      };
@@ -3081,7 +3068,6 @@ Leaf   at:  12 size:   2, count:   2
            }
          };
         dumpMainMemory(resultsFile);
-        maxSteps(9_999_999);
         execute();
        }
      };
@@ -3164,7 +3150,6 @@ Leaf   at:  12 size:   2, count:   2
          };
         count().ok(N);
         dumpMainMemory(resultsFile);
-        maxSteps(9_999_999);
         execute();
        }
      };
@@ -3258,7 +3243,6 @@ Leaf   at:  12 size:   2, count:   2
            }
          };
         dumpMainMemory(resultsFile);
-        maxSteps(9_999_999);
         execute();
         //ok(ints.size(),  49_833);                                                                                     // 2026/12/10
         //ok(code.size(), 992_985);
@@ -3340,7 +3324,6 @@ Leaf   at:  12 size:   2, count:   2
             dumpMainMemory(f, Index);
            }
          };
-        maxSteps(9_999_999);
         execute();
        }
      };
@@ -3733,7 +3716,6 @@ Leaf   at:  12 size:   2, count:   2
             dumpMainMemory(f, Index);
            }
          };
-        maxSteps(9_999_999);
         execute();
         //say("AAAA", printTree());
        }
@@ -4135,7 +4117,6 @@ Leaf   at:  12 size:   2, count:   2
             dumpMainMemory(f, Index);
            }
          };
-        maxSteps(9_999_999);
         execute();
         //say("AAAA", printTree());
        }
@@ -4401,7 +4382,6 @@ Leaf   at:  12 size:   2, count:   2
                }
              };
             saveTree(saveFile);
-            maxSteps(9_999_999);
             execute();
            }
          };
@@ -4464,7 +4444,6 @@ Leaf   at:  12 size:   2, count:   2
         ok(build.leaf  .keyMaxSize, 4);
         ok(build.branch.keyMaxSize, 4);
         saveTree(saveFile);
-        maxSteps(9_999_999);
         execute();
        }
      };
