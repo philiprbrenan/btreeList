@@ -30,7 +30,7 @@ class Branch extends Node                                                       
 
     MemoryPositions nodeMemoryPositions () {return new MemoryPositions();}                                              // Layout of memory including top and level
 
-    final class MemoryPositions extends Node.Build.MemoryPositions                                                     // Layout of memory
+    final class MemoryPositions extends Node.Build.MemoryPositions                                                      // Layout of memory
      {final int posTop   = posData  + dataUnits();                                                                      // Top link - always guaranteed to be present
       final int posLevel = posTop   + 1;                                                                                // The level of the branch. Leaves have level 0. The first layer of branches level 1. The next 2 etc.
 
@@ -139,13 +139,13 @@ class Branch extends Node                                                       
   Bint                  find (Int Key)   {return getDataFromKey(Key, false);}                                           // Get the data associated with a key
   Bint                delete (Int Key)   {return getDataFromKey(Key, true);}                                            // Get the data associated with a key and delete the key if it exists.  At this point we do not clean up the value corresponding to the key because the determination of whether the value is valid or not is done solely in the slots and, as there is no preferred value to set into the values array to mark it as not in use, it is sufficient to leave the existing value there.
 
-//private Find findKey (Int Key)   {return new Find(Key);}                                                  // Locate the specified key in the branch
-//private Int         getKey (Int Index) {return getKeyValue(Index);}                                             // The value of the indexed key without stepping through the slots first
+//private Find findKey (Int Key)   {return new Find(Key);}                                                              // Locate the specified key in the branch
+//private Int         getKey (Int Index) {return getKeyValue(Index);}                                                   // The value of the indexed key without stepping through the slots first
 
-  void deleteSlotRemote (Int Slot)                                                                                            // Delete a slot from a branch
+  void deleteSlotRemote (Int Slot)                                                                                      // Delete a slot from a branch
    {new RemoteExecution(at, computables(Slot, refNode))
      {void remoteExecutionBody()
-       {deleteSlot(Slot);                                                                                  // Delete the slot directly, this method being the remote wrapper around it
+       {deleteSlot(Slot);                                                                                               // Delete the slot directly, this method being the remote wrapper around it
        }
      };
    }
@@ -166,7 +166,7 @@ class Branch extends Node                                                       
     new If (f.equal)                                                                                                    // Found the key
      {void Then()
        {r.set(data(keyIndex(f.slot.i())));                                                                              // Get data associated with key
-        if (Delete) deleteSlotRemote(f.slot.i());                                                                             // Delete the key if requested
+        if (Delete) deleteSlotRemote(f.slot.i());                                                                       // Delete the key if requested
        }
      };
     return r;                                                                                                           // Return data associated with key
