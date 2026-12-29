@@ -12,12 +12,12 @@ class Leaf extends Node                                                         
 //D1 Construction                                                                                                       // Construct and layout a leaf
 
   final static class Build extends Node.Build                                                                           // Parameters describing a leaf
-   {Build immediate (boolean Immediate ) {super.immediate(Immediate); return this;}
-    Build   maxSize (int     MaxSize   ) {super.maxSize  (MaxSize);   return this;}
-    Build keyMaxSize (int    KeyMaxSize) {super.keyMaxSize(KeyMaxSize); return this;}
-    Build    memory (Memory.Ref Ref    ) {super.memory   (Ref);       return this;}
-    Build    parent (Program Parent    ) {super.parent   (Parent);    return this;}
-    Build        at (Int     At        ) {super.at       (At);        return this;}
+   {Build      immediate (boolean    Immediate ) {super.immediate(Immediate);       return this;}
+    Build        maxSize (int        MaxSize   ) {super.maxSize  (MaxSize);         return this;}
+    Build logicalKeySize (int        KeyMaxSize) {super.logicalKeySize(KeyMaxSize); return this;}
+    Build         memory (Memory.Ref Ref       ) {super.memory   (Ref);             return this;}
+    Build         parent (Program    Parent    ) {super.parent   (Parent);          return this;}
+    Build             at (Int        At        ) {super.at       (At);              return this;}
    }
 
   Leaf(Build Build)                                                                                                     // Create a description of a leaf
@@ -34,7 +34,7 @@ class Leaf extends Node                                                         
   Int        data (Int Index)            {return refData.getInt(Index);}                                                // Get data at a direct index
   private void       data (Int Index, Int Value) {refData.putInt(Index, Value);}                                        // Set the data at the index specified directly
   private void   slotData (Int Index, Int Value) {refData.putInt(keyIndex(Index), Value);}                              // Set the data at the index specified by slot
-  void              clear ()                     {refNode.clear(bytesNeeded()); refBlockKeySize.putInt(KeyMaxSize);}  // Clear memory associated with the leaf, initialising whole logical keys with no common prefix yet
+  void              clear ()                     {refNode.clear(bytesNeeded());}                                        // Clear memory associated with the leaf
 
 
 //Bint            lastKey ()                                                                                            // Last key in leaf if there is one
