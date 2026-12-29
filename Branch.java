@@ -14,12 +14,12 @@ class Branch extends Node                                                       
 //D1 Construction                                                                                                       // Construct and layout a branch
 
   final static class Build extends Node.Build                                                                           // Parameters describing a branch
-   {Build immediate (boolean Immediate) {super.immediate(Immediate); return this;}
-    Build   maxSize (int       MaxSize) {super.maxSize  (MaxSize);   return this;}
-    Build keyMaxSize (int    KeyMaxSize) {super.keyMaxSize(KeyMaxSize); return this;}
-    Build    memory (Memory.Ref    Ref) {super.memory   (Ref);       return this;}
-    Build    parent (Program    Parent) {super.parent   (Parent);    return this;}
-    Build        at (Int            At) {super.at       (At);        return this;}
+   {Build      immediate (boolean Immediate) {super.immediate(Immediate);       return this;}
+    Build        maxSize (int       MaxSize) {super.maxSize  (MaxSize);         return this;}
+    Build logicalKeySize (int    KeyMaxSize) {super.logicalKeySize(KeyMaxSize); return this;}
+    Build         memory (Memory.Ref    Ref) {super.memory   (Ref);             return this;}
+    Build         parent (Program    Parent) {super.parent   (Parent);          return this;}
+    Build             at (Int            At) {super.at       (At);              return this;}
 
     MemoryPositions branchMemoryPositions;                                                                              // Layout of memory including top and level, so Tree can read posTop and posLevel
 
@@ -129,7 +129,6 @@ class Branch extends Node                                                       
    {new RemoteExecution(at, computables(refNode))
      {void remoteExecutionBody()
        {refNode.clear(bytesNeeded());
-        refBlockKeySize.putInt(KeyMaxSize);                                                                           // Whole logical keys, with no common prefix yet
        }
      };
    }
@@ -965,7 +964,7 @@ Branch         size:   7, count:   1, top:   0, level:   0
    0     4    44
 """);
         check(printSlots(), """
-Slots    : size:  7, count:  1, keyMaxSize:  1, blockKeySize:  1, prefixSize:  0
+Slots    : size:  7, count:  1, logicalKeySize:  1, blockKeySize:  1, prefixSize:  0
 prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13
 slotsKeys:    0   0   0   0   0   0   0   0   0   0   0   0   0   0
@@ -983,7 +982,7 @@ Branch         size:   7, count:   2, top:   0, level:   0
    0     4    44
 """);
         check(printSlots(), """
-Slots    : size:  7, count:  2, keyMaxSize:  1, blockKeySize:  1, prefixSize:  0
+Slots    : size:  7, count:  2, logicalKeySize:  1, blockKeySize:  1, prefixSize:  0
 prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13
 slotsKeys:    0   0   0   1   0   0   0   0   0   0   0   0   0   0
@@ -1002,7 +1001,7 @@ Branch         size:   7, count:   3, top:   0, level:   0
    2     6    66
 """);
         check(printSlots(), """
-Slots    : size:  7, count:  3, keyMaxSize:  1, blockKeySize:  1, prefixSize:  0
+Slots    : size:  7, count:  3, logicalKeySize:  1, blockKeySize:  1, prefixSize:  0
 prefix   : |   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13
 slotsKeys:    0   0   0   1   0   0   0   0   0   0   0   2   0   0
