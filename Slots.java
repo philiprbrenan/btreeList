@@ -314,7 +314,7 @@ class Slots extends Program                                                     
 
   Int                   count ()            {return countSlots();}                                                      // Count the active keys in the slots, overridden by a node to label the count for the node
 
-  Int countSlots ()                                                                                                     // The computed number of active keys in the slots
+  Int countSlots ()                                                                                                     // The number of active keys in the slots
    {final Int c = new Int("count slots");
     new RemoteExecution(at, computables(mainMemoryRef), c)
      {void remoteExecutionBody()
@@ -1315,35 +1315,34 @@ keys     :    0  11   0  22   0   0   0   0
 
         s.delSlotToKeys(new Int(2));
         s.delKey       (new Int(3));
-        stop(s.printSlots());
+        //stop(s.printSlots());
         s.check(s.printSlots(), """
 Slots    : size:  8, count:  1
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    1   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
-keysSlots:    0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
+keysSlots:    0   0   0   0   0   0   0   0
 usedSlots:    X   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .
 usedKeys :    .   X   .   .   .   .   .   .
 keys     :    0  11   0   0   0   0   0   0
 """);
 
-        for (int i = 0, N = numberOfLogicalKeys; i < N; i++) putKey (new Int(i), new Int(i+1));
+        for (int i = 0, N = numberOfLogicalKeys; i < N; i++) putKey (new Int(i), new Int(i+1));                         // Empty/Full
         usedKeys.empty().ok(false);
         usedKeys.full ().ok(true);
+                                                           countSlots().ok(8);
+        delKey(new Int(3)); locateFirstUnusedKey().ok(3);  countSlots().ok(7);
+        delKey(new Int(4)); locateFirstUnusedKey().ok(3);  countSlots().ok(6);
+        delKey(new Int(2)); locateFirstUnusedKey().ok(2);  countSlots().ok(5);
 
-        delKey(new Int(3)); locateFirstUnusedKey().ok(3);
-        delKey(new Int(4)); locateFirstUnusedKey().ok(3);
-        delKey(new Int(2)); locateFirstUnusedKey().ok(2);
-
-        t.check(t.printSlots(), """
-Slots    : size:  8, count:  2, logicalKeySize:  1, blockKeySize:  1, prefixSize:  0
-prefix   : |   0
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    1   0   3   0   0   0   0   0   0   0   0   0   0   0   0   0
-keysSlots:    0   0   0   2   0   0   0   0   0   0   0   0   0   0   0   0
-usedSlots:    X   .   X   .   .   .   .   .   .   .   .   .   .   .   .   .
-usedKeys :    .   X   .   X   .   .   .   .
-keys     :    0  11   0  22   0   0   0   0
-""");
+        usedKeys.empty().ok(false);
+        usedKeys.full ().ok(false);
+        delKey(new Int(0));                                countSlots().ok(4);
+        delKey(new Int(1));                                countSlots().ok(3);
+        delKey(new Int(5));                                countSlots().ok(2);
+        delKey(new Int(6));                                countSlots().ok(1);
+        delKey(new Int(7));                                countSlots().ok(0);
+        usedKeys.empty().ok(true);
+        usedKeys.full ().ok(false);
 
         execute();
        }
