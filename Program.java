@@ -1674,20 +1674,22 @@ public class Program extends Test                                               
       final Memory         m = Memory.this;
       final String traceBack = traceBack();
 
-      Ref ()                    {base = Zero;                   offset = 0;      zeroBase = true;}                      // Create a new constant zero base memory reference
-      Ref (boolean ZeroBase)    {base = new Int("base").set(0); offset = 0;      zeroBase = ZeroBase;}                  // Create a new variably based memory reference
-      Ref (Ref Ref, int Offset) {base = Ref.base;  offset = Ref.offset + Offset; zeroBase = Ref.zeroBase;}              // Create a new memory reference relative to an existing memory reference
+      Ref ()                    {base = Zero;                   offset = 0;          zeroBase = true;}                  // Create a new constant zero base memory reference
+      Ref (boolean ZeroBase)    {base = new Int("base").set(0); offset = 0;          zeroBase = ZeroBase;}              // Create a new variably based memory reference
+      Ref (Ref Ref, int Offset) {base = Ref.base;  offset = Ref.offset + Offset;     zeroBase = Ref.zeroBase;}          // Create a new memory reference relative to an existing memory reference
+      Ref (Ref Ref, Int Offset) {base = Ref.base.Add(Offset);   offset = Ref.offset; zeroBase = Ref.zeroBase;}          // Create a new memory reference relative to an existing memory reference
 
-      void     copy (Ref Source, int Width){m.copy(Source.m, Source.address(), address(), Width);}                      // Copy the specified memory possibly from this or another memory
-      void    clear (int Width)            {m.clear(address(), Width);}                                                 // Clear memory by setting its bytes to zero
-      Int     getInt (Int I)               {return m.getInt(address().add(I));}                                         // Get the int at the indicated position
-      Bit     getBit (Int I)               {return m.getBit(address().mul(Integer.SIZE).add(I));}                       // Get the bit at the bit indexed location
-      Int     getInt ()                    {return m.getInt(address());}                                                // Get the referenced int
-      void    putInt (Int J)               {m.putInt(       address(), J);}                                             // Put the referenced int at zero offset in this memory reference
-      void    putInt (Int I, Int J)        {m.putInt(       address().add(I), J);}                                      // Set the int at the indicated position relative to the start to the specified value
-      void    putBit (Int I, Bit K)        {m.putBit(       address().mul(Integer.SIZE).add(I), K);}                    // Set the bit at the bit indexed position
-      Ref       step (int Width)           {return new Ref(this, Width);}                                               // Step up from an existing ref to make a new one - only while not executing
-      Int    address ()                    {address.set(offset);  return base == null ? address : address.add(base);}   // Address from base and offset: offset is always present while base is optional.
+      void      copy (Ref Source, int Width){m.copy(Source.m, Source.address(), address(), Width);}                     // Copy the specified memory possibly from this or another memory
+      void     clear (int Width)            {m.clear(address(), Width);}                                                // Clear memory by setting its bytes to zero
+      Int     getInt (Int I)                {return m.getInt(address().add(I));}                                        // Get the int at the indicated position
+      Bit     getBit (Int I)                {return m.getBit(address().mul(Integer.SIZE).add(I));}                      // Get the bit at the bit indexed location
+      Int     getInt ()                     {return m.getInt(address());}                                               // Get the referenced int
+      void    putInt (Int J)                {m.putInt(       address(), J);}                                            // Put the referenced int at zero offset in this memory reference
+      void    putInt (Int I, Int J)         {m.putInt(       address().add(I), J);}                                     // Set the int at the indicated position relative to the start to the specified value
+      void    putBit (Int I, Bit K)         {m.putBit(       address().mul(Integer.SIZE).add(I), K);}                   // Set the bit at the bit indexed position
+      Ref       step (int Width)            {return new Ref(this, Width);}                                              // Step up from an existing ref to make a new one
+      Ref       step (Int Width)            {return new Ref(this, Width);}                                              // Step up from an existing ref to make a new one
+      Int    address ()                     {address.set(offset);  return base == null ? address : address.add(base);}  // Address from base and offset: offset is always present while base is optional.
 
       int     getInt (int I) {                                        return units[I+base.i()+offset];}                 // Get an integer immediately when debugging
       boolean getBit (int I) {final int i = getInt(I / Integer.SIZE); return Test.getBit(i, I % Integer.SIZE);}         // Get a boolean  immediately when debugging
@@ -2074,9 +2076,8 @@ endmodule
     for(int i = 0; i < n; i += W)
      {s.append(f("%4d  ", i));
       for(int j = 0; j < W; j++) s.append(i+j < n ? f("%4d ", m[i+j]) : " ".repeat(W));
-      s.append("\n");
+      s.append(" |\n");
      }
-    s.append("\n");
 
     return ""+s;
    }
@@ -4018,6 +4019,35 @@ writeIntEnable =        0
     test_memory(false);
    }
 
+  static void test_memoryCopy(boolean Ex)
+   {sayCurrentTestName();
+    final Program P = new Program(new Build().immediate(Ex).memory(10))
+     {protected void code()
+       {final Memory     m = mainMemory;
+        final Memory.Ref a = m.new Ref(false).setBase(new Int(2));
+        final Memory.Ref b = a.step(new Int(4));
+        a.putInt(new Int(0), new Int(1));
+        a.putInt(new Int(1), new Int(2));
+        b.copy(a, 2);
+        new I()
+         {void a()
+           {ok(printMainMemory(), """
+Main Memory: 10
+   0     0    0    1    2    0    0    1    2    0    0  |
+""");
+           }
+          boolean trace() {return false;}
+         };
+        execute();
+       }
+     };
+   }
+
+  static void test_memoryCopy()
+   {test_memoryCopy(true);
+    test_memoryCopy(false);
+   }
+
 //  static void test_memoryNegative(boolean Ex)                                                                         // Non negative values simplifies silicon compiler
 //   {sayCurrentTestName();
 //    final Program P = new Program(new Build().immediate(Ex).memory(8))
@@ -4827,14 +4857,14 @@ Locks, size: 2
     if (runTest(35)) test_currentTestNumber(35);
     if (runTest(36)) test_remoteExecutionVars();
     if (runTest(37)) test_switch();
-    if (runTest(38)) {}
+    if (runTest(38)) test_memoryCopy();
     if (runTest(39)) {}
     if (runTest(40)) {}
    }
 
   static void newTests()                                                                                                // Tests being worked on
    {//oldTests();
-    test_switch();
+    test_memoryCopy();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
