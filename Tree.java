@@ -13,7 +13,7 @@ import java.nio.file.*;
 class Tree extends Program                                                                                              // A tree that translates keys into values to be implemented as an application specific integrated circuit. See the comment at the bottom of this file for a description of the different tree structures to be implemented. Currently, only Normal Tree Mode is available. The other modes are intended to address some of its limitations and offer significant performance and memory-efficiency improvements. For example, Hashing Tree Mode should provide faster access through multiple independent tree roots, while Key Folding Mode avoids the wasted memory associated with storing fixed-length keys when much of their content is shared.
  {final int            maxLeafSize;                                                                                     // The maximum number of slot key integers in a leaf of the tree
   final int          maxBranchSize;                                                                                     // The maximum number of slot key integers in a branch of the tree
-  final int             keyMaxSize;                                                                                     // The length of a logical key in Java integers
+  final int             logicalKeySize;                                                                                     // The length of a logical key in Java integers
   final BitSet           usedChain;                                                                                     // Nodes currently in use, Using a bitset makes it easy to check whether a given node is allocated or free in log time
   final int          numberOfNodes;                                                                                     // Maximum number of leaves plus branches in this tree
   final int  maximumNumberOfLevels;                                                                                     // Maximum number of levels in tree to prevent runaways while debugging
@@ -46,7 +46,7 @@ class Tree extends Program                                                      
 
     int                 maxLeafSize =  4;
     int               maxBranchSize =  3;
-    int                  keyMaxSize =  1;
+    int                  logicalKeySize =  1;
     int               numberOfNodes = 99;
 
     String                     name;
@@ -62,7 +62,7 @@ class Tree extends Program                                                      
     Build     immediate (boolean Immediate    ) {immediate     = Immediate;     return this;}
     Build   maxLeafSize (int     MaxLeafSize  ) {maxLeafSize   = MaxLeafSize  ; return this;}
     Build maxBranchSize (int     MaxBranchSize) {maxBranchSize = MaxBranchSize; return this;}
-    Build    keyMaxSize (int       KeyMaxSize) {keyMaxSize    = KeyMaxSize;   return this;}
+    Build    logicalKeySize (int       KeyMaxSize) {logicalKeySize    = KeyMaxSize;   return this;}
     Build numberOfNodes (int     NumberOfNodes) {numberOfNodes = NumberOfNodes; return this;}
     Build          name (String  Name)          {name          = Name;          return this;}
     Build            cs (boolean ClientServer)  {clientServer  = ClientServer;  return this;}
@@ -71,8 +71,8 @@ class Tree extends Program                                                      
     Program.Build build()                                                                                               // Describe the program used to execute the tree algorithm
      {final Program.Build p = new Program.Build();                                                                      // Description of containing program
       usedChain             = new BitSet .Build().bitSize(numberOfNodes); usedChain.build();                            // Size of used chain
-      branch                = new Branch .Build().maxSize(maxBranchSize).keyMaxSize(keyMaxSize); branch.build();        // Size of a branch
-      leaf                  = new Leaf   .Build().maxSize(maxLeafSize)  .keyMaxSize(keyMaxSize); leaf  .build();        // Size of a leaf
+      branch                = new Branch .Build().maxSize(maxBranchSize).logicalKeySize(logicalKeySize); branch.build();        // Size of a branch
+      leaf                  = new Leaf   .Build().maxSize(maxLeafSize)  .logicalKeySize(logicalKeySize); leaf  .build();        // Size of a leaf
       leafSize              = leaf.size();
       branchSize            = branch.size();
       nodeSize              = nextPowerOfTwo(max(branchSize, leafSize));                                                // Next power of two to make it easy to find the node we are in for a given address and hence set locking
@@ -152,7 +152,7 @@ class Tree extends Program                                                      
     build            = Build;                                                                                           // Record build parameter list
     maxLeafSize      = Build.maxLeafSize;                                                                               // The maximum number of entries in a leaf
     maxBranchSize    = Build.maxBranchSize;                                                                             // The maximum number of entries in a branch
-    keyMaxSize       = Build.keyMaxSize;                                                                                // The length of a logical key in Java integers
+    logicalKeySize       = Build.logicalKeySize;                                                                                // The length of a logical key in Java integers
     numberOfNodes    = Build.numberOfNodes;                                                                             // The maximum number of leaves and branches combined
     maximumNumberOfLevels = logTwo(numberOfNodes);                                                                      // The maximum number of levels needed to step down through the tree because it is so well balanced
     memoryFile       = Build.memoryFile;                                                                                // Load tree memory from this file if supplied
@@ -413,7 +413,7 @@ class Tree extends Program                                                      
         s.append(f("Node   size   : %4d\n", nodeSize));
         s.append(f("MaxLeafSize   : %4d\n", maxLeafSize));
         s.append(f("MaxBranchSize : %4d\n", maxBranchSize));
-        s.append(f("KeyMaxSize    : %4d\n", keyMaxSize));
+        s.append(f("KeyMaxSize    : %4d\n", logicalKeySize));
         s.append(f("NumberOfNodes : %4d\n", numberOfNodes));
         s.append(f("Allocations   : %4d\n", f.i()));
         s.append(f("Number of Keys: %4d\n", refCount .getInt(0)));
@@ -1226,7 +1226,7 @@ class Tree extends Program                                                      
   class TraverseTree                                                                                                    // Traverse the tree in order by maintaining a stack of outstanding actions
    {Slots slots(int Index, int Keys)                                                                                    // Slots for a node by index - the slots are always located starting at the second memory unit of the node
      {final int p = Index * build.nodeSize+1;
-      return new Slots(new Slots.Build().numberOfKeys(Keys).memory(refNodes.step(p)).parent(program()));
+      return new Slots(new Slots.Build().maxNumberOfKeys(Keys).memory(refNodes.step(p)).parent(program()));
      }
 
     boolean isLeaf (int Index)                                                                                          // Whether the indexed node is a leaf or not
@@ -1237,7 +1237,7 @@ class Tree extends Program                                                      
 
     void traverse (int Index, int Parent, int Depth)                                                                    // Traverse the branch at the indicated index
      {final Slots      s = slots(Index, maxBranchSize);                                                                 // Slots for branch
-      final Memory.Ref N = refNodes.step(Index*build.nodeSize + 1 + s.build.size());                                    // Array of child nodes
+      final Memory.Ref N = refNodes.step(Index*build.nodeSize + 1 + s.build.memoryPositions.size());                    // Array of child nodes
       final int        t = refNodes.step(Index*build.nodeSize + build.branch.branchMemoryPositions.posTop  ).getInt(0); // Top reference
       final int        v = refNodes.step(Index*build.nodeSize + build.branch.branchMemoryPositions.posLevel).getInt(0); // Level of branch
       int           keys = 0;                                                                                           // Number of keys on branch
@@ -1473,7 +1473,7 @@ class Tree extends Program                                                      
    {Out.writeBoolean(immediate);
     Out.    writeInt(maxLeafSize);
     Out.    writeInt(maxBranchSize);
-    Out.    writeInt(keyMaxSize);
+    Out.    writeInt(logicalKeySize);
     Out.    writeInt(numberOfNodes);
     Out.writeBoolean(clientServerMode);
 //  mainMemory.dumpMemory(Out);
@@ -1506,11 +1506,11 @@ class Tree extends Program                                                      
    {final boolean immediate = In.readBoolean();
     final int   maxLeafSize = In.readInt();
     final int maxBranchSize = In.readInt();
-    final int    keyMaxSize = In.readInt();
+    final int    logicalKeySize = In.readInt();
     final int numberOfNodes = In.readInt();
     final boolean        cs = In.readBoolean();
     final Tree t = new Tree(new Build().immediate(true).cs(false)
-     .maxLeafSize(maxLeafSize).maxBranchSize(maxBranchSize).keyMaxSize(keyMaxSize).numberOfNodes(numberOfNodes));
+     .maxLeafSize(maxLeafSize).maxBranchSize(maxBranchSize).logicalKeySize(logicalKeySize).numberOfNodes(numberOfNodes));
     t.mainMemory.loadMemory(In);
     return t;
    }
@@ -4438,17 +4438,17 @@ Leaf   at:  12 size:   2, count:   2
    {sayCurrentTestName();
     final String saveFile = "/tmp/memory/test_keyPrefix_"+(Ex ? 1 : 0);
     deleteFile(saveFile);
-    final Tree t = new Tree(new Build().maxLeafSize(8).maxBranchSize(5).keyMaxSize(4).numberOfNodes(9).immediate(Ex))
+    final Tree t = new Tree(new Build().maxLeafSize(8).maxBranchSize(5).logicalKeySize(4).numberOfNodes(9).immediate(Ex))
      {protected void treeCode()
-       {ok(keyMaxSize, 4);
-        ok(build.leaf  .keyMaxSize, 4);
-        ok(build.branch.keyMaxSize, 4);
+       {ok(logicalKeySize, 4);
+        ok(build.leaf  .logicalKeySize, 4);
+        ok(build.branch.logicalKeySize, 4);
         saveTree(saveFile);
         execute();
        }
      };
     final Tree u = loadTree(saveFile);
-    ok(u.keyMaxSize, 4);
+    ok(u.logicalKeySize, 4);
     ok(u.dumpTree().toString().contains("KeyMaxSize    :    4"), true);
    }
 
