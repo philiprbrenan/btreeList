@@ -3,6 +3,7 @@
 // Philip R Brenan at appaapps dot com, Appa Apps Ltd Inc., 2026
 //----------------------------------------------------------------------------------------------------------------------
 // Optimize merges by merging into the most full node from the least full node
+// Methods that create their own internal int could have a global one and reuse it to reuse the number of Ints created.
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
@@ -13,7 +14,7 @@ import java.nio.file.*;
 class Tree extends Program                                                                                              // A tree that translates keys into values to be implemented as an application specific integrated circuit. See the comment at the bottom of this file for a description of the different tree structures to be implemented. Currently, only Normal Tree Mode is available. The other modes are intended to address some of its limitations and offer significant performance and memory-efficiency improvements. For example, Hashing Tree Mode should provide faster access through multiple independent tree roots, while Key Folding Mode avoids the wasted memory associated with storing fixed-length keys when much of their content is shared.
  {final int            maxLeafSize;                                                                                     // The maximum number of slot key integers in a leaf of the tree
   final int          maxBranchSize;                                                                                     // The maximum number of slot key integers in a branch of the tree
-  final int             logicalKeySize;                                                                                     // The length of a logical key in Java integers
+  final int         logicalKeySize;                                                                                     // The length of a logical key in Java integers
   final BitSet           usedChain;                                                                                     // Nodes currently in use, Using a bitset makes it easy to check whether a given node is allocated or free in log time
   final int          numberOfNodes;                                                                                     // Maximum number of leaves plus branches in this tree
   final int  maximumNumberOfLevels;                                                                                     // Maximum number of levels in tree to prevent runaways while debugging
