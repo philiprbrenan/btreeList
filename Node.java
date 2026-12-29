@@ -8,7 +8,7 @@ package com.AppaApps.Silicon;                                                   
 import java.util.*;
 
 abstract class Node extends Slots implements Program.Locatable                                                          // A node in a B-tree: a leaf or a branch, and the slots that order its keys
- {final int         maxSize;                                                                                            // The maximum number of entries in a node of the tree, the same number as the numberOfKeys of its slots
+ {final int        maxSize;                                                                                             // The maximum number of entries in a node of the tree, the same number as the numberOfKeys of its slots
   final Memory.Ref refNode;                                                                                             // The whole node in memory: mark, slots, data, and for a branch top and level. The mainMemoryRef inherited from Slots is the slots alone, stepped over the mark
   final Memory.Ref refData;                                                                                             // Data associated with each key: a value in a leaf, a child node index in a branch
   final Build        build;                                                                                             // Build used to construct this node, hiding the Slots build translated from it
@@ -20,7 +20,7 @@ abstract class Node extends Slots implements Program.Locatable                  
 
   static class Build                                                                                                    // Parameters describing a node
    {Integer                 maxSize;                                                                                    // Maximum number of slot key integers in node
-    int                   keyMaxSize = 1;                                                                               // Length of a logical key in Java integers
+    int              logicalKeySize = 1;                                                                                // Length of a logical key in Java integers
     Int                          at;                                                                                    // The location of the node
     boolean               immediate = true;                                                                             // Immediate execution mode
     Program                  parent;                                                                                    // Parent program if any
@@ -28,17 +28,17 @@ abstract class Node extends Slots implements Program.Locatable                  
     MemoryPositions nodeMemoryPositions;                                                                                // Layout of memory
     int                    slotsSize;                                                                                   // Units needed for the slots in the node
 
-    Build immediate (boolean Immediate ) {immediate     = Immediate; return this;}
-    Build   maxSize (int     MaxSize   ) {maxSize       = MaxSize;   return this;}
-    Build keyMaxSize (int    KeyMaxSize) {keyMaxSize    = KeyMaxSize; return this;}
-    Build    memory (Memory.Ref Ref    ) {mainMemoryRef = Ref;       return this;}
-    Build    parent (Program Parent    ) {parent        = Parent;    return this;}
-    Build        at (Int     At        ) {at            = At;        return this;}
+    Build      immediate (boolean Immediate ) {immediate      = Immediate;  return this;}
+    Build        maxSize (int     MaxSize   ) {maxSize        = MaxSize;    return this;}
+    Build logicalKeySize (int     KeyMaxSize) {logicalKeySize = KeyMaxSize; return this;}
+    Build         memory (Memory.Ref Ref    ) {mainMemoryRef  = Ref;        return this;}
+    Build         parent (Program Parent    ) {parent         = Parent;     return this;}
+    Build             at (Int     At        ) {at             = At;         return this;}
 
     void build ()                                                                                                       // Lay out the node: mark, slots, data, and for a branch top and level
-     {final Slots.Build s = new Slots.Build().numberOfKeys(maxSize).keyMaxSize(keyMaxSize);
+     {final Slots.Build s = new Slots.Build().maxNumberOfKeys(maxSize).logicalKeySize(logicalKeySize);
       s.build();                                                                                                        // Has the side effect of computing the size of the slots
-      slotsSize           = s.size();
+      slotsSize           = s.memoryPositions.size();
       nodeMemoryPositions = nodeMemoryPositions();
      }
 
@@ -60,12 +60,12 @@ abstract class Node extends Slots implements Program.Locatable                  
    {final int maxSize = Build.maxSize;
     if ((maxSize % 2 == 0) != Even) stop("MaxSize should be " + (Even ? "even not odd:" : "odd not even:"), maxSize);   // Not strictly true but slightly easier to cope with
     if (maxSize < MinSize)          stop("MaxSize must be at least " + MinSize + ":",     maxSize);
-    if (Build.keyMaxSize < 1)       stop("KeyMaxSize must be at least 1:",                Build.keyMaxSize);            // A logical key is at least one integer long
-    if (maxSize < Build.keyMaxSize) stop("MaxSize must be at least KeyMaxSize:",          maxSize);                     // The node must be able to hold at least one whole logical key when cleared, with no common prefix
+    if (Build.logicalKeySize < 1)       stop("KeyMaxSize must be at least 1:",                Build.logicalKeySize);            // A logical key is at least one integer long
+    if (maxSize < Build.logicalKeySize) stop("MaxSize must be at least KeyMaxSize:",          maxSize);                     // The node must be able to hold at least one whole logical key when cleared, with no common prefix
     Build.build();                                                                                                      // Lay out the node so that the slots know where they sit in it and how much memory the node needs
-    return new Slots.Build().numberOfKeys(maxSize).keyMaxSize(Build.keyMaxSize).immediate(Build.immediate).parent(Build.parent)
-           .memory(Build.mainMemoryRef).memory(Build.size()).offset(Build.nodeMemoryPositions.posSlots)
-           .at(Build.at).atName(Name + " at");                                                                          // The slots are stepped over the mark, allocate the whole node if no memory has been supplied, and copy the location into a variable of their own
+    return new Slots.Build().maxNumberOfKeys(maxSize).logicalKeySize(Build.logicalKeySize).immediate(Build.immediate)
+     .parent(Build.parent).memory(Build.mainMemoryRef).memory(Build.size()).offset(Build.nodeMemoryPositions.posSlots)
+     .at(Build.at).atName(Name + " at");                                                                                // The slots are stepped over the mark, allocate the whole node if no memory has been supplied, and copy the location into a variable of their own
    }
 
   Node(Build Build, String Name, int MinSize, boolean Even)                                                             // Create a description of a node
