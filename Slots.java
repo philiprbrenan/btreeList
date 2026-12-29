@@ -4,6 +4,7 @@
 //----------------------------------------------------------------------------------------------------------------------
 // Distribute sequential occupied slots across any adjacent empty ones rather than the entire node
 // Move the data array from leaf/branch into slots because we can recover memory from them as suffixSize increases. Key compaction will then compact the data fields at the same time which will simplify the compaction code
+// Deleting a slot actually sets the index to zero as well as marking it as in active - but this is overkill - all that needs to be done is setting the bitset to show whether the slot is active or not
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
@@ -232,16 +233,16 @@ class Slots extends Program                                                     
      };
    }
 
-//D2 Common prefix                                                                                                      // The prefix common to every logical key in these slots, held once rather than in each block of slot keys
+//D2 Internal                                                                                                           // Low level internal operations on slots
 
-  void commonPrefixRangeCheck (Int Index)                                                                                // Check we are in the range of the common prefix
+  void checkCommonPrefixRange (Int Index)                                                                                // Check we are in the range of the common prefix
    {if (immediate() && (Index.i() < 0 || Index.i() >= commonPrefixSize))
      {stop("SlotsKeyPrefix index out of range with index:", Index, commonPrefixSize);
      }
    }
 
   Int commonPrefix (Int Index)                                                                                          // One integer of the common prefix of the keys in these slots
-   {commonPrefixRangeCheck(Index);
+   {checkCommonPrefixRange(Index);
     final Int k = new Int("slots key prefix");
     new RemoteExecution(at, computables(Index, mainMemoryRef), k)
      {void remoteExecutionBody()
@@ -252,7 +253,7 @@ class Slots extends Program                                                     
    }
 
   void commonPrefix (Int Index, Int Value)                                                                              // Set one integer of the common prefix of the keys in these slots
-   {commonPrefixRangeCheck(Index);
+   {checkCommonPrefixRange(Index);
     new RemoteExecution(at, computables(Index, Value, mainMemoryRef))
      {void remoteExecutionBody()
        {refCommonPrefix.putInt(Index, Value);
@@ -260,15 +261,13 @@ class Slots extends Program                                                     
      };
    }
 
-//D2 Internal                                                                                                           // Low level internal operations on slots
-
-  void keyIndexCheck (Int Index)                                                                                        // Check that we are indexing a key in the slots
+  void checkKeyIndex (Int Index)                                                                                        // Check that we are indexing a key in the slots
    {if (immediate() && (Index.i() < 0 || Index.i() >= maxNumberOfKeys))
      {stop("Specified index is not a valid index to a key, index:", Index, maxNumberOfKeys);
      }
    }
 
-  void suffixRangeCheck (int Index)                                                                                     // Check we are in the range of the suffix area of the keys for this configuration
+  void checkSuffixRange (int Index)                                                                                     // Check we are in the range of the suffix area of the keys for this configuration
    {if (immediate() && (Index < 0 || Index >= suffixSize))
      {stop("Specified index is not within the key suffix area, index:", Index, suffixSize);
      }
@@ -290,8 +289,8 @@ class Slots extends Program                                                     
   void putKeyValue (Int Index, Int Value) {putKeyValue(Index, 0, Value);}                                               // Set the first suffix element of a key which in the case of keys of logical size one will be the entire key
 
   void putKeyValue (Int Index, int Offset, Int Value)                                                                   // Set the value of the element in the suffix of a key at the specified offset
-   {keyIndexCheck(Index);
-    suffixRangeCheck(Offset);
+   {checkKeyIndex(Index);
+    checkSuffixRange(Offset);
     final Int i = physicalKeyIndex(Index, Offset);                                                                      // Physical key to set
     new RemoteExecution(at, computables(i, Value, mainMemoryRef))
      {void remoteExecutionBody()
@@ -301,13 +300,13 @@ class Slots extends Program                                                     
    }
 
   void putKeyValues (Int Index, Int...Values)                                                                           // Set the elements of the suffix of a key to the specified values
-   {keyIndexCheck(Index);
-    suffixRangeCheck(Values.length-1);
+   {checkKeyIndex(Index);
+    checkSuffixRange(Values.length-1);
     for(int i = 0; i < Values.length; ++i) putKeyValue(Index, i, Values[i]);
    }
 
   void delKeyValues (Int Index)                                                                                         // Delete the elements of the suffix of a key. This method is not necessary in actual use because it is easier to mark the key as not in use and leave the contents as is
-   {keyIndexCheck(Index);
+   {checkKeyIndex(Index);
     for(int i = 0; i < suffixSize; ++i) putKeyValue(Index, i, Zero);
    }
 
@@ -367,16 +366,16 @@ class Slots extends Program                                                     
 
   Bit                   full ()             {return fullSlots();}                                                       // Are the slots full, overridden by a node to ask remotely
   Bit              fullSlots ()             {return usedKeys.full ();}                                                  // The number of bits in the bitset slots is either equal to or greater than the number of slots so we cannot rely on them being simultaneously full
-//Int           maxNumberOfKeys ()             {return NumberOfKeys;}                                               // The number of references in the slots definition
-  int    numberOfSlotsToKeys ()             {return maxNumberOfKeys<<1;}                                            // Number of slots from number of refs
-  int    redistributionWidth ()             {return (int)java.lang.Math.sqrt(maxNumberOfKeys);}                     // Redistribute if the next slot is further than this
+//Int           maxNumberOfKeys ()             {return NumberOfKeys;}                                                   // The number of references in the slots definition
+  int    numberOfSlotsToKeys ()             {return maxNumberOfKeys<<1;}                                                // Number of slots from number of refs
+  int    redistributionWidth ()             {return (int)java.lang.Math.sqrt(maxNumberOfKeys);}                         // Redistribute if the next slot is further than this
 
   Bint             firstSlot ()             {return usedSlotsToKeys.firstOne();}                                        // First slot
   Bint              nextSlot (Int Pos)      {return usedSlotsToKeys.nextOne(Pos);}                                      // Next slot
   Bint              prevSlot (Int Pos)      {return usedSlotsToKeys.prevOne(Pos);}                                      // Previous slot
   Bint  locateFirstUnusedKey ()             {return usedKeys.firstZero();}                                              // Absolute position of the first unused key
 
-  Int                   count ()            {return countSlots();}                                                      // Count the active keys in the slots, overridden by a node to label the count for the node
+  Int                  count ()             {return countSlots();}                                                      // Count the active keys in the slots, overridden by a node to label the count for the node
 
   Int countSlots ()                                                                                                     // The number of active keys in the slots
    {final Int c = new Int("count slots");
@@ -515,7 +514,10 @@ class Slots extends Program                                                     
    {for (int i : range(Slots.length)) putSlotToKeys(new Int(Slots[i]), new Int(i+1));
    }
 
-  void setSlotAndKey (Int P, Int Q, Int K) {setSlotAndKey(P, Q, 0, K);}                                                 // Set a key and a slot to point to the key
+  void setSlotAndKey (Int P, Int Q, Int...K)                                                                            // Set a key and a slot to point to the key
+   {if (immediate() && K.length != suffixSize) stopIn("Wromg number of keys for slots:", K.length, suffixSize);
+    for(int i = 0; i < K.length; ++i) setSlotAndKey(P, Q, i, K[i]);
+   }
 
   void setSlotAndKey (Int P, Int Q, int Offset, Int K)                                                                  // Set a key at a given offset in a block of physical keys representing one logical key, and a slot to point to the start of the block
    {new RemoteExecution(at, computables(P, Q, K, mainMemoryRef))
@@ -546,14 +548,6 @@ class Slots extends Program                                                     
     final Int K = getKeyValue(k);                                                                                       // Value of key being moved
     deleteSlotAndKey(S);                                                                                                // Remove source
     setSlotAndKey(T, k, K);                                                                                             // Reinsert source at target
-   }
-
-  void moveKey (Bint T, Bint S, Bit Continue)                                                                           // Move a key from the source position to the target position
-   {final Int s = getKeyToSlotIndex(S.i());                                                                             // The slot referencing the key
-    final Int q = getKeyValue(S.i());                                                                                   // The value of the key
-    deleteSlotAndKey(s);                                                                                                // Delete the slot and its associated key
-    setSlotAndKey(s, T.i(), q);                                                                                         // Reinsert the key
-    Continue.set(true);                                                                                                 // Continue moving keys
    }
 
   void copy (Slots Source) {mainMemoryRef.copy(Source.mainMemoryRef, size());}                                          // Copy source into this
@@ -590,10 +584,10 @@ class Slots extends Program                                                     
      };
    }
 
-  void compactKeysLeft  (CompactData CompactData) {compactKeys(true,  CompactData);}                                    // Compact the keys to the left using as few moves as possible while allowing the caller to observe the moves made
-  void compactKeysRight (CompactData CompactData) {compactKeys(false, CompactData);}                                    // Compact the keys to the right using as few moves as possible while allowing the caller to observe the moves made
+  void compactKeysLeft  () {compactKeys(true );}                                                                        // Compact the keys and their associated data to the left using as few moves as possible
+  void compactKeysRight () {compactKeys(false);}                                                                        // Compact the keys and their associated data to the right using as few moves as possible
 
-  private void compactKeys (boolean Left, CompactData CompactData)                                                      // Compact the keys to the left if Left, else to the right, using as few moves as possible while allowing the caller to observe the moves made
+  private void compactKeys (boolean Left)                                                                               // Compact the keys to the left if Left, else to the right, using as few moves as possible
    {new RemoteExecution(at, computables(mainMemoryRef))
      {void remoteExecutionBody()
        {new If (emptySlots().flip())                                                                                    // Keys cannot be compacted if the slots are full or empty
@@ -602,15 +596,23 @@ class Slots extends Program                                                     
              {void Then()
                {new For(NumberOfKeys)                                                                                   // No need to make any more than this number of moves
                  {void body(Int Index, Bit Continue)
-                   {final Bint k = Left ? usedKeys.firstZero() : usedKeys.lastZero();                                   // First empty key from the left, or last empty key from the right
-                    final Bint K = Left ? usedKeys.lastOne()   : usedKeys.firstOne();                                   // Furthest used key so we get the longest possible move
-                    new If (Left ? K.i().gt(k.i()) : K.i().lt(k.i()))                                                   // Compaction possible
-                     {void Then()
-                       {moveKey(k, K, Continue);
-                        if (CompactData != null)                                                                        // Compact the data to match
-                         {CompactData.set(K.i(), k.i());
-                          CompactData.update();
-                         }
+                   {final Bint T = Left ? usedKeys.firstZero() : usedKeys.lastZero();                                   // First empty key slot from the left, or last empty key slot from the right is the target of the move
+                    final Bint S = Left ? usedKeys.lastOne()   : usedKeys.firstOne();                                   // Furthest used key slot so we get the longest possible move is the  source of the move
+                    new If (Left ? S.i().gt(T.i()) : S.i().lt(T.i()))                                                   // Compaction possible
+                     {void Then()                                                                                       // Move the keys from source position to target position
+                       {final Int s = getKeyToSlotIndex(S.i());                                                         // The slot referencing the key
+                        usedKeys.clear(S.i());                                                                          // Set source key as inactive
+                        usedKeys.set(  T.i());                                                                          // Set target key as active
+                        refSlotsToKeys.putInt(s, T.i());                                                                // Existing slot targets new key position
+                        refKeysToSlots.putInt(T.i(), s);                                                                // Target get key refers back to slots
+
+                        final Memory.Ref smr = refKeys.step(S.i().Up(configuration));                                   // Reference to source position
+                        final Memory.Ref tmr = refKeys.step(T.i().Up(configuration));                                   // Reference to target position
+                        tmr.copy(smr, suffixSize);                                                                      // Copy keys into compacted position
+                        final Int d = refData.getInt(S.i());                                                            // Data associated with key value of the key
+                        refData.putInt(T.i(), d);                                                                       // MOve data to match key
+
+                        Continue.set(true);                                                                             // Continue moving keys
                        }
                      };
                    }
@@ -731,32 +733,29 @@ class Slots extends Program                                                     
        }
      };
 
-    if (logicalKeySize == 1) putKeyValue(sk, sK);                                                                           // Leave splitting key in position so that the returned splitting key index can still refer to it, but the slot has been marked as free so it is only valid until it is overwritten
-    else for (int i : range(logicalKeySize)) putKeyValue(sk, i, sKs[i]);                                                    // Leave the whole splitting logical key in position on the same terms
+    if (logicalKeySize == 1) putKeyValue(sk, sK);                                                                       // Leave splitting key in position so that the returned splitting key index can still refer to it, but the slot has been marked as free so it is only valid until it is overwritten
+    else for (int i : range(logicalKeySize)) putKeyValue(sk, i, sKs[i]);                                                // Leave the whole splitting logical key in position on the same terms
     redistribute(Left, Right);                                                                                          // Redistribute the left and right slots.  A for loop is used so that the redistribution code is only generated once rather twice - once for each side
     return sk;                                                                                                          // Return the index of the splitting key
    }
 
 //D4 Merge                                                                                                              // Merge slots
 
-  Bit mergeFromRightEven (Slots Right) {return mergeFromRightEven(Right, null);}                                        // Merge the specified slots from the right without observing the results assuming there is enough room
-  Bit mergeFromRightEven (Slots Right, CompactData CompactData) {return mergeEven(this, Right, CompactData);}           // Merge the specified slots from the right assuming there is enough room
+  Bit mergeFromRightEven (Slots Right) {return mergeEven(this, Right);}                                                 // Merge the specified slots from the right without observing the key compaction process assuming there is enough room
+  Bit  mergeFromLeftEven (Slots Left)  {return mergeEven(Left, this);}                                                  // Merge the specified slots from the left without observing the key compaction process assuming there is enough room
 
-  Bit mergeFromLeftEven (Slots Left) {return mergeFromLeftEven(Left, null);}                                            // Merge the specified slots from the left without observing the results assuming there is enough room
-  Bit mergeFromLeftEven (Slots Left, CompactData CompactData) {return mergeEven(Left, this, CompactData);}              // Merge the specified slots from the left assuming there is enough room
+  private Bit mergeEven (Slots Left, Slots Right)                                                                       // Merge the left and right slots into whichever of them is this, assuming there is enough room
+   {final Int N = NumberOfSlotsToKeys;                                                                                  // Number of slots to keys as a constant
+    final Bit r = new Bit().clear();                                                                                    // Assume a merge is not possible
 
-  private Bit mergeEven (Slots Left, Slots Right, CompactData CompactData)                                              // Merge the left and right slots into whichever of them is this, assuming there is enough room
-   {final Int      N = NumberOfSlotsToKeys;                                                                             // Number of slots to keys as a constant
-    final Bit      r = new Bit().clear();                                                                               // Assume a merge is not possible
-
-    if (immediate() && Left.countSlots().i() + Right.countSlots().i() > maxNumberOfKeys)                                   // Make sure that there is enough room
+    if (immediate() && Left.countSlots().i() + Right.countSlots().i() > maxNumberOfKeys)                                // Make sure that there is enough room
      {stop("Too many keys to be inserted");
      }
     r.set(true);                                                                                                        // Able to merge
     Left .compactSlotsLeft();
     Right.compactSlotsRight();
-    Left .compactKeysLeft( CompactData);
-    Right.compactKeysRight(CompactData);
+    Left .compactKeysLeft();
+    Right.compactKeysRight();
 
     if (this == Left)                                                                                                   // Merge right into left: the right keys are compacted to the right, so they are copied at their own indexes
      {new ForCount (N.Sub(Right.countSlots()), N)
@@ -780,24 +779,21 @@ class Slots extends Program                                                     
     return new Bit(new Bit.Constant(), "r", r);
    }
 
-  Bit mergeFromRightOdd (Slots Right, Int Sk) {return mergeFromRightOdd(Right, Sk, null);}                              // Merge the specified slots from the right without observing the key compaction process assuming there is enough room
-  Bit mergeFromRightOdd (Slots Right, Int Sk, CompactData CompactData) {return mergeOdd(this, Right, Sk, CompactData);} // Merge the specified slots from the right observing the key compaction process assuming there is enough room
+  Bit mergeFromRightOdd (Slots Right, Int Sk) {return mergeOdd(this, Right, Sk);}                                       // Merge the specified slots from the right adding a splitting key
+  Bit  mergeFromLeftOdd (Slots Left,  Int Sk) {return mergeOdd(Left, this,  Sk);}                                       // Merge the specified slots from the left adding a splitting key
 
-  Bit mergeFromLeftOdd (Slots Left, Int Sk) {return mergeFromLeftOdd(Left, Sk, null);}                                  // Merge the specified slots from the left without observing the key compaction process assuming there is enough room
-  Bit mergeFromLeftOdd (Slots Left, Int Sk, CompactData CompactData) {return mergeOdd(Left, this, Sk, CompactData);}    // Merge the specified slots from the left observing the key compaction process assuming there is enough room
-
-  private Bit mergeOdd (Slots Left, Slots Right, Int Sk, CompactData CompactData)                                       // Merge the left and right slots into whichever of them is this and insert the splitting key, assuming there is enough room
+  private Bit mergeOdd (Slots Left, Slots Right, Int Sk)                                                                // Merge the left and right slots into whichever of them is this and insert the splitting key, assuming there is enough room
    {final Int      N = NumberOfSlotsToKeys;                                                                             // Number of slots to keys as a constant
     final Int     lc = Left.countSlots();
     final Bit      r = new Bit().clear();                                                                               // Assume a merge is not possible
 
-    if (immediate() && lc.i() + Right.countSlots().i() >= maxNumberOfKeys) stop("Too many keys to be inserted");           // Make sure that there is enough room for the existing keys and the splitting key that is being added
+    if (immediate() && lc.i() + Right.countSlots().i() >= maxNumberOfKeys) stop("Too many keys to be inserted");        // Make sure that there is enough room for the existing keys and the splitting key that is being added
 
     r.set(true);                                                                                                        // Able to merge
     Left .compactSlotsLeft();
     Right.compactSlotsRight();
-    Left .compactKeysLeft( CompactData);
-    Right.compactKeysRight(CompactData);
+    Left .compactKeysLeft();
+    Right.compactKeysRight();
 
     if (this == Left)                                                                                                   // Merge right into left: the right keys are compacted to the right, so they are copied at their own indexes
      {new ForCount (N.Sub(Right.countSlots()), N)
@@ -1548,67 +1544,54 @@ usedKeys :    .   X   .   X
 keys     :    0   1   0   2
 """);
 
-        final StringBuilder T = new StringBuilder();
-        final CompactData   t = new CompactData() {void update() {new I() {void a() {T.append(source.i()+"->"+target.i()+";");} boolean trace() {return false;}};}};
-
-        compactKeysLeft(t);
-        //stop(s);}};
-        ok(()->T, "3->0;");
+        compactKeysLeft();
+        //stop(s);
         s.check(s.printSlots(), """
 Slots    : size:  4, count:  2
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    0   0   0   0   0   0   1   0
-keysSlots:    7   6   0   0
+keysSlots:    7   6   0   7
 usedSlots:    .   .   .   .   .   .   X   X
 usedKeys :    X   X   .   .
-keys     :    2   1   0   0
+keys     :    2   1   0   2
 """);
 
-        final StringBuilder U = new StringBuilder();
-        final CompactData   u = new CompactData() {void update() {new I() {void a() {U.append(source.i()+"->"+target.i()+";");} boolean trace() {return false;}};}};
-        compactKeysRight(u);
+        compactKeysRight();
         //stop(s);
-        ok(()->U, "0->3;1->2;");
         s.check(s.printSlots(), """
 Slots    : size:  4, count:  2
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    0   0   0   0   0   0   2   3
-keysSlots:    0   0   6   7
+keysSlots:    7   6   6   7
 usedSlots:    .   .   .   .   .   .   X   X
 usedKeys :    .   .   X   X
-keys     :    0   0   1   2
+keys     :    2   1   1   2
 """);
 
-        final StringBuilder W = new StringBuilder();
-        final CompactData   w = new CompactData() {void update() {new I() {void a() {W.append(source.i()+"->"+target.i()+";");} boolean trace() {return false;}};}};
-        compactKeysLeft(w);
+        compactKeysLeft();
         compactSlotsLeft();
-        //stop(s);}};
-        ok(()->W, "3->0;2->1;");
+        //stop(s);
         s.check(s.printSlots(), """
 Slots    : size:  4, count:  2
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    1   0   0   0   0   0   0   0
-keysSlots:    1   0   0   0
+keysSlots:    1   0   6   7
 usedSlots:    X   X   .   .   .   .   .   .
 usedKeys :    X   X   .   .
-keys     :    2   1   0   0
+keys     :    2   1   1   2
 """);
 
-        final StringBuilder X = new StringBuilder();
-        final CompactData   x = new CompactData() {void update() {new I() {void a() {X.append(source.i()+"->"+target.i()+";");} boolean trace() {return false;}};}};
-        compactKeysRight(x);
+        compactKeysRight();
         compactSlotsRight();
-        //stop(s);}};
-        ok(()->X, "0->3;1->2;");
+        //stop(s);
         s.check(s.printSlots(), """
 Slots    : size:  4, count:  2
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    0   0   0   0   0   0   2   3
-keysSlots:    0   0   6   7
+keysSlots:    1   0   6   7
 usedSlots:    .   .   .   .   .   .   X   X
 usedKeys :    .   .   X   X
-keys     :    0   0   1   2
+keys     :    2   1   1   2
 """);
         execute();
        }
@@ -1789,10 +1772,10 @@ keys     :    2   1   4   3
 Slots    : size:  4, count:  2
 positions:    0   1   2   3   4   5   6   7
 slotsKeys:    0   3   0   0   0   2   0   0
-keysSlots:    0   0   5   1
+keysSlots:    6   7   5   1
 usedSlots:    .   X   .   .   .   X   .   .
 usedKeys :    .   .   X   X
-keys     :    0   0   4   3
+keys     :    3   4   4   3
 """);
         execute();
        }
@@ -1906,10 +1889,10 @@ keys     :    2   1   3   5   4
 Slots    : size:  5, count:  2
 positions:    0   1   2   3   4   5   6   7   8   9
 slotsKeys:    0   0   4   0   0   0   0   3   0   0
-keysSlots:    0   0   0   7   2
+keysSlots:    8   9   0   7   2
 usedSlots:    .   .   X   .   .   .   .   X   .   .
 usedKeys :    .   .   .   X   X
-keys     :    0   0   0   5   4
+keys     :    4   5   0   5   4
 """);
         execute();
        }
@@ -2886,7 +2869,8 @@ keys     :    0   0   0   0  20   1  30   2
 
   static void newTests()                                                                                                // Tests being worked on
    {oldTests();
-    test_keyPrefix(true);
+    //test_keyPrefix(true);
+    test_compact();
    }
 
 // perl -M"MakeWithPerl" -e"MakeWithPerl::makeWithPerl" -I/home/phil/perl/cpan/MakeWithPerl/lib -- --run  "/home/phil/btreeList/Slots.java" --javaHome "/home/phil/btreeList"
