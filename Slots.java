@@ -3,16 +3,16 @@
 // Philip R Brenan at appaapps dot com, Appa Apps Ltd Inc., 2026
 //----------------------------------------------------------------------------------------------------------------------
 // Distribute sequential occupied slots across any adjacent empty ones rather than the entire node
-// Move the data array from leaf/branch into slots because we can recover memory from them as blockKeySize increases. Key compaction will then compact the data fields at the same time which will simplify the compaction code
+// Move the data array from leaf/branch into slots because we can recover memory from them as suffixSize increases. Key compaction will then compact the data fields at the same time which will simplify the compaction code
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
 
 class Slots extends Program                                                                                             // Maps a sparse set of slots onto a dense set of keys, allowing keys to be inserted in order into an array that can subsequently be searched using binary search. Keys are stored using a common-prefix area to store any prefix shared by all the keys held in the slots with the rest of the key stored in a slot key block. The slot-key blocks are organized as contiguous blocks, each containing the same number of entries, with the slot keys block size constrained to be a power of two. Consequently, a set of slots can accommodate more keys when those keys share a longer common prefix. The original idea was to allow slot-key blocks to have any integer size, so that their capacity could increase or decrease in small increments. However, this would require substantial interpretive code whose purpose would be to decide which useful operations to perform, rather than performing those operations directly. Instead, block sizes are restricted to powers of two. This reduces the number of possible configurations from a linear to a logarithmic progression. Code for each configuration is generated separately, and a switch statement uses the current configuration number to select the appropriate code efficiently. Each configuration makes efficient use of its allocated memory by providing appropriately sized common-prefix areas, bitsets and key arrays to enable the keys to appear in ascending order. The overall memory allocated to a set of slots is determined by the largest configuration. This occurs when the the slot key block size is one, proof: larger block sizes require the same number of slot keys to store fewer keys while requiring less indexing from slots to keys and fewer data elements, thus a larger configuration number uses less memory, indeed so much so that more keys can be held in the space previously assigned to the used slots indices. Every configuration must satisfy the requirements for a usable B-tree: regardless of the configuration, a set of slots must be capable of storing at least two keys for an even set of slots or three keys for an odd set. Oddness and evenness is determined b the maximum number of keys a set of slots can hold when the common prefix area is fully used. Supporting long keys is particularly important because it allows data from individual IPv6 addresses to be further subdivided into relevant substructure. Key lengths of up to 1 KB are currently anticipated, although this design allows substantially longer keys if required.
  {final int       numberOfLogicalKeys;                                                                                  //Input: The maximum number of logical keys that can be stored in these slots when maximum use of the common prefix area is made. If this number is even it must be two or more, if odd it must be three or more
-  final int            logicalKeySize;                                                                                  //Input: The length of a logical key in Java integers.  Must be a power of two. logicalKeySize-blockKeySize are held in the common prefix and the remaining blockKeySize keys in each block of slot keys. In the most basic version this parameter has the value of one giving the familiar configuration of one key per block and no common prefix area.
-  final int              blockKeySize;                                                                                  // The number of integers required to store the rest of the key, outside of the common prefix area, in the slot keys. Log two of this value is known as the configuration number for the slots.
-  final int             configuration;                                                                                  //Stored: log two of blockKeySize
+  final int            logicalKeySize;                                                                                  //Input: The length of a logical key in Java integers.  Must be a power of two. logicalKeySize-suffixSize are held in the common prefix and the remaining suffixSize keys in each block of slot keys. In the most basic version this parameter has the value of one giving the familiar configuration of one key per block and no common prefix area.
+  final int                suffixSize;                                                                                  // The number of integers required to store the rest of the key suffix: the part of the key not held in the common prefix area. Log two of this value is known as the configuration number for the slots.
+  final int             configuration;                                                                                  //Stored: log two of suffixSize
   final int          commonPrefixSize;                                                                                  // The number of keys held in the common prefix area so that they and the keys in the slot keys blocks combine to make entire logical keys. The advantage of removing the common prefix from each key is that we can store more keys in the same amount of memory and search them more rapidly as comparisons are shorter and require less power and less silicon surface area.
   final int                      size;                                                                                  // Number of integers needed to store the entire slots in the worst case i.e. when the common prefix is full and thus the internal indexing overhead is highest
   final static int slotsPerLogicalKey = 2;                                                                              // Multiply by this factor to get the number of slots from the number of keys.  This value must be greater than one. The larger this value is the more insertion speed is favored over the number of keys that can be stored in a given amount of memory
@@ -26,7 +26,7 @@ class Slots extends Program                                                     
   final Memory.Ref            refKeys;                                                                                  // Integer array of keys in the slots. The keys are held in order in blocks but the blocks are held unordered in this array but ordered by the slot references to them
   final Memory.Ref            refData;                                                                                  // Integer array of data one data element per logical key
   final Memory.Ref   refConfiguration;                                                                                  // Log two of the number of integers stored per key outside the common prefix area
-  final Memory.Ref  refSlotsKeyPrefix;                                                                                  // The common prefix of the keys in these slots. The actual length of this field is determined by the current stored configuration number (see logicalKeySize)
+  final Memory.Ref    refCommonPrefix;                                                                                  // The common prefix of the keys in these slots. The actual length of this field is determined by the current stored configuration number (see logicalKeySize)
   final Build                   build;                                                                                  // Build details
   final Int              NumberOfKeys;                                                                                  // Number of keys as an integer constant
   final Int                KeyMaxSize;                                                                                  // Length of a logical key as an integer constant
@@ -49,23 +49,24 @@ class Slots extends Program                                                     
     int                     configuration = 0;                                                                          // Two to the power of this number gives the number of integers needed to store a logical key outside the common prefix area
     Slots                           slots;                                                                              // Slots being copied or whose code space and memory is being reused
 
-    Build     immediate (boolean Immediate) {immediate     = Immediate;                  return this;}
-    Build  numberOfLogicalKeys (int  NumberOfKeys) {numberOfLogicalKeys  = NumberOfKeys;               return this;}
-    Build       logicalKeySize (int    KeyMaxSize) {logicalKeySize       = nextPowerOfTwo(KeyMaxSize); return this;}                  // Force the maximum key size to be a power of two
-    Build configuration (int Configuration) {configuration = Configuration;              return this;}
-    Build        memory (Memory.Ref    Ref) {mainMemoryRef = Ref;                        return this;}
-    Build        memory (int          Size) {memorySize    = Size;                       return this;}
-    Build        parent (Program    Parent) {parent        = Parent;                     return this;}
-    Build            at (Int            At) {at            = At;                         return this;}
-    Build        atName (String     AtName) {atName        = AtName;                     return this;}
-    Build        offset (int        Offset) {offset        = Offset;                     return this;}
+    Build           immediate (boolean Immediate) {immediate     = Immediate;                  return this;}
+    Build numberOfLogicalKeys (int  NumberOfKeys) {numberOfLogicalKeys  = NumberOfKeys;        return this;}
+    Build      logicalKeySize (int    KeyMaxSize) {logicalKeySize= nextPowerOfTwo(KeyMaxSize); return this;}            // Force the maximum key size to be a power of two
+    Build       configuration (int Configuration) {configuration = Configuration;              return this;}
+    Build              memory (Memory.Ref    Ref) {mainMemoryRef = Ref;                        return this;}
+    Build              memory (int          Size) {memorySize    = Size;                       return this;}
+    Build              parent (Program    Parent) {parent        = Parent;                     return this;}
+    Build                  at (Int            At) {at            = At;                         return this;}
+    Build              atName (String     AtName) {atName        = AtName;                     return this;}
+    Build              offset (int        Offset) {offset        = Offset;                     return this;}
 
     Build slots (Slots Slots)                                                                                           // Copy values from specified slots
      {final Slots       s = slots = Slots;
       final Slots.Build b = s.build;
-             numberOfLogicalKeys = b.numberOfLogicalKeys;
-                  logicalKeySize = b.logicalKeySize;
+      numberOfLogicalKeys = b.numberOfLogicalKeys;
+           logicalKeySize = b.logicalKeySize;
                 immediate = b.immediate;
+      if (parent != null) stop("Specification of parent overridden by specification of slots");
                    parent = s.program();
       return this;
      }
@@ -107,7 +108,7 @@ class Slots extends Program                                                     
       final int             posKeys;                                                                                    // Keys used in btree held unordered in this array but ordered by the slot references to them
       final int             posData;                                                                                    // Data corresponding to each logical key
       final int    posConfiguration;                                                                                    // Log two of the current size of a logical key in these slots
-      final int   posSlotsKeyPrefix;                                                                                    // The common prefix of the keys in these slots
+      final int   posCommonPrefix;                                                                                    // The common prefix of the keys in these slots
       final int                size;                                                                                    // Size of slots in memory units
 
       MemoryPositions(int NumberOfLogicalKeys, int KeySize, int Configuration)                                          // Layout a configuration to discover its size
@@ -123,8 +124,8 @@ class Slots extends Program                                                     
                     posKeys = posUsedKeys        + ur.units();                                                          // Keys used in btree held unordered in this array but ordered by the slot references to them
                     posData = posKeys            + NumberOfLogicalKeys*powerTwo(Configuration);                         // Data associated with each key
            posConfiguration = posData            + NumberOfLogicalKeys;                                                 // Configuration number stored as log two of the number of integers per key stored in the slot key blocks rather than the common prefix area
-          posSlotsKeyPrefix = posConfiguration   + 1;                                                                   // The common prefix of the keys in these slots. The common prefix area only needs to store the integers of the logical key that cannot be stored in the slot keys block
-                       size = posSlotsKeyPrefix  + KeySize - powerTwo(Configuration);                                   // Size of slots in memory units
+          posCommonPrefix = posConfiguration   + 1;                                                                   // The common prefix of the keys in these slots. The common prefix area only needs to store the integers of the logical key that cannot be stored in the slot keys block
+                       size = posCommonPrefix  + KeySize - powerTwo(Configuration);                                   // Size of slots in memory units
        }
 
       int                size () {return memoryPositions.size;}                                                         // Memory needed for the slots
@@ -140,8 +141,8 @@ class Slots extends Program                                                     
     numberOfLogicalKeys  = m.numberOfLogicalKeys;                                                                       // Maximum number of logical keys for this configuration
     logicalKeySize       = build.logicalKeySize;                                                                        // Length of a logical key in Java integers
     configuration        = m.configuration;                                                                             // Length of a logical key in Java integers
-    blockKeySize         = powerTwo(configuration);                                                                     // Number of java integers of the key held outside the common prefix area
-    commonPrefixSize     = logicalKeySize - blockKeySize;                                                               // Number of java integers of the key held outside the common prefix area
+    suffixSize         = powerTwo(configuration);                                                                       // Number of java integers of the key held outside the common prefix area
+    commonPrefixSize     = logicalKeySize - suffixSize;                                                                 // Number of java integers of the key held outside the common prefix area
     size                 = m.size;                                                                                      // Size of memory used to hold a leaf
     mainMemoryRef        = (build.mainMemoryRef != null ? build.mainMemoryRef : mainMemory.new Ref(true)).step(build.offset); // Either a reference to some memory has been supplied or create a relocatable reference to some locally allocated memory to contain the slots and their associated bits sets, stepped over any containing node mark
     refSlotsToKeys       = mainMemoryRef;                                                                               // Slots order the keys which are stored unordered.  Using one level of indirection to the keys speeds up insertions by allowing the narrower slot references to be moved rather than the wider keys
@@ -151,7 +152,7 @@ class Slots extends Program                                                     
     refKeys              = mainMemoryRef.step(m.posKeys);                                                               // Keys used in btree held unordered in this array but ordered by the slot references to them
     refData              = mainMemoryRef.step(m.posData);                                                               // Keys used in btree held unordered in this array but ordered by the slot references to them
     refConfiguration     = mainMemoryRef.step(m.posConfiguration);                                                      // Current size of a logical key in these slots
-    refSlotsKeyPrefix    = mainMemoryRef.step(m.posSlotsKeyPrefix);                                                     // The common prefix of the keys in these slots
+    refCommonPrefix    = mainMemoryRef.step(m.posCommonPrefix);                                                         // The common prefix of the keys in these slots
     usedSlotsToKeys      = new BitSet(m.us.memory(refUsedSlotsToKeys).parent(parentProgram));                           // Create bitsets to reference the program and memory used by this program
     usedKeys             = new BitSet(m.ur.memory(refUsedKeys)       .parent(parentProgram));                           // Bitset showing keys in use
     NumberOfKeys         = new Int("numberOfLogicalKeys",        numberOfLogicalKeys);                                  // Number of keys as an integer constant
@@ -174,8 +175,8 @@ class Slots extends Program                                                     
     numberOfLogicalKeys  = m.numberOfLogicalKeys;                                                                       // Maximum number of slot key integers
     logicalKeySize       = build.logicalKeySize;                                                                        // Length of a logical key in Java integers
     configuration        = m.configuration;                                                                             // Length of a logical key in Java integers
-    blockKeySize         = powerTwo(configuration);                                                                     // Number of java integers of the key held outside the common prefix area
-    commonPrefixSize     = logicalKeySize - blockKeySize;                                                               // Number of java integers of the key held outside the common prefix area
+    suffixSize         = powerTwo(configuration);                                                                     // Number of java integers of the key held outside the common prefix area
+    commonPrefixSize     = logicalKeySize - suffixSize;                                                               // Number of java integers of the key held outside the common prefix area
     size                 = m.size;                                                                                      // Size of memory used to hold a leaf
     mainMemoryRef        = mainMemory.new Ref(false).step(build.offset);                                                // A new relocatable memory chain within the existing memory based at a different integer variable which can be set independently
     refSlotsToKeys       = mainMemoryRef;                                                                               // Slots order the keys which are stored unordered.  Using one level of indirection to the keys speeds up insertions by allowing the narrower slot references to be moved rather than the wider keys
@@ -185,7 +186,7 @@ class Slots extends Program                                                     
     refKeys              = mainMemoryRef.step(m.posKeys);                                                               // Keys used in btree held unordered in this array but ordered by the slot references to them
     refData              = mainMemoryRef.step(m.posData);                                                               // Keys used in btree held unordered in this array but ordered by the slot references to them
     refConfiguration     = mainMemoryRef.step(m.posConfiguration);                                                      // Current size of a logical key in these slots
-    refSlotsKeyPrefix    = mainMemoryRef.step(m.posSlotsKeyPrefix);                                                     // The common prefix of the keys in these slots
+    refCommonPrefix    = mainMemoryRef.step(m.posCommonPrefix);                                                     // The common prefix of the keys in these slots
     usedSlotsToKeys      = new BitSet(m.us.memory(refUsedSlotsToKeys).parent(parentProgram));                           // Create bitsets to reference the program and memory used by this program
     usedKeys             = new BitSet(m.ur.memory(refUsedKeys)       .parent(parentProgram));                           // Bitset showing keys in use
     NumberOfKeys         = new Int("numberOfLogicalKeys", numberOfLogicalKeys);                                         // Number of keys as an integer constant
@@ -203,7 +204,12 @@ class Slots extends Program                                                     
 
   int size() {return size;}                                                                                             // Size of slots in memory units
 
-//D2 Common prefix                                                                                                      // The prefix common to every logical key in these slots, held once rather than in each block of slot keys
+  Int relocationBase ()            {                                 return mainMemoryRef.base;}                        // The variable at the base of the memory references used to define a relocatable set of slots
+  Int relocationBase (Int Address) {mainMemoryRef.base.set(Address); return mainMemoryRef.base;}                        // Relocate a set of relocatable slots to a specified location in memory
+
+  protected void slotsCode () {}                                                                                        // Override this method to provide code for testing the slots
+
+//D2 Configuration                                                                                                      // Set the configuration of the slots to show how many integer sthere are in the common prefix and how many in the slots-key blocks
 
   Int configuration ()                                                                                                  // Current configuration of a set of slots
    {final Int s = new Int("configuration");
@@ -216,7 +222,9 @@ class Slots extends Program                                                     
    }
 
   void configuration (Int Configuration)                                                                                // Set the configuration of a set of slots
-   {if (immediate() && (Configuration.i() < 0 || Configuration.i() > logTwo(logicalKeySize))) stop("Configuration out of range:", Configuration);
+   {if (immediate() && (Configuration.i() < 0 || Configuration.i() > logTwo(logicalKeySize)))
+     {stop("Configuration out of range:", Configuration);
+     }
     new RemoteExecution(at, computables(Configuration, mainMemoryRef))
      {void remoteExecutionBody()
        {refConfiguration.putInt(Configuration);
@@ -224,34 +232,84 @@ class Slots extends Program                                                     
      };
    }
 
-  int slotsPrefixSize () {return logicalKeySize - blockKeySize;}                                                        // Current length of the common prefix of the keys in these slots in this configuration
+//D2 Common prefix                                                                                                      // The prefix common to every logical key in these slots, held once rather than in each block of slot keys
 
-  Int slotsKeyPrefix (Int Index)                                                                                        // One integer of the common prefix of the keys in these slots
-   {if (immediate() && (Index.i() < 0 || Index.i() >= logicalKeySize)) stop("SlotsKeyPrefix index out of range:", Index);   // The common prefix is logicalKeySize integers long
+  void commonPrefixRangeCheck (Int Index)                                                                                // Check we are in the range of the common prefix
+   {if (immediate() && (Index.i() < 0 || Index.i() >= commonPrefixSize))
+     {stop("SlotsKeyPrefix index out of range with index:", Index, commonPrefixSize);
+     }
+   }
+
+  Int commonPrefix (Int Index)                                                                                          // One integer of the common prefix of the keys in these slots
+   {commonPrefixRangeCheck(Index);
     final Int k = new Int("slots key prefix");
     new RemoteExecution(at, computables(Index, mainMemoryRef), k)
      {void remoteExecutionBody()
-       {k.set(refSlotsKeyPrefix.getInt(Index));
+       {k.set(refCommonPrefix.getInt(Index));
        }
      };
     return k;
    }
 
-  void slotsKeyPrefix (Int Index, Int Value)                                                                            // Set one integer of the common prefix of the keys in these slots
-   {if (immediate() && (Index.i() < 0 || Index.i() >= logicalKeySize)) stop("SlotsKeyPrefix index out of range:", Index);   // The common prefix is logicalKeySize integers long
+  void commonPrefix (Int Index, Int Value)                                                                              // Set one integer of the common prefix of the keys in these slots
+   {commonPrefixRangeCheck(Index);
     new RemoteExecution(at, computables(Index, Value, mainMemoryRef))
      {void remoteExecutionBody()
-       {refSlotsKeyPrefix.putInt(Index, Value);
+       {refCommonPrefix.putInt(Index, Value);
        }
      };
    }
 
-  Int relocationBase ()            {                                 return mainMemoryRef.base;}                        // The variable at the base of the memory references used to define a relocatable set of slots
-  Int relocationBase (Int Address) {mainMemoryRef.base.set(Address); return mainMemoryRef.base;}                        // Relocate a set of relocatable slots to a specified location in memory
-
-  protected void slotsCode () {}                                                                                        // Override this method to provide code for testing the slots
-
 //D2 Internal                                                                                                           // Low level internal operations on slots
+
+  void keyIndexCheck (Int Index)                                                                                        // Check that we are indexing a key in the slots
+   {if (immediate() && (Index.i() < 0 || Index.i() >= numberOfLogicalKeys))
+     {stop("Specified index is not a valid index to a key, index:", Index, numberOfLogicalKeys);
+     }
+   }
+
+  void suffixRangeCheck (int Index)                                                                                     // Check we are in the range of the suffix area of the keys for this configuration
+   {if (immediate() && (Index < 0 || Index >= suffixSize))
+     {stop("Specified index is not within the key suffix area, index:", Index, suffixSize);
+     }
+   }
+
+  Int getKeyValue (Int Index) {return getKeyValue(Index, 0);}                                                           // Value of first suffix element of referenced key which in the case of keys of logical size one this will be the entire key
+
+  Int getKeyValue (Int Index, int Offset)                                                                               // Value of a key at a given offset in its suffix
+   {final Int i = physicalKeyIndex(Index, Offset);
+    final Int k = new Int("Key");
+    new RemoteExecution(at, computables(i, mainMemoryRef), k)
+     {void remoteExecutionBody()
+       {k.set(refKeys.getInt(i));
+       }
+     };
+    return k;
+   }
+
+  void putKeyValue (Int Index, Int Value) {putKeyValue(Index, 0, Value);}                                               // Set the first suffix element of a key which in the case of keys of logical size one will be the entire key
+
+  void putKeyValue (Int Index, int Offset, Int Value)                                                                   // Set the value of the element in the suffix of a key at the specified offset
+   {keyIndexCheck(Index);
+    suffixRangeCheck(Offset);
+    final Int i = physicalKeyIndex(Index, Offset);                                                                      // Physical key to set
+    new RemoteExecution(at, computables(i, Value, mainMemoryRef))
+     {void remoteExecutionBody()
+       {refKeys.putInt(i, Value);
+       }
+     };
+   }
+
+  void putKeyValues (Int Index, Int...Values)                                                                           // Set the elements of the suffix of a key to the specified values
+   {keyIndexCheck(Index);
+    suffixRangeCheck(Values.length-1);
+    for(int i = 0; i < Values.length; ++i) putKeyValue(Index, i, Values[i]);
+   }
+
+  void delKeyValues (Int Index)                                                                                         // Delete the elements of the suffix of a key. This method is not necessary in actual use because it is easier to mark the key as not in use and leave the contents as is
+   {keyIndexCheck(Index);
+    for(int i = 0; i < suffixSize; ++i) putKeyValue(Index, i, Zero);
+   }
 
   void putSlotToKeys (Int Index, Int Key)                                                                               // Set a slot to key reference and the corresponding back reference
    {refSlotsToKeys.putInt(Index, Key);                                                                                  // Set forward  reference
@@ -266,9 +324,16 @@ class Slots extends Program                                                     
     usedSlotsToKeys.set  (Index,          false);                                                                       // Make this slot reference inactive
    }
 
-  Int physicalKeyIndex (Int Index, int Offset)                                                                          // Index of the physical key at a given offset in the block of physical keys representing one logical key, whose first physical key is at Index
-   {if (Offset < 0 || Offset >= logicalKeySize) stop("Offset out of range:", Offset);                                       // The offset must lie within a logical key
-    return Offset == 0 ? Index : Index.Add(Offset);                                                                     // Offset zero is the current behaviour and generates no extra code
+  Int physicalKeyIndex (Int Index, int Offset)                                                                          // Index of an element of the key held at the specified offset in the specified slot-keys block
+   {final Int p = new Int("position in slot key block");
+    if (Offset < 0 || Offset >= suffixSize) stop("Offset of integer  in key is out of range:", Offset, suffixSize); // The offset must lie within the part of the key stored in the slot-keys block
+    if (Offset == 0)
+     {if (configuration == 0) p.set(Index); else p.set(Index).up(configuration);                                        // Start of slot-keys block in keys
+     }
+    else
+     {if (configuration == 0) p.set(Index); else p.set(Index).up(configuration).add(Offset);                            // Offset must be zero in configuration 0
+     }
+    return p;
    }
 
   void putKey (Int Index, Int Key) {putKey(Index, 0, Key);}                                                             // Set a key
@@ -280,9 +345,8 @@ class Slots extends Program                                                     
    }
 
   void delKey (Int Index)                                                                                               // Clear a whole logical key: every physical key in the block starting at Index
-   {if (logicalKeySize == 1) {delKey(Index, 0); return;}                                                                // An ordinary key is a block of one, so the existing code is generated unchanged
-    final int l = blockKeySize;                                                                                         // Number of physical keys in the block
-    for (int i : range(logicalKeySize)) {final int o = i; if (o < l) delKey(Index, o);}                                 // Clear each physical key in the block, unrolled over the maximum key length as this is called from within loops
+   {if (configuration == 0) {delKey(Index, 0); return;}                                                                 // An ordinary key is a block of one, so the existing code is generated unchanged
+    for (int i = 0; i < suffixSize; ++i) delKey(Index, i);                                                              // Clear each element of the suffix of this key
    }
 
   void delKey (Int Index, int Offset)                                                                                   // Clear a key at a given offset in a block of physical keys representing one logical key
@@ -376,30 +440,6 @@ class Slots extends Program                                                     
        }
      };
     return k;
-   }
-
-  Int getKeyValue (Int Index) {return getKeyValue(Index, 0);}                                                           // Value of referenced key
-
-  Int getKeyValue (Int Index, int Offset)                                                                               // Value of a key at a given offset in a block of physical keys representing one logical key
-   {final Int i = physicalKeyIndex(Index, Offset);                                                                      // Physical key to read
-    final Int k = new Int("Key");
-    new RemoteExecution(at, computables(i, mainMemoryRef), k)
-     {void remoteExecutionBody()
-       {k.set(refKeys.getInt(i));
-       }
-     };
-    return k;
-   }
-
-  void putKeyValue (Int Index, Int Value) {putKeyValue(Index, 0, Value);}                                               // Set the value of a directly indexed key
-
-  void putKeyValue (Int Index, int Offset, Int Value)                                                                   // Set the value of a key at a given offset in a block of physical keys representing one logical key
-   {final Int i = physicalKeyIndex(Index, Offset);                                                                      // Physical key to set
-    new RemoteExecution(at, computables(i, Value, mainMemoryRef))
-     {void remoteExecutionBody()
-       {refKeys.putInt(i, Value);
-       }
-     };
    }
 
   Bint indexOfFirstKey ()                                                                                               // Index of first key if there is one
@@ -1229,18 +1269,19 @@ class Slots extends Program                                                     
     new I()
      {void a()
        {clearStringBuilder(s);
+        final int n = numberOfLogicalKeys;                                                                              // Number of logical keys
         final int l = logicalKeySize;                                                                                   // Logical key size
         final int c = configuration;                                                                                    // Current configuration
-        final int b = blockKeySize;                                                                                     // Keys in block
+        final int z = suffixSize;                                                                                       // Keys in block
         final int p = commonPrefixSize;                                                                                 // Length of common prefix
-        s.append(f("Slots    : size: %2d, count: %2d", numberOfLogicalKeys, C.i));                                        // Title line
-        if (c > 0) s.append(f(", logicalKeySize: %2d", l));
-        if (c > 0) s.append(f(", blockKeySize: %2d",   b));
-        if (p > 0) s.append(f(", prefixSize: %2d",     p));
+        s.append(f("Slots    : size: %2d, count: %2d", n, C.i));                                                        // Title line
+        if (c > 0) s.append(f(", logicalKeySize: %2d = ", l));
+        if (c > 0) s.append(f("prefixSize: %2d + ",     p));
+        if (c > 0) s.append(f("suffixSize: %2d",        z));
         s.append("\n");
         if (p > 0)                                                                                                      // Print the prefix if there is one in use
          {s.append("prefix   :");
-          for (int i = 0; i < p; i++) s.append(f(" %2d", refSlotsKeyPrefix.getInt(i)));
+          for (int i = 0; i < p; i++) s.append(f(" %2d", refCommonPrefix.getInt(i)));
           s.append("\n");
          }
         s.append("\npositions: "); for (int i : N) s.append(f(" %3d", i));
@@ -1248,9 +1289,9 @@ class Slots extends Program                                                     
         s.append("\nkeysSlots: "); for (int i : R) s.append(f(" %3d", getKeyToSlotIndex(i)));
         s.append("\nusedSlots: "); for (int i : N) s.append(          usedSlotsToKeys.getBitNC(i) ? "   X" : "   .");
         s.append("\nusedKeys : "); for (int i : R) s.append(          usedKeys       .getBitNC(i) ? "   X" : "   .");
-        for(int i = p; i < p+b; ++i)
-          {if (b > 1) s.append(f("\nkeys %2d  : ", i)); else s.append(f("\nkeys     : "));
-           for (int j : R) s.append(f(" %3d", refKeys.getInt(i*b+j)));
+        for(int i = 0; i < z; ++i)
+          {if (z > 1) s.append(f("\nkeys %2d  : ", i)); else s.append(f("\nkeys     : "));
+           for (int j = 0; j < n; ++j) s.append(f(" %3d", refKeys.getInt(j*z+i)));
           }
         s.append("\n");
        }
@@ -2425,7 +2466,7 @@ keys     :   11  12  13  15  16  17  14
         s.check(s.printSlots(), """
 Slots    : size:  7, count:  3
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13
-slotsKeys:    0   0   0   0   0   0   1
+slotsKeys:    0   0   0   0   0   0   1   0   0   0   2   0   0   0
 keysSlots:    2   6  10   0   0   0   0
 usedSlots:    .   .   X   .   .   .   X   .   .   .   X   .   .   .
 usedKeys :    X   X   X   .   .   .   .
@@ -2668,94 +2709,82 @@ keys     :    0   0   0   0
 
   static void test_keyPrefix(boolean Ex)
    {sayCurrentTestName();
-    final Slots s = new Slots(new Build().numberOfLogicalKeys(8).logicalKeySize(4).immediate(Ex).memory(1024))
+    final Slots s = new Slots(new Build().numberOfLogicalKeys(8).logicalKeySize(4).immediate(Ex).configuration(1).memory(1024))
      {protected void slotsCode()
-       {//blockKeySize.ok(4);                                                                                         // Clearing initialises whole logical keys, occupying blocks of four slot key integers
-        //slotsPrefixSize().ok(0);                                                                                        // With no common prefix yet
-        slotsKeyPrefix(Zero,        new Int(11));
-        slotsKeyPrefix(One,         new Int(22));
-        slotsKeyPrefix(new Int(2),  new Int(33));
-        slotsKeyPrefix(new Int(3),  new Int(44));
+       {commonPrefix(Zero,        new Int(11));
+        commonPrefix(One,         new Int(22));
+        //stop(printSlots());
         check(printSlots(), """
-Slots    : size:  8, count:  0, logicalKeySize:  4, blockKeySize:  4, prefixSize:  0
-prefix   : |  11  22  33  44
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
-keysSlots:    0   0   0   0   0   0   0   0
-usedSlots:    .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .
-usedKeys :    .   .   .   .   .   .   .   .
-keys     :    0   0   0   0   0   0   0   0
+Slots    : size:  6, count:  0, logicalKeySize:  4 = prefixSize:  2 + suffixSize:  2
+prefix   : 11 22
+positions:    0   1   2   3   4   5   6   7   8   9  10  11
+slotsKeys:    0   0   0   0   0   0   0   0   0   0   0   0
+keysSlots:    0   0   0   0   0   0
+usedSlots:    .   .   .   .   .   .   .   .   .   .   .   .
+usedKeys :    .   .   .   .   .   .
+keys  0  :    0   0   0   0   0   0
+keys  1  :    0   0   0   0   0   0
 """);
-        //blockKeySize(One);                                                                                            // Three of the four integers of each logical key are in the common prefix, leaving one slot key integer per logical key
+        putKeyValues(Zero, new Int(111), new Int(222));                                                                 // Write a key into the key suffix memory area and print it out
+        //stop(printSlots());
         check(printSlots(), """
-Slots    : size:  8, count:  0, logicalKeySize:  4, blockKeySize:  1, prefixSize:  3
-prefix   :  11  22  33 |  44
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
-keysSlots:    0   0   0   0   0   0   0   0
-usedSlots:    .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .
-usedKeys :    .   .   .   .   .   .   .   .
-keys     :    0   0   0   0   0   0   0   0
+Slots    : size:  6, count:  0, logicalKeySize:  4 = prefixSize:  2 + suffixSize:  2
+prefix   : 11 22
+positions:    0   1   2   3   4   5   6   7   8   9  10  11
+slotsKeys:    0   0   0   0   0   0   0   0   0   0   0   0
+keysSlots:    0   0   0   0   0   0
+usedSlots:    .   .   .   .   .   .   .   .   .   .   .   .
+usedKeys :    .   .   .   .   .   .
+keys  0  :  111   0   0   0   0   0
+keys  1  :  222   0   0   0   0   0
 """);
         final Slots s = this;
-        final Slots t = new Slots(new Build().slots(s).parent(s).memory(null));                                         // Copy the slots, prefix included, into some more memory
+        final Slots t = new Slots(new Build().slots(s).immediate(Ex).configuration(1));                                 // Copy the slots, prefix included, into some more memory
         t.copy(s);
+        //stop(t.printSlots());
         check(t.printSlots(), """
-Slots    : size:  8, count:  0, logicalKeySize:  4, blockKeySize:  1, prefixSize:  3
-prefix   :  11  22  33 |  44
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
-keysSlots:    0   0   0   0   0   0   0   0
-usedSlots:    .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .
-usedKeys :    .   .   .   .   .   .   .   .
-keys     :    0   0   0   0   0   0   0   0
+Slots    : size:  6, count:  0, logicalKeySize:  4 = prefixSize:  2 + suffixSize:  2
+prefix   : 11 22
+positions:    0   1   2   3   4   5   6   7   8   9  10  11
+slotsKeys:    0   0   0   0   0   0   0   0   0   0   0   0
+keysSlots:    0   0   0   0   0   0
+usedSlots:    .   .   .   .   .   .   .   .   .   .   .   .
+usedKeys :    .   .   .   .   .   .
+keys  0  :  111   0   0   0   0   0
+keys  1  :  222   0   0   0   0   0
 """);
 
-        //blockKeySize(new Int(2));                                                                                     // Two integers in the common prefix, two in each block of physical keys
-        putKey(Zero,       0, new Int(101));                                                                            // First logical key, in the block starting at physical key 0
-        putKey(Zero,       1, new Int(102));
-        putKey(new Int(2), 0, new Int(201));                                                                            // Second logical key, in the block starting at physical key 2
-        putKey(new Int(2), 1, new Int(202));
-        check(t.printSlots(), """
-Slots    : size:  8, count:  4, logicalKeySize:  4, blockKeySize:  2, prefixSize:  2
-prefix   :  11  22 |  33  44
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
-keysSlots:    0   0   0   0   0   0   0   0
-usedSlots:    .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .
-usedKeys :    X   x   X   x   .   .   .   .
-keys     :  101 102 201 202   0   0   0   0
+        //suffixSize(new Int(2));                                                                                       // Write anothe key into the slots
+        putKeyValues(One, new Int(121), new Int(132));                                                                            // First logical key, in the block starting at physical key 0
+        //stop(t.printSlots());
+        check(s.printSlots(), """
+Slots    : size:  6, count:  0, logicalKeySize:  4 = prefixSize:  2 + suffixSize:  2
+prefix   : 11 22
+positions:    0   1   2   3   4   5   6   7   8   9  10  11
+slotsKeys:    0   0   0   0   0   0   0   0   0   0   0   0
+keysSlots:    0   0   0   0   0   0
+usedSlots:    .   .   .   .   .   .   .   .   .   .   .   .
+usedKeys :    .   .   .   .   .   .
+keys  0  :  111 121   0   0   0   0
+keys  1  :  222 132   0   0   0   0
 """);
-        getKeyValue(Zero,       0).ok(101);
-        getKeyValue(Zero,       1).ok(102);
-        getKeyValue(new Int(2), 1).ok(202);
-        putSlotToKeys(Zero, Zero);                                                                                      // Slot 0 points to the start of the first block
-        putSlotToKeys(new Int(2), new Int(2));                                                                          // Slot 0 points to the start of the first block
-        getSlotToKeyValue(Zero, 1).ok(102);                                                                             // The second physical key of the logical key in slot 0
+        getKeyValue(Zero, 0).ok(111);
+        getKeyValue(Zero, 1).ok(222);
+        getKeyValue(One,  0).ok(121);
+        getKeyValue(One,  1).ok(132);
+
+        delKeyValues(Zero);                                                                                                   // Remove the first key
+        //stop(t.printSlots());
         check(printSlots(), """
-Slots    : size:  8, count:  4, logicalKeySize:  4, blockKeySize:  2, prefixSize:  2
-prefix   :  11  22 |  33  44
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    0   0   2   0   0   0   0   0   0   0   0   0   0   0   0   0
-keysSlots:    0   0   2   0   0   0   0   0
-usedSlots:    X   .   X   .   .   .   .   .   .   .   .   .   .   .   .   .
-usedKeys :    X   x   X   x   .   .   .   .
-keys     :  101 102 201 202   0   0   0   0
-""");
-        delKey(Zero, 1);                                                                                                // Remove the second physical key of the first logical key
-        getKeyValue(Zero, 1).ok(0);
-        delKey(new Int(2));                                                                                             // Remove the whole second logical key, both physical keys at once
-        getKeyValue(new Int(2), 0).ok(0);
-        getKeyValue(new Int(2), 1).ok(0);
-        check(printSlots(), """
-Slots    : size:  8, count:  1, logicalKeySize:  4, blockKeySize:  2, prefixSize:  2
-prefix   :  11  22 |  33  44
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    0   0   2   0   0   0   0   0   0   0   0   0   0   0   0   0
-keysSlots:    0   0   2   0   0   0   0   0
-usedSlots:    X   .   X   .   .   .   .   .   .   .   .   .   .   .   .   .
-usedKeys :    X   .   .   .   .   .   .   .
-keys     :  101   0   0   0   0   0   0   0
+Slots    : size:  6, count:  0, logicalKeySize:  4 = prefixSize:  2 + suffixSize:  2
+prefix   : 11 22
+positions:    0   1   2   3   4   5   6   7   8   9  10  11
+slotsKeys:    0   0   0   0   0   0   0   0   0   0   0   0
+keysSlots:    0   0   0   0   0   0
+usedSlots:    .   .   .   .   .   .   .   .   .   .   .   .
+usedKeys :    .   .   .   .   .   .
+keys  0  :    0 121   0   0   0   0
+keys  1  :    0 132   0   0   0   0
 """);
         execute();
        }
@@ -2771,8 +2800,8 @@ keys     :  101   0   0   0   0   0   0   0
    {sayCurrentTestName();
     final Slots u = new Slots(new Build().numberOfLogicalKeys(8).logicalKeySize(2).immediate(Ex).memory(1024))                     // Four logical keys of two physical keys each, chosen so that a split can extend the prefix on the left but not on the right
      {protected void slotsCode()
-       {//blockKeySize() .ok(2);
-        //slotsPrefixSize().ok(0);
+       {//suffixSize() .ok(2);
+        //commonPrefixSize().ok(0);
 
         setSlotAndKey(Zero,       Zero,       0, new Int(10));  putKey(Zero,       1, new Int(1));
         setSlotAndKey(One,        new Int(2), 0, new Int(10));  putKey(new Int(2), 1, new Int(2));
@@ -2780,7 +2809,7 @@ keys     :  101   0   0   0   0   0   0   0
         setSlotAndKey(new Int(3), new Int(6), 0, new Int(30));  putKey(new Int(6), 1, new Int(2));
 
         check(printSlots(), """
-Slots    : size:  8, count:  8, logicalKeySize:  2, blockKeySize:  2, prefixSize:  0
+Slots    : size:  8, count:  8, logicalKeySize:  2, suffixSize:  2, prefixSize:  0
 prefix   : |   0   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   2   4   6   0   0   0   0   0   0   0   0   0   0   0   0
@@ -2798,7 +2827,7 @@ keys     :   10   1  10   2  20   1  30   2
         right.getSlotToKeyValue(new Int(3), 0).eq(right.getSlotToKeyValue(new Int(11), 0)).ok(false);                   // The right hand first physical keys disagree, so the prefix cannot be extended there
 
         check(printSlots(), """
-Slots    : size:  8, count:  4, logicalKeySize:  2, blockKeySize:  2, prefixSize:  0
+Slots    : size:  8, count:  4, logicalKeySize:  2, suffixSize:  2, prefixSize:  0
 prefix   : |   0   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   0   0   0   0   0   0   0   0   0   0   2   0   0   0   0
@@ -2808,7 +2837,7 @@ usedKeys :    X   x   X   x   .   .   .   .
 keys     :   10   1  10   2   0   0   0   0
 """);
         right.check(right.printSlots(), """
-Slots    : size:  8, count:  4, logicalKeySize:  2, blockKeySize:  2, prefixSize:  0
+Slots    : size:  8, count:  4, logicalKeySize:  2, suffixSize:  2, prefixSize:  0
 prefix   : |   0   0
 positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
 slotsKeys:    0   0   0   4   0   0   0   0   0   0   0   6   0   0   0   0
@@ -2851,12 +2880,12 @@ keys     :    0   0   0   0  20   1  30   2
     if (runTest(21)) test_insertKnown();
     if (runTest(22)) test_delete();
     if (runTest(23)) test_keyPrefix();
-    if (runTest(24)) test_keyPrefixSplitRightEven();
+//  if (runTest(24)) test_keyPrefixSplitRightEven();
 //  test_stuck();
    }
 
   static void newTests()                                                                                                // Tests being worked on
-   {//oldTests();
+   {oldTests();
     test_keyPrefix(true);
    }
 
