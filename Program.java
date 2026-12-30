@@ -3379,9 +3379,12 @@ endmodule
          {case Bit        B -> {X.putInt(B.b() ? 1 : 0);}
           case Int        I -> {X.putInt(I.i());}
           case Bint       C -> {X.putInt(C.b.i ? 1 : 0); if (C.b.i) X.putInt(C.ii());}                                  // Send the associated integer only if it is valid
-          case Memory.Ref M -> {if (!M.zeroBase) X.putInt(M.base.i());                                                  // Send the memory base only for non zero base memory references
-                                else stopIn("Cannot pack zero reference memory base defined at:", M.traceBack, "\n=====\n");}
-          default     ->  stop("Unknown computable type: "+c);
+          case Memory.Ref M ->                                                                                          // Send the memory base only for non zero base memory references
+           {if (!M.zeroBase) X.putInt(M.base.i());
+            else stopIn("Cannot pack zero reference memory base defined at:", M.traceBack, "\n=====\n");
+           }
+          case WuiVar     V -> {for (int i = 0; i < V.size; ++i) X.putInt(V.get(i));}                                   // A wide unsigned integer
+          default           ->  stop("Unsupported computable type: "+c);
          }
        }
       X.putInt(0, X.position());                                                                                        // Insert length field at front
@@ -3417,6 +3420,7 @@ endmodule
                             final Int i = ints.elementAt(C.i.id); if   (valid != 0)    {i.v = true; i.i = X.getInt();}
                            }
             case Memory.Ref M -> {final Int i = ints.elementAt(M.base.id); i.v = true; i.i = X.getInt();}
+            case WuiVar     V -> {for (int i = 0; i < V.size; ++i) V.put(i, X.getInt());}                               // A wide unsigned integer
             default -> stop("Unknown computable type: "+c);
            }
          }
@@ -3425,10 +3429,13 @@ endmodule
       if (Instructions)                                                                                                 // Unpacking on the server just before executing the remote execution request
        {for (Computable c : Out)                                                                                        // Computables that are output are cleared to ensure that their values computed in previous remote executions do not become inadvertent defaults for their values in this remote execution
          {switch (c)
-           {case Bit  B -> {B.v = false; B.areas = 0;}
-            case Int  I -> {I.v = false; I.areas = 0;}
-            case Bint C -> {C.b.v = true; C.b.i = false; C.i.v = false; C.i.i = -1; C.b.areas = C.i.areas = 0;}         // Set the bit integer as invalid
-            default     -> {}
+           {case Bit    B -> {B.v = false; B.areas = 0;}
+            case Int    I -> {I.v = false; I.areas = 0;}
+            case Bint   C -> {C.b.v = true; C.b.i = false; C.i.v = false; C.i.i = -1; C.b.areas = C.i.areas = 0;}       // Set the bit integer as invalid
+            case WuiVar V ->
+             {for (int i = 0; i < V.size; ++i) {final Int w = V.words[i]; w.v = false; w.i = -1; w.areas = 0;}
+             }
+            default      -> {}
            }
          }
        }
@@ -3437,10 +3444,13 @@ endmodule
        {final int a = area.i();
         for (Computable c : Out)
          {switch (c)
-           {case Bit  B -> {B.areas   = setBit(B.areas, a);}
-            case Int  I -> {I.areas   = setBit(I.areas, a);}
-            case Bint C -> {C.b.areas = setBit(C.b.areas, a); C.i.areas = setBit(C.i.areas, a);}
+           {case Bit        B -> {B.areas   = setBit(B.areas, a);}
+            case Int        I -> {I.areas   = setBit(I.areas, a);}
+            case Bint       C -> {C.b.areas = setBit(C.b.areas, a); C.i.areas = setBit(C.i.areas, a);}
             case Memory.Ref M -> {}
+            case WuiVar     V ->
+             {for (int i = 0; i < V.size; ++i) {final Int w = V.words[i]; w.areas = setBit(w.areas, a);}
+             }
             default -> stop("Unknown computable type: "+c);
            }
           if (!areaToVar.containsKey(a)) areaToVar.put(a, new TreeSet<Computable>());                                   // Create the set of computables associated with this area if needed
