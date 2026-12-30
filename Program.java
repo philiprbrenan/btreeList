@@ -538,7 +538,7 @@ public class Program extends Test                                               
         case Int        i -> i.id;                                                                                      // Integer's own ID
         case Bint       b -> b.i.id;                                                                                    // Bint's underlying Int ID
         case Memory.Ref r -> r.base.id;                                                                                 // Reference's base Int ID
-        default -> {stop("unlnopwn class extending Computable"); yield -1;}                                             // Other classes are in error
+        default -> {stop("Unknown class extending Computable"); yield -1;}                                              // Other classes are in error
        };
      }
    }
@@ -2086,6 +2086,68 @@ endmodule
 
   void loadMemory (String File) {mainMemory.loadMemoryInstruction(File);}                                               // Load memory from a file
   void dumpMemory (String File) {mainMemory.dumpMemoryInstruction(File);}                                               // Save memory to a file
+
+//D2 Wide unsigned integers                                                                                             // Create wide unsigned integers from arrays of integers that later on can be used as keys
+
+  abstract class Wui                                                                                                    // A description of a generic wide unsigned integer backed in various ways
+   {final String name;                                                                                                  // The name of the wide unsigned integer
+    final int    size;                                                                                                  // The width of the wide unsigned integers measured in java integers
+
+    Wui(String Name, int Size) {name = Name; size = Size;}                                                              // Create a wide unsigned integer description
+
+    abstract int  get (int Offset);                                                                                     // Get a component of the unsigned wide integer that can fit into a java integer
+    abstract void put (int Offset, int Value);                                                                          // Set a component of the unsigned wide integer
+
+    public int compare(Wui Other)                                                                                       // Compare two wide unsigned integers
+     {if (size != Other.size)
+       {throw new IllegalArgumentException(f("Keys have different sizes: %2d, %2d", size, Other.size));
+       }
+      for (int i = 0; i < size; i++)                                                                                    //Compare each component
+       {int c = Integer.compareUnsigned(get(i), Other.get(i));
+        if (c > 0) return +i;                                                                                           // Greater than the other number at this component
+        if (c < 0) return -i;                                                                                           // Less than the other number at this component
+       }
+      return 0;
+     }
+   }
+
+  class WuiConstant extends Wui                                                                                         // A constant wide unsigned integer made of an array integers
+   {private final int[] words;                                                                                          // The wide integer is made from several integers
+
+    WuiConstant(String Name, int...Words)
+     {super(Name, Words.length);
+      words = new int[Words.length];
+      for(int i = 0; i < Words.length; ++i) words[i] = Words[i];
+     }
+
+    int  get (int Offset)             {return words[Offset];}                                                           // Get a component of the unsigned wide integer that can fit into a java integer
+    void put (int Offset, int Value)  {       words[Offset] = Value;}                                                   // Set a component of the unsigned wide integer
+   }
+
+  class WuiVar extends Wui implements Computable                                                                        // A variable wide unsigned integer made of an array integers
+   {private final Int[] words;                                                                                          // The wide integer is made from several integers
+
+    WuiVar(String Name, Int...Words)
+     {super(Name, Words.length);
+      words = new Int[Words.length];
+      for(int i = 0; i < Words.length; ++i) words[i] = new Int(Name+"["+i+"]").set(Words[i]);
+     }
+
+    int  get (int Offset)             {return words[Offset].i();}                                                       // Get a component of the unsigned wide integer that can fit into a java integer
+    void put (int Offset, int Value)  {       words[Offset].set(Value);}                                                // Set a component of the unsigned wide integer
+   }
+
+  class WuiRef extends Wui                                                                                              // A wide unsigned integer held in memory
+   {private final Memory.Ref words;                                                                                     // The wide integer is held at this location in memory
+
+    WuiRef(String Name, Memory.Ref Ref, int Width)                                                                      // Create a wide integer from constants
+     {super(Name, Width);
+      words = Ref;
+     }
+
+    int  get (int Offset)             {return words.getInt(Offset);}                                                    // Get a component of the unsigned wide integer that can fit into a java integer
+    void put (int Offset, int Value)  {       words.putInt(new Int(Offset), new Int(Value));}                           // Set a component of the unsigned wide integer
+   }
 
 //D1 Machine Code                                                                                                       // Generate machine code instructions to implement the program
 
