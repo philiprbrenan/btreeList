@@ -3429,13 +3429,14 @@ endmodule
       if (Instructions)                                                                                                 // Unpacking on the server just before executing the remote execution request
        {for (Computable c : Out)                                                                                        // Computables that are output are cleared to ensure that their values computed in previous remote executions do not become inadvertent defaults for their values in this remote execution
          {switch (c)
-           {case Bit    B -> {B.v = false; B.areas = 0;}
-            case Int    I -> {I.v = false; I.areas = 0;}
-            case Bint   C -> {C.b.v = true; C.b.i = false; C.i.v = false; C.i.i = -1; C.b.areas = C.i.areas = 0;}       // Set the bit integer as invalid
-            case WuiVar V ->
+           {case Bit        B -> {B.v = false; B.areas = 0;}
+            case Int        I -> {I.v = false; I.areas = 0;}
+            case Bint       C -> {C.b.v = true; C.b.i = false; C.i.v = false; C.i.i = -1; C.b.areas = C.i.areas = 0;}   // Set the bit integer as invalid
+            case Memory.Ref M -> {}
+            case WuiVar     V ->
              {for (int i = 0; i < V.size; ++i) {final Int w = V.words[i]; w.v = false; w.i = -1; w.areas = 0;}
              }
-            default      -> {}
+            default -> stop("Unknown computable type: "+c);
            }
          }
        }
