@@ -7,6 +7,7 @@
 // Reduce memory used by InstructionMatches
 // How many variables are actually used on the servers versus the client?
 // Create a pc(int target) to set the pc and change all program().pc = statements to use it
+// Remove check, Check and replace with TestResult
 package com.AppaApps.Silicon;                                                                                           // Btree in a block on the surface of a silicon chip.
 
 import java.util.*;
@@ -1323,13 +1324,12 @@ public class Program extends Test                                               
 
     Int ok (int Value)                                                                                                  // Check the integer. There is no corresponding check in Verilog other than the execution logs matching so there will be an empty instruction generated in the Verilog to "regulate the service"
      {final Int got = this;
-      new I()
+      new Itest()
        {void a()
          {if (!got.v) stop("Invalid Int being tested at:", executing().instructionLocation());
           Test.ok(i(), Value);
          }
         String v() {return "/* Int ok(int) */";}
-        boolean trace () {return false;}                                                                                // No need to test  under Verilog as long as all data accesses match
        };
       return this;
      }
@@ -1337,13 +1337,12 @@ public class Program extends Test                                               
     Int ok (Int Value)                                                                                                  // Test an Integer. The value expected and the value got must be valid during the Java execution because the Verilog execution deliberately removes this information on the basis that the Java code is definitive and so if the Verilog trace matches the Java trace the Verilog code is working correctly. The purpose of the validity bit is to internally track whether the integer was ever set during program execution, it is not to convey application information. If an integer with an attached validity bit is required in application logic then Bint should be used.  This feature does not exist in the Verilog code and so there will be an empty instruction generated in the Verilog to "regulate the service"
      {final Int got = this;
       if (immediate() && !Value.v) stop("Invalid expected Int has been supplied for testing");
-      new I()
+      new Itest()
        {void    a    ()
          {if (!got.v) stopIn("Invalid int id:", got.id, "name: '"+got.name+"' being tested. Defined at:", got.traceBack);
           Test.ok(got.i(), Value.i());
          }
         String v() {return "/* Int ok(Int) */";}
-        boolean trace () {return false;}
        };
       return this;
      }
@@ -2093,6 +2092,7 @@ endmodule
     final int    size;                                                                                                  // The width of the wide unsigned integers measured in java integers
     long        areas;                                                                                                  // The areas that contributed to this wide unsigned integer if it has been returned from memory
     boolean         v;                                                                                                  // Whether the wide unsigned integer is valid or not
+    final Int   index = new Int("Index");                                                                               // Index temporary variable
 
     Ui(String Name, int Size) {name = Name; size = Size;}                                                               // Create a wide unsigned integer description
 
@@ -2112,10 +2112,7 @@ endmodule
        {void body(Int Index, Bit Continue)
          {final Int a = get(Index), b = Other.get(Index);
           final Int c = new Int("comparison");                                                                          // Comparison state
-          new I()
-           {void a() {c.set(Integer.compareUnsigned(a.i(), b.i()));}
-            boolean trace() {return false;}
-           };
+          new Itest() {void a() {c.set(Integer.compareUnsigned(a.i(), b.i()));}};                                       // Set comparison result
           new If (c.gt(0))                                                                                              // Find an element greater so stop here as we now know the outcome of the comparison
            {void Then() {r.set(c);}
             void Else()
@@ -2134,63 +2131,44 @@ endmodule
 
     Ui assign (Ui Source)                                                                                               // Assign the referenced wide unsigned int to this one
      {Source.checkValid(); checkUiSize(Source);
-      final Int i = new Int("Index");
-      for (int j = 0; j < size; ++j) {i.set(j); put(i, Source.get(i));}                                                 // Copy from source to target
+      for (int i = 0; i < size; ++i) {index.set(i); put(index, Source.get(index));}                                     // Copy from source to target
       return this;
      }
 
-    public String toString()                                                                                            // Print a wide unsigned integer
-     {final StringBuilder s = new StringBuilder(f("Unsigned Integer: size: %2d, valid: %d\n", size, v ? 1 : 0));
+    TestResult printUi()                                                                                                // Print a wide unsigned integer
+     {final TestResult s = new TestResult();
+      s.append(f("Unsigned Integer: size: %2d, valid: %d\n", size, v ? 1 : 0));
       s.append(f("%5s  %5s\n", "#", "Value"));
-      final Int Index = new Int("Index");
-      for (int i = 0; i < size; i++) s.append(f("%5d  %5d\n", i, get(Index.set(i))));
-      return ""+s;
+      new ForCount(size)
+       {void body(Int Index)
+         {final Int v = get(Index);                                                                                     // Generates an instruction so cannot be placed inside another instruction
+          new Itest() {void a() {s.r.append(f("%5d  %5d\n", Index.i(), v.i()));}};                                      // Need to be inside a test instruction so that the parameters can be unwrapped
+         }
+       };
+      return s;
      }
    }
 
-  class UiConstant extends Ui                                                                                           // A constant wide unsigned integer made of an array integers
+  class UiVar extends Ui                                                                                                // A constant wide unsigned integer made of an array integers
    {private final Int[] words;                                                                                          // The wide integer is made from several integers
 
-    UiConstant (String Name, int...Words)
+    UiVar (String Name, int...Words)
      {super(Name, Words.length);
       v = true;
       words = new Int[Words.length];
-      for(int i = 0; i < Words.length; ++i) words[i] = new Int(Words[i]);
+      for (int i = 0; i < Words.length; ++i) words[i] = new Int(Words[i]);
      }
 
     Int  get (Int Offset)                                                                                               // Get a component of the unsigned wide integer that can fit into a java integer
      {final Int r = new Int("result");
-      new I()
-       {void a()
-         {r.ex(Int.Ops.set, words[Offset.i()]);
-         }
-        boolean trace() {return false;}
-       };
+      new Itest() {void a() {r.ex(Int.Ops.set, words[Offset.i()]);}};
       return r;
      }
 
     void put (Int Offset, Int Value)                                                                                    // Set a component of the unsigned wide integer
-     {new I()
-       {void a()
-         {words[Offset.i()].set(Value);
-         }
-        boolean trace() {return false;}
-       };
+     {new Itest() {void a() {words[Offset.i()].ex(Int.Ops.set, Value);}};
      }
    }
-
-//  class UiVar extends Ui implements Computable                                                                        // A variable wide unsigned integer made of an array integers
-//   {private final Int[] words;                                                                                          // The wide integer is made from several integers
-//
-//    UiVar(String Name, int Size)
-//     {super(Name, Size);
-//      words = new Int[Size];
-//      for(int i = 0; i < Size; ++i) words[i] = new Int(Name+"["+i+"]");
-//     }
-//
-//    int  get (int Offset)             {return words[Offset].i();}                                                       // Get a component of the unsigned wide integer that can fit into a java integer
-//    void put (int Offset, int Value)  {       words[Offset].set(Value);}                                                // Set a component of the unsigned wide integer
-//   }
 
   class UiRef extends Ui                                                                                              // A wide unsigned integer held in memory
    {private final Memory.Ref words;                                                                                     // The wide integer is held at this location in memory
@@ -2288,6 +2266,11 @@ endmodule
       return ""+s;                                                                                                      // Generated code
      }
    } // I
+
+  abstract class Itest extends I                                                                                        // Create a test instruction whoich ios expected to do some printing or other dbugging and consequently will become an empty instruction in the generated verilog. Obviously we do not want a lot of empty operations in the Verilog code so production code should not contain tests.
+   {Itest() {super(true);}
+    boolean trace() {return false;}
+   }
 
   final class Label                                                                                                     // Label jump targets in the program
    {int offset;                                                                                                         // The instruction location to which this label applies
@@ -3439,7 +3422,7 @@ endmodule
            {if (!M.zeroBase) X.putInt(M.base.i());
             else stopIn("Cannot pack zero reference memory base defined at:", M.traceBack, "\n=====\n");
            }
-          case UiConstant V -> {final Int i = new Int("index");                                                         // A wide unsigned integer
+          case UiVar V -> {final Int i = new Int("index");                                                         // A wide unsigned integer
                                 for (int j = 0; j < V.size; ++j) X.putInt(V.get(i.set(j)).i());}                        // A wide unsigned integer
           default           ->  stop("Unsupported computable type: "+c);
          }
@@ -3477,7 +3460,7 @@ endmodule
                             final Int i = ints.elementAt(C.i.id); if   (valid != 0)    {i.v = true; i.i = X.getInt();}
                            }
             case Memory.Ref M -> {final Int i = ints.elementAt(M.base.id); i.v = true; i.i = X.getInt();}
-            case UiConstant V -> {final Int i = new Int("index");                                                       // A wide unsigned integer
+            case UiVar V -> {final Int i = new Int("index");                                                       // A wide unsigned integer
                                   final Int v = new Int("value");
                                   for (int j = 0; j < V.size; ++j) V.put(i.set(j), v.set(X.getInt())); V.v = true;
                                  }
@@ -3493,7 +3476,7 @@ endmodule
             case Int        I -> {I.v = false; I.areas = 0;}
             case Bint       C -> {C.b.v = true; C.b.i = false; C.i.v = false; C.i.i = -1; C.b.areas = C.i.areas = 0;}   // Explicitly set the bit integer as invalid
             case Memory.Ref M -> {stopIn("Cannot return a memory base from remote memory");}                            // Each node is self contained and does not know about the contents of other nodes
-            case UiConstant V -> {V.v = false; V.areas = 0;}                                                            // Mark an output key as invalid
+            case UiVar V -> {V.v = false; V.areas = 0;}                                                            // Mark an output key as invalid
             default -> stop("Unknown computable type: "+c);
            }
          }
@@ -3507,7 +3490,7 @@ endmodule
             case Int        I -> {I.areas   = setBit(I.areas, a);}
             case Bint       C -> {C.b.areas = setBit(C.b.areas, a); C.i.areas = setBit(C.i.areas, a);}
             case Memory.Ref M -> {}                                                                                     // Memory references are not returned to prevent modes from storing information about the internal state of other nodes
-            case UiConstant V -> {V.areas   = setBit(V.areas, a);}
+            case UiVar V -> {V.areas   = setBit(V.areas, a);}
             default -> stop("Unknown computable type: "+c);
            }
           if (!areaToVar.containsKey(a)) areaToVar.put(a, new TreeSet<Computable>());                                   // Create the set of computables associated with this area if needed
@@ -3562,6 +3545,17 @@ endmodule
      }
 
     areaToVar.remove(primaryArea);                                                                                      // Remove the originally specified area now that all its computables have been invalidated and removed from their associated areas
+   }
+
+//D2 TestResult                                                                                                         // Test result
+
+  class TestResult                                                                                                      // Test execution results
+   {final StringBuilder r = new StringBuilder();
+    TestResult ()                 {new Itest() {void a() {clearStringBuilder(r);}};}                                    // Clear the test result
+    void concat (TestResult T)    {new Itest() {void a() {r.append(T.r);}};}                                            // Append a previous test result
+    void append (Object...O)      {new Itest() {void a() {r.append(saySb(O));}};}                                       // Append something to the test result
+    void     ok (String Expected) {new Itest() {void a() {Test.ok(""+r, Expected);}};}                                  // Check the test result is as expected
+    public String toString ()     {return ""+r;}
    }
 
 //D1 Tests                                                                                                              // Methods useful during testing of byte machine programs
@@ -4955,11 +4949,21 @@ Locks, size: 2
        {final Memory     m = mainMemory;
         final Memory.Ref a = m.new Ref(false).setBase(Zero);
         final Memory.Ref b = m.new Ref(false).setBase(new Int(10));
-        final UiConstant c = new UiConstant("c", 4, 3, 2, 1);
-        final UiRef     ra = new UiRef     ("r", a, 4);
-        final UiRef     rb = new UiRef     ("r", b, 4);
+        final UiVar      c = new UiVar( "c", 4, 3, 2, 1);
+        final UiVar      d = new UiVar( "d", 1, 1, 1, 1);
+        final UiRef     ra = new UiRef("ra", a, 4);
+        final UiRef     rb = new UiRef("rb", b, 4);
         ra.assign(c);
         rb.assign(ra);
+        d .assign(rb);
+        d.printUi().ok("""
+Unsigned Integer: size:  4, valid: 1
+    #  Value
+    0      4
+    1      3
+    2      2
+    3      1
+""");
         new I()
          {void a()
            {ok(printMainMemory(), """
@@ -5024,8 +5028,8 @@ Main Memory: 20
    }
 
   static void newTests()                                                                                                // Tests being worked on
-   {//oldTests();
-    test_ui();
+   {oldTests();
+    //test_ui();
    }
 
   public static void main(String[] args)                                                                                // Test if called as a program
