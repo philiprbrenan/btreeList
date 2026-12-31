@@ -896,7 +896,8 @@ public class Test                                                               
 
   static String writeFile (String FilePath, StringBuilder String)                                                       // Write a string builder to a file
    {try
-     {makePath(folderName(FilePath));
+     {final String p = folderName(FilePath);
+      if (p != null) makePath(p);
       Files.write(Paths.get(FilePath), String.toString().getBytes());
       filesWritten.add(FilePath);
      }
