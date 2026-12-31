@@ -199,7 +199,7 @@ public class Program extends Test                                               
     if (i != null)                                                                                                      // Problem because we are inside an instruction when we should be outside
      {final String s = immediate() ? "immediate" : "delayed";
       final StringBuilder m = new StringBuilder();
-      m.append("Allocation within an instruction while executing program: "+programName+"in mode: "+s);
+      m.append("Allocation within an instruction while executing program: "+programName+", in mode: "+s);
       if (clientServerMode())
        {m.append(", remote area: "+remoteExecutionArea()+", remoteExecutionMode: "+remoteExecutionMode());
        }
@@ -214,7 +214,7 @@ public class Program extends Test                                               
     if (i == null)                                                                                                      // Problem because we are outside an instruction when we should be inside
      {final String s = immediate() ? "immediate" : "delayed";
       final StringBuilder m = new StringBuilder();
-      m.append("Attempting to execute code outside an instruction in program: "+programName+"in mode: "+s);
+      m.append("Attempting to execute code outside an instruction in program: "+programName+", in mode: "+s);
       if (clientServerMode())
        {m.append(", remote area: "+remoteExecutionArea()+", remoteExecutionMode: "+remoteExecutionMode());
        }
@@ -1703,7 +1703,6 @@ public class Program extends Test                                               
       int getStart        () {in(); return base.i()+offset;}                                                            // Get the current location in memory indicated by this reference assuming we are inside an instruction
       Int getCurrentStart () {ai(); return address();}                                                                  // Get the current location in memory indicated by this reference assuming we are outside an instruction
 
-
       public String toString () {return "Ref: "+(base != null ? ""+base.i()+"+" : "")+offset;}                          // Print memory reference
      } // Ref
 
@@ -2089,73 +2088,121 @@ endmodule
 
 //D2 Wide unsigned integers                                                                                             // Create wide unsigned integers from arrays of integers that later on can be used as keys
 
-  abstract class Ui                                                                                                     // A description of a generic wide unsigned integer backed in various ways
+  abstract class Ui implements Computable                                                                               // A description of a generic wide unsigned integer backed in various ways
    {final String name;                                                                                                  // The name of the wide unsigned integer
     final int    size;                                                                                                  // The width of the wide unsigned integers measured in java integers
+    long        areas;                                                                                                  // The areas that contributed to this wide unsigned integer if it has been returned from memory
+    boolean         v;                                                                                                  // Whether the wide unsigned integer is valid or not
 
     Ui(String Name, int Size) {name = Name; size = Size;}                                                               // Create a wide unsigned integer description
 
-    abstract int  get (int Offset);                                                                                     // Get a component of the unsigned wide integer that can fit into a java integer
-    abstract void put (int Offset, int Value);                                                                          // Set a component of the unsigned wide integer
+    abstract Int  get (Int Offset);                                                                                     // Get a component of the unsigned wide integer that can fit into a java integer
+    abstract void put (Int Offset, Int Value);                                                                          // Set a component of the unsigned wide integer
 
-    void checkUiSize(Ui Other)                                                                                           // Compare width of two wide unsigned integers is identical
-     {if (size != Other.size)
-       {throw new IllegalArgumentException(f("Keys have different sizes: %2d, %2d", size, Other.size));
-       }
+    void checkValid () {if (immediate() && !v) stop("Key not set to a valid value");}                                   // Check a wide unsigned integer has been set to a valid value
+
+    void checkUiSize (Ui Other)                                                                                         // Compare width of two wide unsigned integers is identical
+     {if (immediate() && size != Other.size) stop("Keys have different sizes: ", size, Other.size);
      }
 
-    public int compare(Ui Other)                                                                                        // Compare two wide unsigned integers
-     {checkUiSize(Other);
-      for (int i = 0; i < size; i++)                                                                                    //Compare each component
-       {int c = Integer.compareUnsigned(get(i), Other.get(i));
-        if (c > 0) return +i;                                                                                           // Greater than the other number at this component
-        if (c < 0) return -i;                                                                                           // Less than the other number at this component
-       }
-      return 0;
+    Int compare (Ui Other)                                                                                              // Compare two wide unsigned integers
+     {checkValid(); Other.checkValid(); checkUiSize(Other);
+      final Int r = new Int("result").set(0);
+      new For(size)                                                                                                     // Compare each component
+       {void body(Int Index, Bit Continue)
+         {final Int a = get(Index), b = Other.get(Index);
+          final Int c = new Int("comparison");                                                                          // Comparison state
+          new I()
+           {void a() {c.set(Integer.compareUnsigned(a.i(), b.i()));}
+            boolean trace() {return false;}
+           };
+          new If (c.gt(0))                                                                                              // Find an element greater so stop here as we now know the outcome of the comparison
+           {void Then() {r.set(c);}
+            void Else()
+             {new If (c.lt(0))                                                                                          // Found an element less than so stop here as we know the result of the comparision
+               {void Then() {r.set(c);}
+                void Else() {Continue.set();}
+               };
+             }
+           };
+         }
+       };
+      return r;
      }
 
-    Ui assign(Ui Source)                                                                                                // Assign the referenced wide unsigned int to this one
-     {checkUiSize(Source);
-      for(int i = 0; i < size; ++i) put(i, Source.get(i));                                                              // Copy from source to target
+    Int leadingMatch (Ui Other) {return compare(Other).abs();}                                                          // How many of the leading elements match?
+
+    Ui assign (Ui Source)                                                                                               // Assign the referenced wide unsigned int to this one
+     {Source.checkValid(); checkUiSize(Source);
+      final Int i = new Int("Index");
+      for (int j = 0; j < size; ++j) {i.set(j); put(i, Source.get(i));}                                                 // Copy from source to target
+      return this;
+     }
+
+    public String toString()                                                                                            // Print a wide unsigned integer
+     {final StringBuilder s = new StringBuilder(f("Unsigned Integer: size: %2d, valid: %d\n", size, v ? 1 : 0));
+      s.append(f("%5s  %5s\n", "#", "Value"));
+      final Int Index = new Int("Index");
+      for (int i = 0; i < size; i++) s.append(f("%5d  %5d\n", i, get(Index.set(i))));
+      return ""+s;
      }
    }
 
   class UiConstant extends Ui                                                                                           // A constant wide unsigned integer made of an array integers
-   {private final int[] words;                                                                                          // The wide integer is made from several integers
-
-    UiConstant(String Name, int...Words)
-     {super(Name, Words.length);
-      words = new int[Words.length];
-      for(int i = 0; i < Words.length; ++i) words[i] = Words[i];
-     }
-
-    int  get (int Offset)             {return words[Offset];}                                                           // Get a component of the unsigned wide integer that can fit into a java integer
-    void put (int Offset, int Value)  {       words[Offset] = Value;}                                                   // Set a component of the unsigned wide integer
-   }
-
-  class UiVar extends Ui implements Computable                                                                        // A variable wide unsigned integer made of an array integers
    {private final Int[] words;                                                                                          // The wide integer is made from several integers
 
-    UiVar(String Name, Int...Words)
+    UiConstant (String Name, int...Words)
      {super(Name, Words.length);
+      v = true;
       words = new Int[Words.length];
-      for(int i = 0; i < Words.length; ++i) words[i] = new Int(Name+"["+i+"]").set(Words[i]);
+      for(int i = 0; i < Words.length; ++i) words[i] = new Int(Words[i]);
      }
 
-    int  get (int Offset)             {return words[Offset].i();}                                                       // Get a component of the unsigned wide integer that can fit into a java integer
-    void put (int Offset, int Value)  {       words[Offset].set(Value);}                                                // Set a component of the unsigned wide integer
+    Int  get (Int Offset)                                                                                               // Get a component of the unsigned wide integer that can fit into a java integer
+     {final Int r = new Int("result");
+      new I()
+       {void a()
+         {r.ex(Int.Ops.set, words[Offset.i()]);
+         }
+        boolean trace() {return false;}
+       };
+      return r;
+     }
+
+    void put (Int Offset, Int Value)                                                                                    // Set a component of the unsigned wide integer
+     {new I()
+       {void a()
+         {words[Offset.i()].set(Value);
+         }
+        boolean trace() {return false;}
+       };
+     }
    }
+
+//  class UiVar extends Ui implements Computable                                                                        // A variable wide unsigned integer made of an array integers
+//   {private final Int[] words;                                                                                          // The wide integer is made from several integers
+//
+//    UiVar(String Name, int Size)
+//     {super(Name, Size);
+//      words = new Int[Size];
+//      for(int i = 0; i < Size; ++i) words[i] = new Int(Name+"["+i+"]");
+//     }
+//
+//    int  get (int Offset)             {return words[Offset].i();}                                                       // Get a component of the unsigned wide integer that can fit into a java integer
+//    void put (int Offset, int Value)  {       words[Offset].set(Value);}                                                // Set a component of the unsigned wide integer
+//   }
 
   class UiRef extends Ui                                                                                              // A wide unsigned integer held in memory
    {private final Memory.Ref words;                                                                                     // The wide integer is held at this location in memory
 
-    UiRef(String Name, Memory.Ref Ref, int Width)                                                                      // Create a wide integer from constants
+    UiRef (String Name, Memory.Ref Ref, int Width)                                                                      // Create a wide integer from constants
      {super(Name, Width);
       words = Ref;
+      v = true;
      }
 
-    int  get (int Offset)             {return words.getInt(Offset);}                                                    // Get a component of the unsigned wide integer that can fit into a java integer
-    void put (int Offset, int Value)  {       words.putInt(new Int(Offset), new Int(Value));}                           // Set a component of the unsigned wide integer
+    Int  get (Int Offset)             {return words.getInt(Offset);}                                                    // Get a component of the unsigned wide integer that can fit into a java integer
+    void put (Int Offset, Int Value)  {       words.putInt(new Int(Offset), new Int(Value));}                           // Set a component of the unsigned wide integer
    }
 
 //D1 Machine Code                                                                                                       // Generate machine code instructions to implement the program
@@ -3392,7 +3439,8 @@ endmodule
            {if (!M.zeroBase) X.putInt(M.base.i());
             else stopIn("Cannot pack zero reference memory base defined at:", M.traceBack, "\n=====\n");
            }
-          case UiVar     V -> {for (int i = 0; i < V.size; ++i) X.putInt(V.get(i));}                                   // A wide unsigned integer
+          case UiConstant V -> {final Int i = new Int("index");                                                         // A wide unsigned integer
+                                for (int j = 0; j < V.size; ++j) X.putInt(V.get(i.set(j)).i());}                        // A wide unsigned integer
           default           ->  stop("Unsupported computable type: "+c);
          }
        }
@@ -3429,7 +3477,10 @@ endmodule
                             final Int i = ints.elementAt(C.i.id); if   (valid != 0)    {i.v = true; i.i = X.getInt();}
                            }
             case Memory.Ref M -> {final Int i = ints.elementAt(M.base.id); i.v = true; i.i = X.getInt();}
-            case UiVar     V -> {for (int i = 0; i < V.size; ++i) V.put(i, X.getInt());}                               // A wide unsigned integer
+            case UiConstant V -> {final Int i = new Int("index");                                                       // A wide unsigned integer
+                                  final Int v = new Int("value");
+                                  for (int j = 0; j < V.size; ++j) V.put(i.set(j), v.set(X.getInt())); V.v = true;
+                                 }
             default -> stop("Unknown computable type: "+c);
            }
          }
@@ -3440,11 +3491,9 @@ endmodule
          {switch (c)
            {case Bit        B -> {B.v = false; B.areas = 0;}
             case Int        I -> {I.v = false; I.areas = 0;}
-            case Bint       C -> {C.b.v = true; C.b.i = false; C.i.v = false; C.i.i = -1; C.b.areas = C.i.areas = 0;}   // Set the bit integer as invalid
-            case Memory.Ref M -> {}
-            case UiVar     V ->
-             {for (int i = 0; i < V.size; ++i) {final Int w = V.words[i]; w.v = false; w.i = -1; w.areas = 0;}
-             }
+            case Bint       C -> {C.b.v = true; C.b.i = false; C.i.v = false; C.i.i = -1; C.b.areas = C.i.areas = 0;}   // Explicitly set the bit integer as invalid
+            case Memory.Ref M -> {stopIn("Cannot return a memory base from remote memory");}                            // Each node is self contained and does not know about the contents of other nodes
+            case UiConstant V -> {V.v = false; V.areas = 0;}                                                            // Mark an output key as invalid
             default -> stop("Unknown computable type: "+c);
            }
          }
@@ -3457,10 +3506,8 @@ endmodule
            {case Bit        B -> {B.areas   = setBit(B.areas, a);}
             case Int        I -> {I.areas   = setBit(I.areas, a);}
             case Bint       C -> {C.b.areas = setBit(C.b.areas, a); C.i.areas = setBit(C.i.areas, a);}
-            case Memory.Ref M -> {}
-            case UiVar     V ->
-             {for (int i = 0; i < V.size; ++i) {final Int w = V.words[i]; w.areas = setBit(w.areas, a);}
-             }
+            case Memory.Ref M -> {}                                                                                     // Memory references are not returned to prevent modes from storing information about the internal state of other nodes
+            case UiConstant V -> {V.areas   = setBit(V.areas, a);}
             default -> stop("Unknown computable type: "+c);
            }
           if (!areaToVar.containsKey(a)) areaToVar.put(a, new TreeSet<Computable>());                                   // Create the set of computables associated with this area if needed
@@ -4128,40 +4175,6 @@ Main Memory: 10
   static void test_memoryCopy()
    {test_memoryCopy(true);
     test_memoryCopy(false);
-   }
-
-  static void test_ui(boolean Ex)
-   {sayCurrentTestName();
-    final Program P = new Program(new Build().immediate(Ex).memory(20))
-     {protected void code()
-       {final Memory     m = mainMemory;
-        final Memory.Ref a = m.new Ref(false).setBase(Zero);
-        final Memory.Ref b = m.new Ref(false).setBase(new Int(10));
-        final UiConstant c = new UiConstant("c", 4, 3, 2, 1);
-        final UiRef     ra = new UiRef     ("r", a, 4);
-        final UiRef     rb = new UiRef     ("r", b, 4);
-        final UiVar      v = new UiVar     ("v", 4);
-        ra.assign(c);
-        rb.assign(ra);
-        v.assign(rb);
-        new I()
-         {void a()
-           {ok(printMainMemory(), """
-Main Memory: 20
-   4     3    2    1   02    0    0    1    2    0    0  |
-   0     0    0    1    2    0    0    1    2    0    0  |
-""");
-           }
-          boolean trace() {return false;}
-         };
-        execute();
-       }
-     };
-   }
-
-  static void test_ui()
-   {test_ui(true);
-    test_ui(false);
    }
 
 //  static void test_memoryNegative(boolean Ex)                                                                         // Non negative values simplifies silicon compiler
@@ -4933,6 +4946,38 @@ Locks, size: 2
   static void test_switch()
    {          test_switch(true);
               test_switch(false);
+   }
+
+  static void test_ui(boolean Ex)
+   {sayCurrentTestName();
+    final Program P = new Program(new Build().immediate(Ex).memory(20))
+     {protected void code()
+       {final Memory     m = mainMemory;
+        final Memory.Ref a = m.new Ref(false).setBase(Zero);
+        final Memory.Ref b = m.new Ref(false).setBase(new Int(10));
+        final UiConstant c = new UiConstant("c", 4, 3, 2, 1);
+        final UiRef     ra = new UiRef     ("r", a, 4);
+        final UiRef     rb = new UiRef     ("r", b, 4);
+        ra.assign(c);
+        rb.assign(ra);
+        new I()
+         {void a()
+           {ok(printMainMemory(), """
+Main Memory: 20
+   0     4    3    2    1    0    0    0    0    0    0  |
+  10     4    3    2    1    0    0    0    0    0    0  |
+""");
+           }
+          boolean trace() {return false;}
+         };
+        execute();
+       }
+     };
+   }
+
+  static void test_ui()
+   {test_ui(true);
+    test_ui(false);
    }
 
   static void oldTests()                                                                                                // Tests thought to be in good shape
