@@ -2112,7 +2112,7 @@ endmodule
        {void body(Int Index, Bit Continue)
          {final Int a = get(Index), b = Other.get(Index);
           final Int c = new Int("comparison");                                                                          // Comparison state
-          new Itest() {void a() {c.set(Integer.compareUnsigned(a.i(), b.i()));}};                                       // Set comparison result
+          new Itest() {void a() {c.ex(Int.Ops.set, Integer.compareUnsigned(a.i(), b.i()));}};                           // Set comparison result
           new If (c.gt(0))                                                                                              // Find an element greater so stop here as we now know the outcome of the comparison
            {void Then() {r.set(c);}
             void Else()
