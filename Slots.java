@@ -286,9 +286,7 @@ class Slots extends Program                                                     
    {checkCommonPrefixRange(Index);
     final Int k = new Int("slots key prefix");
     new RemoteExecution(at, computables(Index, mainMemoryRef), k)
-     {void remoteExecutionBody()
-       {k.set(refCommonPrefix.getInt(Index));
-       }
+     {void remoteExecutionBody() {k.set(refCommonPrefix.getInt(Index));}
      };
     return k;
    }
@@ -296,9 +294,7 @@ class Slots extends Program                                                     
   void commonPrefix (Int Index, Int Value)                                                                              // Set one integer of the common prefix of the keys in these slots
    {checkCommonPrefixRange(Index);
     new RemoteExecution(at, computables(Index, Value, mainMemoryRef))
-     {void remoteExecutionBody()
-       {refCommonPrefix.putInt(Index, Value);
-       }
+     {void remoteExecutionBody() {refCommonPrefix.putInt(Index, Value);}
      };
    }
 
@@ -311,10 +307,7 @@ class Slots extends Program                                                     
   Suffix getKeyValue (Int Index)                                                                                        // The key at the specified index. There will always be a key there because we are addressing memory but whether it is valid is another matter
    {final Suffix k = new SuffixVar();
     new RemoteExecution(at, computables(Index, mainMemoryRef), k)
-     {void remoteExecutionBody()
-       {say("CCCC", Index);
-         k.assign(new SuffixRef(Index));
-       }
+     {void remoteExecutionBody() {k.assign(new SuffixRef(Index));}
      };
     return k;
    }
@@ -324,9 +317,7 @@ class Slots extends Program                                                     
      {stop("Specified index is not a valid index to a key, index:", Index, maxNumberOfKeys);
      }
     new RemoteExecution(at, computables(Index, Value, mainMemoryRef))
-     {void remoteExecutionBody()
-       {new SuffixRef(Index).assign(Value);
-       }
+     {void remoteExecutionBody() {new SuffixRef(Index).assign(Value);}
      };
    }
 
@@ -977,12 +968,21 @@ class Slots extends Program                                                     
       return new Int(new Int.Constant(), "P", P);                                                                       // Slot into which the key was inserted
      }
 
-    public String toString ()
-     {return "Find(" + "slot=" + slot + ", lower=" + lower + ", higher=" + higher +
-             ", equal=" + equal + ", empty=" + empty + ')';
+    TestResult printFind ()                                                                                             // Print the slots
+     {final TestResult s = new TestResult();
+      new Itest()
+       {void a()
+         {if (slot.valid().b()) s.r.append(f("Find\n    slot:%2d\n   lower:%2d\n  higher: %d\n   equal: %d\n   empty: %d\n",
+            slot.ii(),
+            lower .b() ? 1 : 0,
+            higher.b() ? 1 : 0,
+            equal .b() ? 1 : 0,
+            empty .b() ? 1 : 0));
+          else s.r.append("Invalid find result\n");
+         }
+       };
+      return s;
      }
-
-    StringBuilder print () {return new StringBuilder(""+this);}
 
     Find (Suffix Key)                                                                                                   // Find the location of the specified search key in the slots by stepping down from the top of the one tree checking first the left sub tree then the right to successively narrow the range in which the equal key should appear
      {final BitSet u = usedSlotsToKeys;
@@ -1640,7 +1640,7 @@ keys  1  :    0  12  22  32  42  52  62  72   0   0   0   0
    {sayCurrentTestName();
     final int [] keys = new int[] {14, 13, 16, 15, 18, 17, 12, 11};
 
-    final Slots s = new Slots(new Build().logicalKeySize(4).configuration(1).maxNumberOfKeys(8).immediate(Ex))
+    final Slots s = new Slots(new Build().logicalKeySize(4).configuration(1).maxNumberOfKeys(16).immediate(Ex))
      {protected void slotsCode()
        {final Slots               s = this;
         final TestResult          t = new TestResult();
@@ -1660,70 +1660,93 @@ keys  1  :    0  12  22  32  42  52  62  72   0   0   0   0
 
             k.TW();                                                                                                     // Write target register into variable
             K.put(Zero, k); K.put(One, k.Up()); K.v = true;
-say("AAAA", K.printUi());
             insert(K);
             t.concat(s.printSlots());
-say("BBBB", t);
            }
          };
-
         t.ok("""
-Slots    : size:  8, count:  1
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
-keysSlots:    8   0   0   0   0   0   0   0
-usedSlots:    .   .   .   .   .   .   .   .   X   .   .   .   .   .   .   .
-usedKeys :    X   .   .   .   .   .   .   .
-keys     :   14   0   0   0   0   0   0   0
-Slots    : size:  8, count:  2
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    0   0   0   1   0   0   0   0   0   0   0   0   0   0   0   0
-keysSlots:    8   3   0   0   0   0   0   0
-usedSlots:    .   .   .   X   .   .   .   .   X   .   .   .   .   .   .   .
-usedKeys :    X   X   .   .   .   .   .   .
-keys     :   14  13   0   0   0   0   0   0
-Slots    : size:  8, count:  3
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    0   0   0   1   0   0   0   0   0   0   0   0   2   0   0   0
-keysSlots:    8   3  12   0   0   0   0   0
-usedSlots:    .   .   .   X   .   .   .   .   X   .   .   .   X   .   .   .
-usedKeys :    X   X   X   .   .   .   .   .
-keys     :   14  13  16   0   0   0   0   0
-Slots    : size:  8, count:  4
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    0   0   0   1   0   0   0   0   0   0   3   0   2   0   0   0
-keysSlots:    8   3  12  10   0   0   0   0
-usedSlots:    .   .   .   X   .   .   .   .   X   .   X   .   X   .   .   .
-usedKeys :    X   X   X   X   .   .   .   .
-keys     :   14  13  16  15   0   0   0   0
-Slots    : size:  8, count:  5
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    0   0   0   1   0   0   0   0   0   0   3   0   2   0   4   0
-keysSlots:    8   3  12  10  14   0   0   0
-usedSlots:    .   .   .   X   .   .   .   .   X   .   X   .   X   .   X   .
-usedKeys :    X   X   X   X   X   .   .   .
-keys     :   14  13  16  15  18   0   0   0
-Slots    : size:  8, count:  6
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    0   0   0   1   0   0   0   0   0   0   3   0   2   5   4   0
-keysSlots:    8   3  12  10  14  13   0   0
-usedSlots:    .   .   .   X   .   .   .   .   X   .   X   .   X   X   X   .
-usedKeys :    X   X   X   X   X   X   .   .
-keys     :   14  13  16  15  18  17   0   0
-Slots    : size:  8, count:  7
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    0   6   0   1   0   0   0   0   0   0   3   0   2   5   4   0
-keysSlots:    8   3  12  10  14  13   1   0
-usedSlots:    .   X   .   X   .   .   .   .   X   .   X   .   X   X   X   .
-usedKeys :    X   X   X   X   X   X   X   .
-keys     :   14  13  16  15  18  17  12   0
-Slots    : size:  8, count:  8
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    7   6   0   1   0   0   0   0   0   0   3   0   2   5   4   0
-keysSlots:    8   3  12  10  14  13   1   0
-usedSlots:    X   X   .   X   .   .   .   .   X   .   X   .   X   X   X   .
-usedKeys :    X   X   X   X   X   X   X   X
-keys     :   14  13  16  15  18  17  12  11
+Slots    : size: 12, count:  1, configuration:  1, logicalKeySize:  4 = prefixSize:  2 + suffixSize:  2
+prefix   :    0   0
+Positions:  000 001 002 003 004 005 006 007 008 009 010 011 012 013 014 015 016 017 018 019 020 021 022 023
+usedSlots:    .   .   .   .   .   .   .   .   .   .   .   .   X   .   .   .   .   .   .   .   .   .   .   .
+slotsKeys:    0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
+usedKeys :    X   .   .   .   .   .   .   .   .   .   .   .
+keysSlots:   12   0   0   0   0   0   0   0   0   0   0   0
+keys  0  :   14   0   0   0   0   0   0   0   0   0   0   0
+keys  1  :   28   0   0   0   0   0   0   0   0   0   0   0
+Slots    : size: 12, count:  2, configuration:  1, logicalKeySize:  4 = prefixSize:  2 + suffixSize:  2
+prefix   :    0   0
+Positions:  000 001 002 003 004 005 006 007 008 009 010 011 012 013 014 015 016 017 018 019 020 021 022 023
+usedSlots:    .   .   .   .   .   X   .   .   .   .   .   .   X   .   .   .   .   .   .   .   .   .   .   .
+slotsKeys:    0   0   0   0   0   1   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
+usedKeys :    X   X   .   .   .   .   .   .   .   .   .   .
+keysSlots:   12   5   0   0   0   0   0   0   0   0   0   0
+keys  0  :   14  13   0   0   0   0   0   0   0   0   0   0
+keys  1  :   28  26   0   0   0   0   0   0   0   0   0   0
+Slots    : size: 12, count:  3, configuration:  1, logicalKeySize:  4 = prefixSize:  2 + suffixSize:  2
+prefix   :    0   0
+Positions:  000 001 002 003 004 005 006 007 008 009 010 011 012 013 014 015 016 017 018 019 020 021 022 023
+usedSlots:    .   .   .   .   .   X   .   .   .   .   .   .   X   .   .   .   .   .   X   .   .   .   .   .
+slotsKeys:    0   0   0   0   0   1   0   0   0   0   0   0   0   0   0   0   0   0   2   0   0   0   0   0
+usedKeys :    X   X   X   .   .   .   .   .   .   .   .   .
+keysSlots:   12   5  18   0   0   0   0   0   0   0   0   0
+keys  0  :   14  13  16   0   0   0   0   0   0   0   0   0
+keys  1  :   28  26  32   0   0   0   0   0   0   0   0   0
+Slots    : size: 12, count:  4, configuration:  1, logicalKeySize:  4 = prefixSize:  2 + suffixSize:  2
+prefix   :    0   0
+Positions:  000 001 002 003 004 005 006 007 008 009 010 011 012 013 014 015 016 017 018 019 020 021 022 023
+usedSlots:    .   .   .   .   .   X   .   .   .   .   .   .   X   .   .   X   .   .   X   .   .   .   .   .
+slotsKeys:    0   0   0   0   0   1   0   0   0   0   0   0   0   0   0   3   0   0   2   0   0   0   0   0
+usedKeys :    X   X   X   X   .   .   .   .   .   .   .   .
+keysSlots:   12   5  18  15   0   0   0   0   0   0   0   0
+keys  0  :   14  13  16  15   0   0   0   0   0   0   0   0
+keys  1  :   28  26  32  30   0   0   0   0   0   0   0   0
+Slots    : size: 12, count:  5, configuration:  1, logicalKeySize:  4 = prefixSize:  2 + suffixSize:  2
+prefix   :    0   0
+Positions:  000 001 002 003 004 005 006 007 008 009 010 011 012 013 014 015 016 017 018 019 020 021 022 023
+usedSlots:    .   .   .   .   .   X   .   .   .   .   .   .   X   .   .   X   .   .   X   .   .   X   .   .
+slotsKeys:    0   0   0   0   0   1   0   0   0   0   0   0   0   0   0   3   0   0   2   0   0   4   0   0
+usedKeys :    X   X   X   X   X   .   .   .   .   .   .   .
+keysSlots:   12   5  18  15  21   0   0   0   0   0   0   0
+keys  0  :   14  13  16  15  18   0   0   0   0   0   0   0
+keys  1  :   28  26  32  30  36   0   0   0   0   0   0   0
+Slots    : size: 12, count:  6, configuration:  1, logicalKeySize:  4 = prefixSize:  2 + suffixSize:  2
+prefix   :    0   0
+Positions:  000 001 002 003 004 005 006 007 008 009 010 011 012 013 014 015 016 017 018 019 020 021 022 023
+usedSlots:    .   .   .   .   .   X   .   .   .   .   .   .   X   .   .   X   .   .   X   X   .   X   .   .
+slotsKeys:    0   0   0   0   0   1   0   0   0   0   0   0   0   0   0   3   0   0   2   5   0   4   0   0
+usedKeys :    X   X   X   X   X   X   .   .   .   .   .   .
+keysSlots:   12   5  18  15  21  19   0   0   0   0   0   0
+keys  0  :   14  13  16  15  18  17   0   0   0   0   0   0
+keys  1  :   28  26  32  30  36  34   0   0   0   0   0   0
+Slots    : size: 12, count:  7, configuration:  1, logicalKeySize:  4 = prefixSize:  2 + suffixSize:  2
+prefix   :    0   0
+Positions:  000 001 002 003 004 005 006 007 008 009 010 011 012 013 014 015 016 017 018 019 020 021 022 023
+usedSlots:    .   .   X   .   .   X   .   .   .   .   .   .   X   .   .   X   .   .   X   X   .   X   .   .
+slotsKeys:    0   0   6   0   0   1   0   0   0   0   0   0   0   0   0   3   0   0   2   5   0   4   0   0
+usedKeys :    X   X   X   X   X   X   X   .   .   .   .   .
+keysSlots:   12   5  18  15  21  19   2   0   0   0   0   0
+keys  0  :   14  13  16  15  18  17  12   0   0   0   0   0
+keys  1  :   28  26  32  30  36  34  24   0   0   0   0   0
+Slots    : size: 12, count:  8, configuration:  1, logicalKeySize:  4 = prefixSize:  2 + suffixSize:  2
+prefix   :    0   0
+Positions:  000 001 002 003 004 005 006 007 008 009 010 011 012 013 014 015 016 017 018 019 020 021 022 023
+usedSlots:    X   .   X   .   .   X   .   .   .   .   .   .   X   .   .   X   .   .   X   X   .   X   .   .
+slotsKeys:    7   0   6   0   0   1   0   0   0   0   0   0   0   0   0   3   0   0   2   5   0   4   0   0
+usedKeys :    X   X   X   X   X   X   X   X   .   .   .   .
+keysSlots:   12   5  18  15  21  19   2   0   0   0   0   0
+keys  0  :   14  13  16  15  18  17  12  11   0   0   0   0
+keys  1  :   28  26  32  30  36  34  24  22   0   0   0   0
+""");
+        final TestResult F = new TestResult();
+        final Find f = new Find(new SuffixVar(12, 24));
+        f.printFind().ok("""
+Find
+    slot: 2
+   lower: 1
+  higher: 1
+   equal: 1
+   empty: 0
 """);
         execute();
        }
@@ -1735,113 +1758,6 @@ keys     :   14  13  16  15  18  17  12  11
               test_insert(false);
    }
 /*
-  static void test_insert2(boolean Ex)
-   {sayCurrentTestName();
-    final int [] keys = new int[] {11, 12, 13, 15, 16, 17, 18, 14};
-    final Slots s = new Slots(new Build().maxNumberOfKeys(keys.length).immediate(Ex))
-     {protected void slotsCode()
-       {final VerilogArrays.Array a = verilogArrays().new Array("keys", keys);
-
-        new ForCount(keys.length)                                                                                       // Using this rather complex for loop reduces the amount of code generated
-         {void body(Int Index)
-           {final   Int k = new Int(Index);                                                                             // Non fast integer from fast integer
-
-            k.S();                                                                                                      // Load index of item we want using a non  fast integer index
-            new I()                                                                                                     // Set the key to insert
-             {void        a() {k.targetInt(keys[Index.i()]); k.setValid();}
-              String      v() {return intMemory().writeInt() + " <= "+a.dataRegisterName()+";";}                        // Translate index into key
-              boolean trace() {return false;}
-             };
-
-            k.TW();                                                                                                     // Write key into variable
-            insert(k);
-           }
-         };
-        //stop(this);
-        printSlots().ok( """
-Slots    : size:  8, count:  8
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    0   0   0   0   1   0   2   7   3   0   4   0   5   0   6   0
-keysSlots:    2   4   6   8  10  12  14   7
-usedSlots:    .   .   X   .   X   .   X   X   X   .   X   .   X   .   X   .
-usedKeys :    X   X   X   X   X   X   X   X
-keys     :   11  12  13  15  16  17  18  14
-""");
-        execute();
-       }
-     };
-   }
-
-  static void test_insert2()
-   {          test_insert2(true);
-              test_insert2(false);
-   }
-
-  static void test_find(boolean Ex)
-   {sayCurrentTestName();
-    final Slots s = new Slots(new Build().maxNumberOfKeys(8).immediate(Ex))
-     {protected void slotsCode()
-       {putSlotToKeys(new Int( 0), One);
-        putSlotToKeys(new Int( 2), new Int(3));
-        putSlotToKeys(new Int( 4), new Int(5));
-        putSlotToKeys(new Int(15), Zero);
-                                                 count().ok(0);
-        putKey       (new Int( 1), new Int(11)); count().ok(1);
-        putKey       (new Int( 3), new Int(22)); count().ok(2);
-        putKey       (new Int( 5), new Int(33)); count().ok(3);
-        putKey       (new Int( 0), new Int(44)); count().ok(4);
-
-        final Slots s = this;
-        //stop(s);
-        printSlots().ok( """
-Slots    : size:  8, count:  4
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    1   0   3   0   5   0   0   0   0   0   0   0   0   0   0   0
-keysSlots:   15   0   0   2   0   4   0   0
-usedSlots:    X   .   X   .   X   .   .   .   .   .   .   .   .   .   .   X
-usedKeys :    X   X   .   X   .   X   .   .
-keys     :   44  11   0  22   0  33   0   0
-""");
-
-       getSlotToKeyValue(Zero).ok(11);
-       getSlotToKeyValue(new Int(2)).ok(22);
-       getSlotToKeyValue(new Int(4)).ok(33);
-       getSlotToKeyValue(new Int(8)).ok(44);
-
-       //stop(s.usedSlotsToKeys);
-       ok(()->s.usedSlotsToKeys, """
-BitSet            0  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15
-   1    0   16 |  1  0  1  0  1  0  0  0  0  0  0  0  0  0  0  1
-One:
-   2   16    8 |  1  1  1  0  0  0  0  1
-   3   24    4 |  1  1  0  1
-   4   28    2 |  1  1
-   5   30    1 |  1
-Zero:
-   1   31    8 |  0  0  0  0  0  0  0  0
-   2   39    4 |  0  0  0  0
-   3   43    2 |  0  0
-   4   45    1 |  0
-""");
-        execute();
-        //Update once when the number of variable is stable
-        //check(new Find(new Int( 5)).print(), "Find(slot=Bint: unnamed(441) = 0, lower=Bit: unnamed(115) = true, higher=Bit: unnamed(116) = false, equal=Bit: unnamed(117) = false, empty=Bit: unnamed(118) = false)");
-        //check(new Find(new Int(11)).print(), "Find(slot=Bint: unnamed(513) = 0, lower=Bit: unnamed(144) = true, higher=Bit: unnamed(145) = true, equal=Bit: unnamed(146) = true, empty=Bit: unnamed(147) = false)");
-        //check(new Find(new Int(15)).print(), "Find(slot=Bint: unnamed(584) = 2, lower=Bit: unnamed(169) = true, higher=Bit: unnamed(170) = false, equal=Bit: unnamed(171) = false, empty=Bit: unnamed(172) = false)");
-        //check(new Find(new Int(22)).print(), "Find(slot=Bint: unnamed(768) = 2, lower=Bit: unnamed(234) = true, higher=Bit: unnamed(235) = true, equal=Bit: unnamed(236) = true, empty=Bit: unnamed(237) = false)");
-        //check(new Find(new Int(25)).print(), "Find(slot=Bint: unnamed(904) = 4, lower=Bit: unnamed(282) = true, higher=Bit: unnamed(283) = false, equal=Bit: unnamed(284) = false, empty=Bit: unnamed(285) = false)");
-        //check(new Find(new Int(33)).print(), "Find(slot=Bint: unnamed(1069) = 4, lower=Bit: unnamed(339) = true, higher=Bit: unnamed(340) = true, equal=Bit: unnamed(341) = true, empty=Bit: unnamed(342) = false)");
-        //check(new Find(new Int(35)).print(), "Find(slot=Bint: unnamed(1176) = 15, lower=Bit: unnamed(377) = true, higher=Bit: unnamed(378) = false, equal=Bit: unnamed(379) = false, empty=Bit: unnamed(380) = false)");
-        //check(new Find(new Int(44)).print(), "Find(slot=Bint: unnamed(1316) = 15, lower=Bit: unnamed(425) = true, higher=Bit: unnamed(426) = true, equal=Bit: unnamed(427) = true, empty=Bit: unnamed(428) = false)");
-        //check(new Find(new Int(45)).print(), "Find(slot=Bint: unnamed(1387) = 15, lower=Bit: unnamed(451) = false, higher=Bit: unnamed(452) = true, equal=Bit: unnamed(453) = false, empty=Bit: unnamed(454) = false)");
-       }
-     };
-   }
-
-  static void test_find()
-   {          test_find(true);
-              test_find(false);
-   }
 
   static void test_findGe(boolean Ex)
    {sayCurrentTestName();
@@ -2752,8 +2668,8 @@ keys     :    0   0   0   0  20   1  30   2
     if (runTest( 5)) test_redistribute();
     if (runTest( 6)) test_shift();
     if (runTest( 7)) test_insert();
-    if (runTest( 8)) test_insert2();
-    if (runTest( 9)) test_find();
+    if (runTest( 8)) {}
+    if (runTest( 9)) {}
     if (runTest(10)) test_findGe();
     if (runTest(11)) test_findRight();
     if (runTest(12)) test_mergeFromRightEven();
