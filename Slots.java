@@ -74,7 +74,9 @@ class Slots extends Program                                                     
 
     Program.Build build ()                                                                                              // Create a description of the needed containing program
      {if (logicalKeySize   < 1)          stop("KeyMaxSize must be at least 1:",            logicalKeySize);             // A logical key is at least one integer long
-//    if (maxNumberOfKeys < logicalKeySize) stop("NumberOfKeys must be at least KeyMaxSize:", maxNumberOfKeys);         // The slots must be able to hold at least one whole logical key when cleared, with no common prefix
+      if (logicalKeySize   < powerTwo(configuration))
+       {stop("LogicalKeySize must be greater then powerTwo(configuration):", logicalKeySize, powerTwo(configuration));
+       }
       final Program.Build   p = new Program.Build();                                                                    // Description of containing program
       final MemoryPositions s = memoryPositions = layoutMemoryOptimallyForConfiguration();                              // optimally layout for this configuration
       if (mainMemoryRef == null) p.memory(memorySize == null ? s.size : memorySize);                                    // Allocate default memory for the slots or the requested amount
@@ -156,8 +158,8 @@ class Slots extends Program                                                     
     refCommonPrefix    = mainMemoryRef.step(m.posCommonPrefix);                                                         // The common prefix of the keys in these slots
     usedSlotsToKeys      = new BitSet(m.us.memory(refUsedSlotsToKeys).parent(parentProgram));                           // Create bitsets to reference the program and memory used by this program
     usedKeys             = new BitSet(m.ur.memory(refUsedKeys)       .parent(parentProgram));                           // Bitset showing keys in use
-    NumberOfKeys         = new Int("maxNumberOfKeys",        maxNumberOfKeys);                                  // Number of keys as an integer constant
-    KeyMaxSize           = new Int("logicalKeySize",          logicalKeySize);                                          // Length of a logical key as an integer constant
+    NumberOfKeys         = new Int("maxNumberOfKeys",     maxNumberOfKeys);                                             // Number of keys as an integer constant
+    KeyMaxSize           = new Int("logicalKeySize",      logicalKeySize);                                              // Length of a logical key as an integer constant
     NumberOfSlotsToKeys  = new Int("numberOfSlotsToKeys", numberOfSlotsToKeys());                                       // Number of slots to keys as an integer constant
     at                   = build.atName != null ? new Int(build.atName) : build.at == null ? new Int("slots at").set(0) : build.at; // Memory area containing slots if present, copied into a fresh variable for a node
     if (build.atName != null && build.at != null) at.set(build.at);                                                     // The location of the node, if supplied
@@ -169,15 +171,15 @@ class Slots extends Program                                                     
    {this(new Build().slots(Slots).parent(Slots.program()).memory(Slots.mainMemoryRef), Address, At);                    // A fresh build, so that relocating the slots does not overwrite the build of the containing node
    }
 
-  private Slots(Build Build, Int Address, Int At)                                                                       // Create a relocatable set of slots from a fresh build
+  Slots(Build Build, Int Address, Int At)                                                                       // Create a relocatable set of slots from a fresh build
    {super(Build.build());
     build                = Build;                                                                                       // Save build details
     final Build.MemoryPositions m = build.memoryPositions;
-    maxNumberOfKeys  = m.maxNumberOfKeys;                                                                       // Maximum number of slot key integers
+    maxNumberOfKeys  = m.maxNumberOfKeys;                                                                               // Maximum number of slot key integers
     logicalKeySize       = build.logicalKeySize;                                                                        // Length of a logical key in Java integers
     configuration        = m.configuration;                                                                             // Length of a logical key in Java integers
-    suffixSize         = powerTwo(configuration);                                                                     // Number of java integers of the key held outside the common prefix area
-    commonPrefixSize     = logicalKeySize - suffixSize;                                                               // Number of java integers of the key held outside the common prefix area
+    suffixSize         = powerTwo(configuration);                                                                       // Number of java integers of the key held outside the common prefix area
+    commonPrefixSize     = logicalKeySize - suffixSize;                                                                 // Number of java integers of the key held outside the common prefix area
     size                 = m.size;                                                                                      // Size of memory used to hold a leaf
     mainMemoryRef        = mainMemory.new Ref(false).step(build.offset);                                                // A new relocatable memory chain within the existing memory based at a different integer variable which can be set independently
     refSlotsToKeys       = mainMemoryRef;                                                                               // Slots order the keys which are stored unordered.  Using one level of indirection to the keys speeds up insertions by allowing the narrower slot references to be moved rather than the wider keys
@@ -187,10 +189,10 @@ class Slots extends Program                                                     
     refKeys              = mainMemoryRef.step(m.posKeys);                                                               // Keys used in btree held unordered in this array but ordered by the slot references to them
     refData              = mainMemoryRef.step(m.posData);                                                               // Keys used in btree held unordered in this array but ordered by the slot references to them
     refConfiguration     = mainMemoryRef.step(m.posConfiguration);                                                      // Current size of a logical key in these slots
-    refCommonPrefix    = mainMemoryRef.step(m.posCommonPrefix);                                                     // The common prefix of the keys in these slots
+    refCommonPrefix    = mainMemoryRef.step(m.posCommonPrefix);                                                         // The common prefix of the keys in these slots
     usedSlotsToKeys      = new BitSet(m.us.memory(refUsedSlotsToKeys).parent(parentProgram));                           // Create bitsets to reference the program and memory used by this program
     usedKeys             = new BitSet(m.ur.memory(refUsedKeys)       .parent(parentProgram));                           // Bitset showing keys in use
-    NumberOfKeys         = new Int("maxNumberOfKeys", maxNumberOfKeys);                                         // Number of keys as an integer constant
+    NumberOfKeys         = new Int("maxNumberOfKeys", maxNumberOfKeys);                                                 // Number of keys as an integer constant
     KeyMaxSize           = new Int("logicalKeySize",      logicalKeySize);                                              // Length of a logical key as an integer constant
     NumberOfSlotsToKeys  = new Int("numberOfSlotsToKeys", numberOfSlotsToKeys());                                       // Number of slots to keys as an integer constant
     at                   = At;                                                                                          // Memory area containing slots if present
@@ -233,9 +235,48 @@ class Slots extends Program                                                     
      };
    }
 
+//D2 Keys                                                                                                               // Definition of a key suffix as a wide unsigned integers versus data which is assumed to always be one integer
+
+  abstract class Suffix extends Ui
+   {Suffix () {super("Suffix", suffixSize);}                                                                            // A key suffix sized to this set of slots
+
+    Int compare (Suffix Other) {return compare(Other);}                                                                 // Compare this key suffix with the other key suffix
+    Bit      lt (Suffix Other) {return compare(Other).lt(Zero);}
+    Bit      le (Suffix Other) {return compare(Other).le(Zero);}
+    Bit      eq (Suffix Other) {return compare(Other).eq(Zero);}
+    Bit      ne (Suffix Other) {return compare(Other).ne(Zero);}
+    Bit      ge (Suffix Other) {return compare(Other).ge(Zero);}
+    Bit      gt (Suffix Other) {return compare(Other).gt(Zero);}
+   }
+
+  class SuffixVar extends Suffix                                                                                        // A suffix variable
+   {final UiVar uiVar = new UiVar("SuffixVar", suffixSize);
+    SuffixVar ()                       {}
+    SuffixVar (int...Keys)             {checkSuffixKeyCount(Keys.length); v = true;                                              // Create key suffix with the specified values
+                                        for (int i = 0; i < suffixSize; ++i) uiVar.put(i, Keys[i]);
+                                       }
+    Int   get (Int Offset)             {return uiVar.get(Offset);}                                                      // Get a component of the unsigned wide integer that can fit into a java integer
+    void  put (Int Offset, Int Value)  {       uiVar.put(Offset, Value);}                                               // Set a component of the unsigned wide integer
+  }
+
+  class SuffixRef extends Suffix                                                                                        // A key suffix in memory
+   {final UiRef uiRef;                                                                                                  // Reference to memory containing the suffix of the key
+    SuffixRef (Int Index)              {final int n = suffixSize;                                                       // Locate the key in memory backing the suffix of the key
+                                        uiRef = new UiRef("SuffixRef", refKeys.step(Index.Mul(n)), n);
+                                       }
+    Int   get (Int Offset)             {return uiRef.get(Offset);}                                                      // Get a component of the unsigned wide integer that can fit into a java integer
+    void  put (Int Offset, Int Value)  {       uiRef.put(Offset, Value);}                                               // Set a component of the unsigned wide integer
+   }
+
+  void checkSuffixKeyCount (int Count)                                                                                  // Check we have the right number of integers to make a suffix key
+   {if (immediate() && Count != suffixSize)
+     {stop("Suffix key elements count not equal to suffix size:", Count, suffixSize);
+     }
+   }
+
 //D2 Internal                                                                                                           // Low level internal operations on slots
 
-  void checkCommonPrefixRange (Int Index)                                                                                // Check we are in the range of the common prefix
+  void checkCommonPrefixRange (Int Index)                                                                               // Check we are in the range of the common prefix
    {if (immediate() && (Index.i() < 0 || Index.i() >= commonPrefixSize))
      {stop("SlotsKeyPrefix index out of range with index:", Index, commonPrefixSize);
      }
@@ -267,47 +308,31 @@ class Slots extends Program                                                     
      }
    }
 
-  void checkSuffixRange (int Index)                                                                                     // Check we are in the range of the suffix area of the keys for this configuration
-   {if (immediate() && (Index < 0 || Index >= suffixSize))
-     {stop("Specified index is not within the key suffix area, index:", Index, suffixSize);
-     }
-   }
-
-  Int getKeyValue (Int Index) {return getKeyValue(Index, 0);}                                                           // Value of first suffix element of referenced key which in the case of keys of logical size one this will be the entire key
-
-  Int getKeyValue (Int Index, int Offset)                                                                               // Value of a key at a given offset in its suffix
-   {final Int i = physicalKeyIndex(Index, Offset);
-    final Int k = new Int("Key");
-    new RemoteExecution(at, computables(i, mainMemoryRef), k)
+  Suffix getKeyValue (Int Index)                                                                                        // The key at the specified index. There will always be a key there because we are addressing memory but whether it is valid is another matter
+   {final Suffix k = new SuffixVar();
+    new RemoteExecution(at, computables(Index, mainMemoryRef), k)
      {void remoteExecutionBody()
-       {k.set(refKeys.getInt(i));
+       {say("CCCC", Index);
+         k.assign(new SuffixRef(Index));
        }
      };
     return k;
    }
 
-  void putKeyValue (Int Index, Int Value) {putKeyValue(Index, 0, Value);}                                               // Set the first suffix element of a key which in the case of keys of logical size one will be the entire key
-
-  void putKeyValue (Int Index, int Offset, Int Value)                                                                   // Set the value of the element in the suffix of a key at the specified offset
-   {checkKeyIndex(Index);
-    checkSuffixRange(Offset);
-    final Int i = physicalKeyIndex(Index, Offset);                                                                      // Physical key to set
-    new RemoteExecution(at, computables(i, Value, mainMemoryRef))
+  void putKeyValue (Int Index, Suffix Value)                                                                            // Set the indexed suffix key to the specified suffix key
+   {if (immediate() && (Index.i() < 0 || Index.i() >= maxNumberOfKeys))
+     {stop("Specified index is not a valid index to a key, index:", Index, maxNumberOfKeys);
+     }
+    new RemoteExecution(at, computables(Index, Value, mainMemoryRef))
      {void remoteExecutionBody()
-       {refKeys.putInt(i, Value);
+       {new SuffixRef(Index).assign(Value);
        }
      };
    }
 
-  void putKeyValues (Int Index, Int...Values)                                                                           // Set the elements of the suffix of a key to the specified values
-   {checkKeyIndex(Index);
-    checkSuffixRange(Values.length-1);
-    for(int i = 0; i < Values.length; ++i) putKeyValue(Index, i, Values[i]);
-   }
-
-  void delKeyValues (Int Index)                                                                                         // Delete the elements of the suffix of a key. This method is not necessary in actual use because it is easier to mark the key as not in use and leave the contents as is
-   {checkKeyIndex(Index);
-    for(int i = 0; i < suffixSize; ++i) putKeyValue(Index, i, Zero);
+  void putKey (Int Index, Suffix Key)                                                                                   // Set a key at a given offset in a block of physical keys representing one logical key
+   {putKeyValue( Index, Key);
+    usedKeys.set(Index, true);
    }
 
   void putSlotToKeys (Int Index, Int Key)                                                                               // Set a slot to key reference and the corresponding back reference
@@ -316,43 +341,14 @@ class Slots extends Program                                                     
     usedSlotsToKeys.set(Index, true);                                                                                   // Set bit showing this slot reference is active
    }
 
-  void delSlotToKeys (Int Index)                                                                                        // Delete a slot
-   {final Int K = getSlotToKeyIndex(Index);                                                                             // Slot to key index
-              refSlotsToKeys.putInt(Index, Zero);                                                                       // Zero forward reference
-    refKeysToSlots.putInt(K,               Zero);                                                                       // Zero backward reference
-    usedSlotsToKeys.set  (Index,          false);                                                                       // Make this slot reference inactive
+  void putSlotToKeysAndSuffix (Int Index, Int Key, Suffix Value)                                                        // Set a slot to key reference and the corresponding back reference then insert the key suffix
+   {putSlotToKeys(Index, Key);                                                                                          // Slots to keys and keys to slots
+    putKey(Key, Value);                                                                                                 // Suffix of key
    }
 
-  Int physicalKeyIndex (Int Index, int Offset)                                                                          // Index of an element of the key held at the specified offset in the specified slot-keys block
-   {final Int p = new Int("position in slot key block");
-    if (Offset < 0 || Offset >= suffixSize) stop("Offset of integer  in key is out of range:", Offset, suffixSize); // The offset must lie within the part of the key stored in the slot-keys block
-    if (Offset == 0)
-     {if (configuration == 0) p.set(Index); else p.set(Index).up(configuration);                                        // Start of slot-keys block in keys
-     }
-    else
-     {if (configuration == 0) p.set(Index); else p.set(Index).up(configuration).add(Offset);                            // Offset must be zero in configuration 0
-     }
-    return p;
-   }
-
-  void putKey (Int Index, Int Key) {putKey(Index, 0, Key);}                                                             // Set a key
-
-  void putKey (Int Index, int Offset, Int Key)                                                                          // Set a key at a given offset in a block of physical keys representing one logical key
-   {final Int i = physicalKeyIndex(Index, Offset);                                                                      // Physical key to set
-    putKeyValue( i, Key);
-    usedKeys.set(i, true);
-   }
-
-  void delKey (Int Index)                                                                                               // Clear a whole logical key: every physical key in the block starting at Index
-   {if (configuration == 0) {delKey(Index, 0); return;}                                                                 // An ordinary key is a block of one, so the existing code is generated unchanged
-    for (int i = 0; i < suffixSize; ++i) delKey(Index, i);                                                              // Clear each element of the suffix of this key
-   }
-
-  void delKey (Int Index, int Offset)                                                                                   // Clear a key at a given offset in a block of physical keys representing one logical key
-   {final Int i = physicalKeyIndex(Index, Offset);                                                                      // Physical key to clear
-    putKeyValue(i, Zero);                                                                                               // Clear the key by zeroing it - this is not strictly necessary - it does make tests neater
-    usedKeys.set(i, false);
-   }
+  void       deactivateSlot (Int Index)         {usedSlotsToKeys.set(Index, false);}                                    // Deactivate a slot to make it ready for reuse
+  void        deactivateKey (Int Index)         {usedKeys       .set(Index, false);}                                    // Deactivate a key to make it ready for reuse
+  void deactivateSlotAndKey (Int Slot, Int Key) {deactivateSlot(Slot); deactivateKey(Key);}                             // Deactivate a key to make it ready for reuse
 
   Bit     getSlotToKeysInUse (Int Index)    {return usedSlotsToKeys.getBit(Index);}                                     // Check whether a slot is in use
   Int      getKeyToSlotIndex (Int Index)    {return refKeysToSlots .getInt(Index);}                                     // Index to slots from keys
@@ -360,13 +356,12 @@ class Slots extends Program                                                     
   boolean getSlotToKeysInUse (int Index)    {return usedSlotsToKeys.getBitNC(Index);}                                   // Check whether a slot is in use
   int      getSlotToKeyIndex (int Index)    {return refSlotsToKeys .getInt(Index);}                                     // Index to keys from slot
   int      getKeyToSlotIndex (int Index)    {return refKeysToSlots .getInt(Index);}                                     // Index from slots to keys
-  int      getKeyValue       (int Index)    {return refKeys        .getInt(Index);}                                     // Value of referenced key
+  int            getKeyValue (int Index)    {return refKeys        .getInt(Index);}                                     // Value of referenced key
 
   int      getSlotToKeyValue (int Index)    {return getKeyValue(getSlotToKeyIndex(Index));}                             // Value of a key via a specified slot
 
   Bit                   full ()             {return fullSlots();}                                                       // Are the slots full, overridden by a node to ask remotely
   Bit              fullSlots ()             {return usedKeys.full ();}                                                  // The number of bits in the bitset slots is either equal to or greater than the number of slots so we cannot rely on them being simultaneously full
-//Int           maxNumberOfKeys ()             {return NumberOfKeys;}                                                   // The number of references in the slots definition
   int    numberOfSlotsToKeys ()             {return maxNumberOfKeys<<1;}                                                // Number of slots from number of refs
   int    redistributionWidth ()             {return (int)java.lang.Math.sqrt(maxNumberOfKeys);}                         // Redistribute if the next slot is further than this
 
@@ -380,9 +375,7 @@ class Slots extends Program                                                     
   Int countSlots ()                                                                                                     // The number of active keys in the slots
    {final Int c = new Int("count slots");
     new RemoteExecution(at, computables(mainMemoryRef), c)
-     {void remoteExecutionBody()
-       {c.set(usedKeys.count());
-       }
+     {void remoteExecutionBody() {c.set(usedKeys.count());}
      };
     return c;
    }
@@ -390,9 +383,7 @@ class Slots extends Program                                                     
   Int countLogicalKeys ()                                                                                               // The number of logical keys in the slots, which is the number of slots in use as each slot points to the start of a block of physical keys
    {final Int c = new Int("count logical keys");
     new RemoteExecution(at, computables(mainMemoryRef), c)
-     {void remoteExecutionBody()
-       {c.set(usedSlotsToKeys.count());
-       }
+     {void remoteExecutionBody() {c.set(usedSlotsToKeys.count());}
      };
     return c;
    }
@@ -402,9 +393,7 @@ class Slots extends Program                                                     
   Bit emptySlots ()                                                                                                     // All bits in the corresponding bitset are unused so the Slots must be empty
    {final Bit e = new Bit("empty slots");
     new RemoteExecution(at, computables(mainMemoryRef), e)
-     {void remoteExecutionBody()
-       {e.set(usedKeys.empty());
-       }
+     {void remoteExecutionBody() {e.set(usedKeys.empty());}
      };
     return e;
    }
@@ -412,9 +401,7 @@ class Slots extends Program                                                     
   Bint lastSlot ()                                                                                                      // Last occupied slot
    {final Bint l = new Bint("last");
     new RemoteExecution(at, computables(mainMemoryRef), l)
-     {void remoteExecutionBody()
-       {l.copy(usedSlotsToKeys.lastOne());
-       }
+     {void remoteExecutionBody() {l.copy(usedSlotsToKeys.lastOne());}
      };
     return l;
    }
@@ -422,21 +409,15 @@ class Slots extends Program                                                     
   Int getSlotToKeyIndex (Int Index)                                                                                     // Index to keys from slots
    {final Int k = new Int("Key Index");
     new RemoteExecution(at, computables(Index, mainMemoryRef), k)
-     {void remoteExecutionBody()
-       {k.set(refSlotsToKeys.getInt(Index));
-       }
+     {void remoteExecutionBody() {k.set(refSlotsToKeys.getInt(Index));}
      };
     return k;
    }
 
-  Int getSlotToKeyValue (Int Index) {return getSlotToKeyValue(Index, 0);}                                               // Value of a key via a specified slot
-
-  Int getSlotToKeyValue (Int Index, int Offset)                                                                         // Value of a key at a given offset in the block of physical keys representing the logical key referenced by a specified slot
-   {final Int k = new Int("Key");
+  Suffix getSlotToKeyValue (Int Index)                                                                                  // Value of a key suffix at the location referenced by an indexed slot
+   {final Suffix k = new SuffixVar();
     new RemoteExecution(at, computables(Index, mainMemoryRef), k)
-     {void remoteExecutionBody()
-       {k.set(getKeyValue(getSlotToKeyIndex(Index), Offset));
-       }
+     {void remoteExecutionBody() {k.assign(getKeyValue(getSlotToKeyIndex(Index)));}
      };
     return k;
    }
@@ -453,7 +434,7 @@ class Slots extends Program                                                     
     return f;
    }
 
-  Int locateNearestFreeSlotToKey (Int Position, Bit FavorLow)                                                           // Absolute position of the nearest free slot to the indicated position.  There will always be one as there are always more slots than keys. Prev will be true if the previous free slot is closest, else false if the next free slot is closest.
+  Int locateNearestFreeSlot (Int Position, Bit FavorLow)                                                                // Absolute position of the nearest free slot to the indicated position.  There will always be one as there are always more slots than keys. Prev will be true if the previous free slot is closest, else false if the next free slot is closest.
    {final Slots slots = this;                                                                                           // Slots to search
     final Int       r = new Int("radius").set(0);                                                                       // Search radius
     new If (getSlotToKeysInUse(Position))                                                                               // The slot is in use as expected
@@ -501,53 +482,30 @@ class Slots extends Program                                                     
     return new Int(new Int.Constant(), "radius", r);
    }
 
-// Int locateNearestFreeSlotToKey (Int Position) {return locateNearestFreeSlotToKey(Position, new Bit().clear());}       // Locate the nearest free slot favoring a higher slot over a lower one if they are both the same  distance away
-
   Int allocKey ()                                                                                                       // Allocate a key
    {final Bint I = locateFirstUnusedKey();
     if (immediate() && I.notValid().b()) stop("No room for key");                                                       // No more keys slots available
-    new If (I) {void Then() {usedKeys.set(I.i());}};                                                                    // Show that the key as having been allocated
+    new If (I) {void Then() {usedKeys.set(I.i());}};                                                                    // Show the key as allocated
     return new Int(new Int.Constant(), "allocation", I.i());
    }
 
-  void setSlots (int...Slots)                                                                                           // Set slots for testing
-   {for (int i : range(Slots.length)) putSlotToKeys(new Int(Slots[i]), new Int(i+1));
+  void freeKey (Int Index)                                                                                              // Free a key
+   {if (immediate() && !usedKeys.getBit(Index).b())
+     {stop("Key at specified index is not in use so cannot be freed:", Index);
+     }
+    usedKeys.clear(Index);                                                                                              // Show the key as free
    }
 
-  void setSlotAndKey (Int P, Int Q, Int...K)                                                                            // Set a key and a slot to point to the key
-   {if (immediate() && K.length != suffixSize) stopIn("Wromg number of keys for slots:", K.length, suffixSize);
-    for(int i = 0; i < K.length; ++i) setSlotAndKey(P, Q, i, K[i]);
-   }
-
-  void setSlotAndKey (Int P, Int Q, int Offset, Int K)                                                                  // Set a key at a given offset in a block of physical keys representing one logical key, and a slot to point to the start of the block
+  void setSlotAndKey (Int P, Int Q, Suffix K)                                                                           // Set a key at a given offset in a block of physical keys representing one logical key, and a slot to point to the start of the block
    {new RemoteExecution(at, computables(P, Q, K, mainMemoryRef))
-     {void remoteExecutionBody() {putSlotToKeys(P, Q); putKey(Q, Offset, K);}
+     {void remoteExecutionBody() {putSlotToKeys(P, Q); putKey(Q, K);}
      };
    }
 
-  void deleteSlotAndKey (Int P)                                                                                         // Delete an occupied slot and its corresponding key
-   {if (immediate() && !getSlotToKeysInUse(P).b()) stop("Slot not in use:", P);                                         // Slot not occupied
-    final Int l = getSlotToKeyIndex(P);                                                                                 // Last slot
-    delKey(getSlotToKeyIndex(P));                                                                                       // Free key assumed to exist and slots referring to it
-    delSlotToKeys(P);                                                                                                   // Free key assumed to exist and slots referring to it
-   }
-
-  private void moveSlot (Bint T, Bint S, Bit Continue)                                                                  // Move a slot from source to target
-   {new If (S)
-     {void Then()
-       {final Int q = getSlotToKeyIndex(S.i());
-        delSlotToKeys(S.i());
-        putSlotToKeys(T.i(), q);
-        Continue.set(true);                                                                                             // Continue moving slots
-       }
-     };
-   }
-
-  private void moveSlot (Int T, Int S)                                                                                  // Move a slot from the specified source position to the specified target position
+  void moveSlot (Int T, Int S)                                                                                          // Move a slot from the specified source position to the specified target position
    {final Int k = getSlotToKeyIndex(S);                                                                                 // Index of key being moved
-    final Int K = getKeyValue(k);                                                                                       // Value of key being moved
-    deleteSlotAndKey(S);                                                                                                // Remove source
-    setSlotAndKey(T, k, K);                                                                                             // Reinsert source at target
+    usedSlotsToKeys.set(S, false);                                                                                      // Deactivate source slot
+    putSlotToKeys(T, k);
    }
 
   void copy (Slots Source) {mainMemoryRef.copy(Source.mainMemoryRef, size());}                                          // Copy source into this
@@ -566,16 +524,25 @@ class Slots extends Program                                                     
   void  compactSlotsLeft () {compactSlots(true );}                                                                      // Compact the slots to the left hand side
   void compactSlotsRight () {compactSlots(false);}                                                                      // Compact the slots to the right hand side
 
-  private void compactSlots (boolean Left)                                                                              // Compact the slots to the left hand side if Left, else to the right hand side
+  void compactSlots (boolean Left)                                                                              // Compact the slots to the left hand side if Left, else to the right hand side
    {new RemoteExecution(at, computables(mainMemoryRef))
      {void remoteExecutionBody()
        {new If (emptySlots().flip())                                                                                    // Compact slots
          {void Then() {}                                                                                                // Nothing to compact as empty
            {new For(NumberOfKeys)                                                                                       // No need to make any more than this number of moves
              {void body(Int Index, Bit Continue)
-               {final Bint s = Left ? usedSlotsToKeys.firstZero()    : usedSlotsToKeys.lastZero();                      // First empty slot from the left, or last empty slot from the right, which will be different each time
-                final Bint S = Left ? usedSlotsToKeys.nextOne(s.i()) : usedSlotsToKeys.prevOne(s.i());                  // Next used slot beyond the empty slot towards the side being compacted from
-                moveSlot(s, S, Continue);
+               {final Bint     T = Left ? usedSlotsToKeys.firstZero()    : usedSlotsToKeys.lastZero();                  // First empty slot from the left, or last empty slot from the right, which will be different each time
+                new If (T)                                                                                              // Found an empty target slot
+                 {void Then()                                                                                           // Nothing to compact as empty
+                   {final Bint S = Left ? usedSlotsToKeys.nextOne(T.i()) : usedSlotsToKeys.prevOne(T.i());              // Next used slot beyond the empty slot towards the side being compacted from
+                    new If (S)                                                                                          // There is a corresponding source slot to move
+                     {void Then()
+                       {moveSlot(T.i(), S.i());                                                                         // Move slot
+                        Continue.set(true);                                                                             // Continue moving slots
+                       }
+                     };
+                   }
+                 };
                }
              };
            }
@@ -587,7 +554,7 @@ class Slots extends Program                                                     
   void compactKeysLeft  () {compactKeys(true );}                                                                        // Compact the keys and their associated data to the left using as few moves as possible
   void compactKeysRight () {compactKeys(false);}                                                                        // Compact the keys and their associated data to the right using as few moves as possible
 
-  private void compactKeys (boolean Left)                                                                               // Compact the keys to the left if Left, else to the right, using as few moves as possible
+  void compactKeys (boolean Left)                                                                               // Compact the keys to the left if Left, else to the right, using as few moves as possible
    {new RemoteExecution(at, computables(mainMemoryRef))
      {void remoteExecutionBody()
        {new If (emptySlots().flip())                                                                                    // Keys cannot be compacted if the slots are full or empty
@@ -645,7 +612,7 @@ class Slots extends Program                                                     
                {final Int s = c.Dec().sub(Index);                    s.name = "s";                                      // Index of source element to be moved
                 final Int t = s.Mul(space).add(p).add(s);            t.name = "t";                                      // Index in slots of target element to be set
                 final Int k = getSlotToKeyIndex(s);                  k.name = "k";                                      // Index of key being moved
-                delSlotToKeys(s);                                                                                       // Delete the slot to key reference while retaining the key
+                deactivateSlot(s);                                                                                       // Delete the slot to key reference while retaining the key
                 putSlotToKeys(t, k);                                                                                    // New position for slot to key
                }
              };
@@ -673,27 +640,27 @@ class Slots extends Program                                                     
 
 //D5 Even                                                                                                               // Splitting an even number of slots
 
-  Int splitRightEven (Slots Right) {return splitEven(this, Right, "right");}                                            // Split a full set of slots that contains an even number of entries then redistribute the slots. Return the splitting key
-  Int  splitLeftEven (Slots Left)  {return splitEven(Left, this,  "left" );}                                            // Split a full set of slots that contains an even number of entries, redistribute the slots. Return the splitting key
+  Suffix splitRightEven (Slots Right) {return splitEven(this, Right, "right");}                                            // Split a full set of slots that contains an even number of entries then redistribute the slots. Return the splitting key
+  Suffix  splitLeftEven (Slots Left)  {return splitEven(Left, this,  "left" );}                                            // Split a full set of slots that contains an even number of entries, redistribute the slots. Return the splitting key
 
-  private Int splitEven (Slots Left, Slots Right, String Direction)                                                     // Split a full set of slots that contains an even number of entries then redistribute the slots. Return the splitting key. The slots being split are whichever of Left and Right is this
-   {final Int N = logicalKeySize == 1 ? countSlots() : countLogicalKeys();                                                  // Number of logical keys in use
+  Suffix splitEven (Slots Left, Slots Right, String Direction)                                                     // Split a full set of slots that contains an even number of entries then redistribute the slots. Return the splitting key. The slots being split are whichever of Left and Right is this
+   {final Int N = logicalKeySize == 1 ? countSlots() : countLogicalKeys();                                              // Number of logical keys in use
     final Int M = N.Down();                                                                                             // Mid point
     if (immediate() && N.i() < 2) stop("Even slot set must have at least two entries to be split "+Direction);          // Minimum splittable size
 
     compactSlotsLeft();                                                                                                 // Compacting the source on the left will not affect the order of the keys
     if (this == Left) Right.copy(this); else Left.copy(this);                                                           // Duplicate source into the other side
 
-    final Int sk = new Int(new Int.Constant(), "splitting key", getSlotToKeyValue(M.Dec()));                            // The splitting key is always equal to the largest element in its sub tree
+    final Suffix sk = getSlotToKeyValue(M.Dec());                                                                       // The splitting key is always equal to the largest element in its sub tree
     new RemoteExecution(Right.at, computables(M, Right.mainMemoryRef))
      {void remoteExecutionBody()
-       {new ForCount(M)    {void body(Int Index) {Right.deleteSlot(Index);}};                                           // Clear lower half of target right slots
+       {new ForCount(M)    {void body(Int Index) {Right.deactivateSlot(Index);}};                                      // Clear lower half of target right slots
        }
      };
 
     new RemoteExecution(Left.at, computables(M, N, Left.mainMemoryRef))
      {void remoteExecutionBody()
-       {new ForCount(M, N) {void body(Int Index) {Left .deleteSlot(Index);}};                                           // Clear upper half of left slots
+       {new ForCount(M, N) {void body(Int Index) {Left .deactivateSlot(Index);}};                                           // Clear upper half of left slots
        }
      };
 
@@ -707,8 +674,8 @@ class Slots extends Program                                                     
   Int splitRightOdd (Slots Right) {return splitOdd(this, Right, "right");}                                              // Split a full set of slots that contains an odd number of entries redistributing the slots in the source and target slots. Return the index of the splitting key
   Int  splitLeftOdd (Slots Left)  {return splitOdd(Left, this,  "left" );}                                              // Split a full set of slots that contains an odd number of entries optionally redistributing the slots in the source and target slots. Return the index of the splitting key
 
-  private Int splitOdd (Slots Left, Slots Right, String Direction)                                                      // Split a full set of slots that contains an odd number of entries redistributing the slots in the source and target slots. Return the index of the splitting key. The slots being split are whichever of Left and Right is this
-   {final Int N = new Int(new Int.Constant(), "count",             logicalKeySize == 1 ? countSlots() : countLogicalKeys());// Number of logical keys in use
+  Int splitOdd (Slots Left, Slots Right, String Direction)                                                              // Split a full set of slots that contains an odd number of entries redistributing the slots in the source and target slots. Return the index of the splitting key. The slots being split are whichever of Left and Right is this
+   {final Int N = new Int(new Int.Constant(), "count",             countLogicalKeys());                                 // Number of logical keys in use
     final Int M = new Int(new Int.Constant(), "midPoint",          N.Down());                                           // Mid point
     final Int R = new Int(new Int.Constant(), "right range start", M.Inc());                                            // Start of right range
     if (immediate() && N.i() < 3) stop("Odd slot set must have at least three keys to be split "+Direction);            // Minimum splittable size - this is not magic - just a fact of life
@@ -717,24 +684,21 @@ class Slots extends Program                                                     
     if (this == Left) Right.copy(this); else Left.copy(this);                                                           // Duplicate source into the other side
 
     final Int sk = new Int(new Int.Constant(), "splitting key index", getSlotToKeyIndex(M));                            // Get the index of the splitting key. The actual key can be recovered from the index.
-    final Int sK = new Int(new Int.Constant(), "splitting key value", getKeyValue(sk));                                 // Value of the splitting key
-    final Int[]sKs = new Int[logicalKeySize];                                                                               // Every physical key in the splitting logical key, so that the whole block can be left in position
-    for (int i : range(logicalKeySize == 1 ? 0 : logicalKeySize)) sKs[i] = new Int(new Int.Constant(), "splitting key value "+i, getKeyValue(sk, i));
+    final Suffix sK = getKeyValue(sk);                                 // Value of the splitting key
 
     new RemoteExecution(Right.at, computables(R, Right.mainMemoryRef))
      {void remoteExecutionBody()
-       {new ForCount(R)    {void body(Int Index) {Right.deleteSlot(Index);}};                                           // Clear lower half of target right slots
+       {new ForCount(R)    {void body(Int Index) {Right.deactivateSlot(Index);}};                                       // Clear lower half of target right slots
        }
      };
 
     new RemoteExecution(Left.at, computables(M, N, Left.mainMemoryRef))
      {void remoteExecutionBody()
-       {new ForCount(M, N) {void body(Int Index) {Left .deleteSlot(Index);}};                                           // Clear upper half of left slots
+       {new ForCount(M, N) {void body(Int Index) {Left .deactivateSlot(Index);}};                                       // Clear upper half of left slots
        }
      };
 
-    if (logicalKeySize == 1) putKeyValue(sk, sK);                                                                       // Leave splitting key in position so that the returned splitting key index can still refer to it, but the slot has been marked as free so it is only valid until it is overwritten
-    else for (int i : range(logicalKeySize)) putKeyValue(sk, i, sKs[i]);                                                // Leave the whole splitting logical key in position on the same terms
+    putKeyValue(sk, sK);                                                                                                // Leave splitting key in position so that the returned splitting key index can still refer to it, but the slot has been marked as free so it is only valid until it is overwritten
     redistribute(Left, Right);                                                                                          // Redistribute the left and right slots.  A for loop is used so that the redistribution code is only generated once rather twice - once for each side
     return sk;                                                                                                          // Return the index of the splitting key
    }
@@ -744,7 +708,7 @@ class Slots extends Program                                                     
   Bit mergeFromRightEven (Slots Right) {return mergeEven(this, Right);}                                                 // Merge the specified slots from the right without observing the key compaction process assuming there is enough room
   Bit  mergeFromLeftEven (Slots Left)  {return mergeEven(Left, this);}                                                  // Merge the specified slots from the left without observing the key compaction process assuming there is enough room
 
-  private Bit mergeEven (Slots Left, Slots Right)                                                                       // Merge the left and right slots into whichever of them is this, assuming there is enough room
+  Bit mergeEven (Slots Left, Slots Right)                                                                               // Merge the left and right slots into whichever of them is this, assuming there is enough room
    {final Int N = NumberOfSlotsToKeys;                                                                                  // Number of slots to keys as a constant
     final Bit r = new Bit().clear();                                                                                    // Assume a merge is not possible
 
@@ -761,7 +725,7 @@ class Slots extends Program                                                     
      {new ForCount (N.Sub(Right.countSlots()), N)
        {void body(Int Index)
          {final Int k = new Int(new Int.Constant(), "right key index", Right.getSlotToKeyIndex(Index));                 // Index of key from right
-          final Int K = new Int(new Int.Constant(), "right key value", Right.getKeyValue(k));                           // Value of key from right
+          final Suffix K = Right.getKeyValue(k);                                                                        // Value of key from right
           Left.setSlotAndKey(Index, k, K);                                                                              // Reinsert right key into left in same position
          }
        };
@@ -770,7 +734,7 @@ class Slots extends Program                                                     
      {new ForCount (Left.countSlots())
        {void body(Int Index)
          {final Int k = Left.getSlotToKeyIndex(Index);                                                                  // Index of key from left
-          final Int K = Left.getKeyValue(k);                                                                            // Value of key from left
+          final Suffix K = Left.getKeyValue(k);                                                                         // Value of key from left
           Right.setSlotAndKey(Index, k, K);                                                                             // Reinsert left key in right target
          }
        };
@@ -779,10 +743,10 @@ class Slots extends Program                                                     
     return new Bit(new Bit.Constant(), "r", r);
    }
 
-  Bit mergeFromRightOdd (Slots Right, Int Sk) {return mergeOdd(this, Right, Sk);}                                       // Merge the specified slots from the right adding a splitting key
-  Bit  mergeFromLeftOdd (Slots Left,  Int Sk) {return mergeOdd(Left, this,  Sk);}                                       // Merge the specified slots from the left adding a splitting key
+  Bit mergeFromRightOdd (Slots Right, Suffix Sk) {return mergeOdd(this, Right, Sk);}                                    // Merge the specified slots from the right adding a splitting key
+  Bit  mergeFromLeftOdd (Slots Left,  Suffix Sk) {return mergeOdd(Left, this,  Sk);}                                    // Merge the specified slots from the left adding a splitting key
 
-  private Bit mergeOdd (Slots Left, Slots Right, Int Sk)                                                                // Merge the left and right slots into whichever of them is this and insert the splitting key, assuming there is enough room
+  Bit mergeOdd (Slots Left, Slots Right, Suffix Sk)                                                                     // Merge the left and right slots into whichever of them is this and insert the splitting key, assuming there is enough room
    {final Int      N = NumberOfSlotsToKeys;                                                                             // Number of slots to keys as a constant
     final Int     lc = Left.countSlots();
     final Bit      r = new Bit().clear();                                                                               // Assume a merge is not possible
@@ -799,7 +763,7 @@ class Slots extends Program                                                     
      {new ForCount (N.Sub(Right.countSlots()), N)
        {void body(Int Index)
          {final Int k = Right.getSlotToKeyIndex(Index);                                                                 // Index of key from right
-          final Int K = Right.getKeyValue(k);                                                                           // Value of key from right
+          final Suffix K = Right.getKeyValue(k);                                                                        // Value of key from right
           Left.setSlotAndKey(Index, k, K);                                                                              // Reinsert right key into left in same position
          }
        };
@@ -808,7 +772,7 @@ class Slots extends Program                                                     
      {new ForCount (lc)
        {void body(Int Index)
          {final Int k = Left.getSlotToKeyIndex(Index);                                                                  // Index of key from left
-          final Int K = Left.getKeyValue(k);                                                                            // Value of key from left
+          final Suffix K = Left.getKeyValue(k);                                                                         // Value of key from left
           Right.setSlotAndKey(Index, k, K);                                                                             // Reinsert left key in right target
          }
        };
@@ -845,9 +809,9 @@ class Slots extends Program                                                     
 
 //D4 Stuck                                                                                                              // The bitset can be made to operate like a fixed size stack - a stuck - as long as only stuck operations are used on it 0 however not needed.
 
-//  private String slotsAsStuck(String Message)            {return "BitSet acting as a stuck "+Message;}                // Useful component of an error message
-//  private String slotsStuckAs(String Message)            {return Message+" a bitSet acting as a stuck";}              // Useful component of an error message
-//  private String slotsAsStuck(String Message, Int Index) {return Message+" a bitSet acting as a stuck: "+Index;}      // Useful component of an error message
+//  String slotsAsStuck(String Message)            {return "BitSet acting as a stuck "+Message;}                // Useful component of an error message
+//  String slotsStuckAs(String Message)            {return Message+" a bitSet acting as a stuck";}              // Useful component of an error message
+//  String slotsAsStuck(String Message, Int Index) {return Message+" a bitSet acting as a stuck: "+Index;}      // Useful component of an error message
 //
 //  void stuckPush(Int Key)                                                                                             // Push a key onto a bitset acting as a stuck
 //   {full().stop(slotsStuckAs("is full so cannot push"));
@@ -887,7 +851,7 @@ class Slots extends Program                                                     
 
     Find () {}                                                                                                          // Default constructor
 
-    private Find set (Int Slot, Bit Lower, Bit Higher)                                                                  // Set a find result
+    Find set (Int Slot, Bit Lower, Bit Higher)                                                                  // Set a find result
      {slot .set(Slot); lower.set(Lower); higher.set(Higher);
       equal.set(lower.And(higher));
       empty.set(lower.Or (higher).flip());
@@ -903,22 +867,14 @@ class Slots extends Program                                                     
       return this;
      }
 
-//  void copy (Find Source)                                                                                             // Copy a find result
-//   {slot  .copy(Source.slot);
-//    lower .set(Source.lower);
-//    higher.set(Source.higher);
-//    equal .set(Source.equal);
-//    empty .set(Source.empty);
-//   }
-
-    Int insert (Int Key)                                                                                                // Insert a key into the slots in light of the find result and return the slot chosen. The slots are assumed to be not empty.
+    Int insert (Suffix Key)                                                                                             // Insert a key into the slots in light of the find result and return the slot chosen. The slots are assumed to be not empty.
      {final Int  P = new Int("Slot");                                                                                   // The slot into which the key was inserted
       final Find f = this;                                                                                              // Find nearest existing key in slots
       new RemoteExecution(at, computables(slot, Key, lower, higher, equal, empty, mainMemoryRef), P)
        {void remoteExecutionBody()
          {final Bint K = usedKeys.firstZero().dup();                                                                    // Position for key in key slots
           final Int  s = new Int(f.slot.i());                                                                           // Nearest existing key slot
-          final Int  p = locateNearestFreeSlotToKey(s, f.lower).dup();                                                  // Start at absolute position of nearest free slot
+          final Int  p = locateNearestFreeSlot(s, f.lower).dup();                                                       // Start at absolute position of nearest free slot
 
           if (immediate() && emptySlots().b()) stop("Insert after find requires a non empty set of slots");             // The slots must have at least one element
 
@@ -936,7 +892,7 @@ class Slots extends Program                                                     
               K.copy(usedKeys.firstZero());                                                                             // Position for key in key slots
               f.set(a, f.lower, f.higher);                                                                              // Locate key in redistributed slots
               s.set(f.slot.i());                                                                                        // Nearest existing key slot
-              p.set(locateNearestFreeSlotToKey(s, f.lower));                                                            // Absolute position of nearest free slot
+              p.set(locateNearestFreeSlot(s, f.lower));                                                            // Absolute position of nearest free slot
              }
            };
 
@@ -1028,7 +984,7 @@ class Slots extends Program                                                     
 
     StringBuilder print () {return new StringBuilder(""+this);}
 
-    Find (Int Key)                                                                                                      // Find the location of the specified search key in the slots by stepping down from the top of the one tree checking first the left sub tree then the right to successively narrow the range in which the equal key should appear
+    Find (Suffix Key)                                                                                                   // Find the location of the specified search key in the slots by stepping down from the top of the one tree checking first the left sub tree then the right to successively narrow the range in which the equal key should appear
      {final BitSet u = usedSlotsToKeys;
 
       new If (emptySlots())                                                                                             // Nothing to find if all the slots are empty
@@ -1039,8 +995,8 @@ class Slots extends Program                                                     
          {final Int p = u.topOne().dup();                                                                               // Position in ones tree - start at the top
           final Int l = u.lowOne (p).dup();                                                                             // Index of lower bound in slots - start at the slot referring to the lowest key
           final Int r = u.highOne(p).dup();                                                                             // Index of upper bound in slots - start at the slot referring to the highest key
-          final Int L = getSlotToKeyValue(l).dup();                                                                     // Value of Key at lower bound of search
-          final Int R = getSlotToKeyValue(r).dup();                                                                     // Value of key at upper bound of search
+          final Suffix L = getSlotToKeyValue(l);                                                                        // Value of Key at lower bound of search
+          final Suffix R = getSlotToKeyValue(r);                                                                        // Value of key at upper bound of search
 
           new If (Key.eq(L))
            {void Then()                                                                                                 // Equal to low bound of search
@@ -1068,7 +1024,7 @@ class Slots extends Program                                                     
                                {void Then()
                                  {final Int lp = u.childLowOne    (p);                                                  // Upper end of left range
                                   final Int lr = u.highOne        (lp);                                                 // Index of upper end of range
-                                  final Int lR = getSlotToKeyValue(lr);                                                 // Value of key at upper end of range
+                                  final Suffix lR = getSlotToKeyValue(lr);                                                 // Value of key at upper end of range
 
                                   new If (Key.eq(lR))                                                                   // Found at upper end of range
                                    {void Then()
@@ -1077,7 +1033,7 @@ class Slots extends Program                                                     
                                     void Else()                                                                         // Search new sub range
                                      {new If (Key.lt(lR))                                                               // Lower than upper bound
                                        {void Then()
-                                         {p.set(lp); r.set(lr); R.set(lR);                                              // Set new upper bound of search range
+                                         {p.set(lp); r.set(lr); R.assign(lR);                                              // Set new upper bound of search range
                                           Continue.set();                                                               // Continue the search  with new bounds
                                          }
                                         void Else()
@@ -1085,7 +1041,7 @@ class Slots extends Program                                                     
                                            {void Then()
                                              {final Int rp = u.childHighOne   (p);                                      // Low end of right range
                                               final Int rl = u.lowOne         (rp);                                     // Index of lower end of search range
-                                              final Int rL = getSlotToKeyValue(rl);                                     // Key at lower end of search range
+                                              final Suffix rL = getSlotToKeyValue(rl);                                     // Key at lower end of search range
                                               new If (Key.eq(rL))                                                       // Equal to lower bound on right
                                                {void Then()
                                                  {set(rl, new Bit().set(), new Bit().set());                            // Found equal to lower end of right sub range
@@ -1096,7 +1052,7 @@ class Slots extends Program                                                     
                                                      {set(rl, new Bit().set(), new Bit().clear());                      // Not found and less than low end of right
                                                      }
                                                     void Else()                                                         // Search new range
-                                                     {p.set(rp); l.set(rl); L.set(rL);                                  // Somewhere in the right hand range of which we already know the upper limits
+                                                     {p.set(rp); l.set(rl); L.assign(rL);                               // Somewhere in the right hand range of which we already know the upper limits
                                                       Continue.set();                                                   // Continue the search
                                                      }
                                                    };
@@ -1136,7 +1092,8 @@ class Slots extends Program                                                     
          }
        };
      }
-    Find(Int Key, Int Area)
+
+    Find(Suffix Key, Int Area)                                                                                          // Find a key in the slots
      {new RemoteExecution(Area, computables(), slot, lower, higher, equal, empty)
        {void remoteExecutionBody()
          {new Find(Key);
@@ -1148,7 +1105,7 @@ class Slots extends Program                                                     
   final class FindGe                                                                                                    // Find the slot referencing the first key greater or equal to a search key
    {final Bint slot = new Bint();                                                                                       // Slot found  containing the first key greater than or equal to a specified key if such a key exists
 
-    FindGe (Int Key)                                                                                                    // Find the slot referencing the first key greater or equal to a search key
+    FindGe (Suffix Key)                                                                                                    // Find the slot referencing the first key greater or equal to a search key
      {final BitSet u = usedSlotsToKeys;
 
       new If (emptySlots().Flip())                                                                                      // Nothing to find if all the slots are empty
@@ -1156,8 +1113,8 @@ class Slots extends Program                                                     
          {final Int p = u.topOne();                                                                                     // Position in ones tree - start at the top
           final Int l = u.lowOne (p);                                                                                   // Index of lower bound in slots - start at the slot referring to the lowest key
           final Int r = u.highOne(p);                                                                                   // Index of upper bound in slots - start at the slot referring to the highest key
-          final Int L = getSlotToKeyValue(l);                                                                           // Value of Key at lower bound of search
-          final Int R = getSlotToKeyValue(r);                                                                           // Value of key at upper bound of search
+          final Suffix L = getSlotToKeyValue(l);                                                                        // Value of Key at lower bound of search
+          final Suffix R = getSlotToKeyValue(r);                                                                        // Value of key at upper bound of search
           new If (Key.le(L))
            {void Then()                                                                                                 // Less than or equal to lowest key in the slots so this is the slot referring to the smallest key greater than or equal to the search key as there are no smaller keys available
              {slot.set(l);
@@ -1175,7 +1132,7 @@ class Slots extends Program                                                     
                            {void Then()
                              {final Int lp = u.childLowOne    (p);                                                      // Upper end of left child range
                               final Int lr = u.highOne        (lp);                                                     // Index of upper end of left child range
-                              final Int lR = getSlotToKeyValue(lr);                                                     // Value of key at upper end of left child range
+                              final Suffix lR = getSlotToKeyValue(lr);                                                  // Value of key at upper end of left child range
 
                               new If (Key.eq(lR))                                                                       // Found at upper end of left child range
                                {void Then() {slot.set(lr);}                                                             // Equals current upper end of range
@@ -1211,11 +1168,11 @@ class Slots extends Program                                                     
    } // FindGe
 
   final class Insert                                                                                                    // Results of an insertion
-   {final Int      key = new Int ("key");                                                                               // The key being inserted
+   {final Suffix   key = new SuffixVar();                                                                               // The key being inserted
     final Bint    slot = new Bint();                                                                                    // Slot index referring to the inserted key
     final Bit inserted = new Bit("inserted");                                                                           // True if the key did not exist prior to the insertion else false
 
-    void set (Int Key, Int Slot, boolean Inserted) {key.set(Key); slot.set(Slot); inserted.set(Inserted);}              // Record insertion result
+    void set (Suffix Key, Int Slot, boolean Inserted) {key.assign(Key); slot.set(Slot); inserted.set(Inserted);}              // Record insertion result
 
     public String toString ()
      {final StringBuilder s = new StringBuilder();                                                                      // Print insertion result
@@ -1224,7 +1181,7 @@ class Slots extends Program                                                     
      }
    }
 
-  Insert insert (Int Key)                                                                                               // Insert a key into slots and return the slot chosen and indicate whether this is a new key or an existing one
+  Insert insert (Suffix Key)                                                                                               // Insert a key into slots and return the slot chosen and indicate whether this is a new key or an existing one
    {if (immediate() && usedKeys.full().b()) stop("No more space to insert key:", Key);                                  // No space left
     final Insert i = new Insert();                                                                                      // Record the insertion result
     new RemoteExecution(at, computables(Key, mainMemoryRef), i.key, i.slot, i.inserted)
@@ -1246,14 +1203,12 @@ class Slots extends Program                                                     
     return i;                                                                                                           // Slot into which the key was inserted
    }
 
-  Int insertEmpty (Int Key)                                                                                             // Insert a key into slots known to be empty and return the slot chosen
+  Int insertEmpty (Suffix Key)                                                                                             // Insert a key into slots known to be empty and return the slot chosen
    {if (immediate() && !usedKeys.empty().b()) stop("Slots must be empty");                                              // Slots must be empty
     final Int P = NumberOfKeys;                                                                                         // Slot into which the key was inserted
     setSlotAndKey(P, Zero, Key);                                                                                        // Insert immediately in the center
     return P;                                                                                                           // Place key in first key slot
    }
-
-  void deleteSlot (Int Slot) {deleteSlotAndKey(Slot);}                                                                  // Delete the key in a slot, named for the slot so that a leaf or branch can delete by key
 
 //D2 Print                                                                                                              // Print the slots
 
@@ -1270,22 +1225,23 @@ class Slots extends Program                                                     
         final int z = suffixSize;                                                                                       // Keys in block
         final int p = commonPrefixSize;                                                                                 // Length of common prefix
         s.r.append(f("Slots    : size: %2d, count: %2d", n, C.i));                                                      // Title line
+        if (c > 0) s.r.append(f(", configuration: %2d",     c));
         if (c > 0) s.r.append(f(", logicalKeySize: %2d = ", l));
-        if (c > 0) s.r.append(f("prefixSize: %2d + ",     p));
-        if (c > 0) s.r.append(f("suffixSize: %2d",        z));
+        if (c > 0) s.r.append(f("prefixSize: %2d + ",       p));
+        if (c > 0) s.r.append(f("suffixSize: %2d",          z));
         if (p > 0)                                                                                                      // Print the prefix if there is one in use
-         {s.r.append("\nprefix   :");
-          for (int i = 0; i < p; i++) s.r.append(f(" %2d", refCommonPrefix.getInt(i)));
+         {s.r.append("\nprefix   : ");
+          for (int i = 0; i < p; i++) s.r.append(f(" %3d", refCommonPrefix.getInt(i)));
          }
-        s.r.append("\npositions: "); for (int i : N) s.r.append(f(" %3d", i));
-        s.r.append("\nslotsKeys: "); for (int i : N) s.r.append(f(" %3d", getSlotToKeyIndex(i)));
-        s.r.append("\nkeysSlots: "); for (int i : R) s.r.append(f(" %3d", getKeyToSlotIndex(i)));
+        s.r.append("\nPositions: "); for (int i : N) s.r.append(f(" %03d", i));
         s.r.append("\nusedSlots: "); for (int i : N) s.r.append(          usedSlotsToKeys.getBitNC(i) ? "   X" : "   .");
+        s.r.append("\nslotsKeys: "); for (int i : N) s.r.append(f(" %3d", getSlotToKeyIndex(i)));
         s.r.append("\nusedKeys : "); for (int i : R) s.r.append(          usedKeys       .getBitNC(i) ? "   X" : "   .");
+        s.r.append("\nkeysSlots: "); for (int i : R) s.r.append(f(" %3d", getKeyToSlotIndex(i)));
         for(int i = 0; i < z; ++i)
-          {if (z > 1) s.r.append(f("\nkeys %2d  : ", i)); else s.r.append(f("\nkeys     : "));
-           for (int j = 0; j < n; ++j) s.r.append(f(" %3d", refKeys.getInt(j*z+i)));
-          }
+         {if (z > 1) s.r.append(f("\nkeys %2d  : ", i)); else s.r.append(f("\nkeys     : "));
+          for (int j = 0; j < n; ++j) s.r.append(f(" %3d", refKeys.getInt(j*z+i)));
+         }
         s.r.append("\n");
        }
      };
@@ -1301,71 +1257,89 @@ class Slots extends Program                                                     
 
   static void test_slots (boolean Ex)
    {sayCurrentTestName();
-    final Slots s = new Slots(new Build().maxNumberOfKeys(8).immediate(Ex))
+    final Slots s = new Slots(new Build().maxNumberOfKeys(8).configuration(1).logicalKeySize(4).immediate(Ex))
      {protected void slotsCode()
        {putSlotToKeys(new Int(2), new Int(3));
 
         usedSlotsToKeys.empty().ok(false);
-        usedSlotsToKeys.full().ok(false);
+        usedSlotsToKeys.full() .ok(false);
         putSlotToKeys(Zero, One);
 
         firstSlot().ok(0);
         lastSlot ().ok(2);
 
-        putKey (One, new Int(11));
-        putKey (new Int(3), new Int(22));
+        putKey (One,        new SuffixVar(11, 12));
+        putKey (new Int(3), new SuffixVar(22, 23));
 
         final Slots s = this;
         final Slots t = new Slots(s.build.parent(s).memory(null));                                                      // Create some more memory and copy the slots into it
         t.copy(s);
         //stop(s.printSlots());
         s.printSlots().ok("""
-Slots    : size:  8, count:  2
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    1   0   3   0   0   0   0   0   0   0   0   0   0   0   0   0
-keysSlots:    0   0   0   2   0   0   0   0
-usedSlots:    X   .   X   .   .   .   .   .   .   .   .   .   .   .   .   .
-usedKeys :    .   X   .   X   .   .   .   .
-keys     :    0  11   0  22   0   0   0   0
+Slots    : size:  6, count:  2, configuration:  1, logicalKeySize:  4 = prefixSize:  2 + suffixSize:  2
+prefix   :    0   0
+Positions:  000 001 002 003 004 005 006 007 008 009 010 011
+usedSlots:    X   .   X   .   .   .   .   .   .   .   .   .
+slotsKeys:    1   0   3   0   0   0   0   0   0   0   0   0
+usedKeys :    .   X   .   X   .   .
+keysSlots:    0   0   0   2   0   0
+keys  0  :    0  11   0  22   0   0
+keys  1  :    0  12   0  23   0   0
 """);
+        //stop(t.printSlots());
         t.printSlots().ok("""
-Slots    : size:  8, count:  2
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    1   0   3   0   0   0   0   0   0   0   0   0   0   0   0   0
-keysSlots:    0   0   0   2   0   0   0   0
-usedSlots:    X   .   X   .   .   .   .   .   .   .   .   .   .   .   .   .
-usedKeys :    .   X   .   X   .   .   .   .
-keys     :    0  11   0  22   0   0   0   0
+Slots    : size:  6, count:  2, configuration:  1, logicalKeySize:  4 = prefixSize:  2 + suffixSize:  2
+prefix   :    0   0
+Positions:  000 001 002 003 004 005 006 007 008 009 010 011
+usedSlots:    X   .   X   .   .   .   .   .   .   .   .   .
+slotsKeys:    1   0   3   0   0   0   0   0   0   0   0   0
+usedKeys :    .   X   .   X   .   .
+keysSlots:    0   0   0   2   0   0
+keys  0  :    0  11   0  22   0   0
+keys  1  :    0  12   0  23   0   0
 """);
 
-        s.delSlotToKeys(new Int(2));
-        s.delKey       (new Int(3));
+        s.deactivateSlot(new Int(2));
+        s.deactivateKey        (new Int(3));
         //stop(s.printSlots());
         s.printSlots().ok("""
-Slots    : size:  8, count:  1
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    1   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
-keysSlots:    0   0   0   0   0   0   0   0
-usedSlots:    X   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .
-usedKeys :    .   X   .   .   .   .   .   .
-keys     :    0  11   0   0   0   0   0   0
+Slots    : size:  6, count:  1, configuration:  1, logicalKeySize:  4 = prefixSize:  2 + suffixSize:  2
+prefix   :    0   0
+Positions:  000 001 002 003 004 005 006 007 008 009 010 011
+usedSlots:    X   .   .   .   .   .   .   .   .   .   .   .
+slotsKeys:    1   0   3   0   0   0   0   0   0   0   0   0
+usedKeys :    .   X   .   .   .   .
+keysSlots:    0   0   0   2   0   0
+keys  0  :    0  11   0  22   0   0
+keys  1  :    0  12   0  23   0   0
 """);
 
-        for (int i = 0, N = maxNumberOfKeys; i < N; i++) putKey (new Int(i), new Int(i+1));                         // Empty/Full
+        for (int i = 0, N = maxNumberOfKeys; i < N; i++) putKey (new Int(i), new SuffixVar(i+1, i+2));                  // Empty/Full
+        //stop(printSlots());
+        s.printSlots().ok("""
+Slots    : size:  6, count:  6, configuration:  1, logicalKeySize:  4 = prefixSize:  2 + suffixSize:  2
+prefix   :    0   0
+Positions:  000 001 002 003 004 005 006 007 008 009 010 011
+usedSlots:    X   .   .   .   .   .   .   .   .   .   .   .
+slotsKeys:    1   0   3   0   0   0   0   0   0   0   0   0
+usedKeys :    X   X   X   X   X   X
+keysSlots:    0   0   0   2   0   0
+keys  0  :    1   2   3   4   5   6
+keys  1  :    2   3   4   5   6   7
+""");
         usedKeys.empty().ok(false);
         usedKeys.full ().ok(true);
-                                                           countSlots().ok(8);
-        delKey(new Int(3)); locateFirstUnusedKey().ok(3);  countSlots().ok(7);
-        delKey(new Int(4)); locateFirstUnusedKey().ok(3);  countSlots().ok(6);
-        delKey(new Int(2)); locateFirstUnusedKey().ok(2);  countSlots().ok(5);
+                                                                  countSlots().ok(6);
+        deactivateKey(new Int(3)); locateFirstUnusedKey().ok(3);  countSlots().ok(5);
+        deactivateKey(new Int(4)); locateFirstUnusedKey().ok(3);  countSlots().ok(4);
+        deactivateKey(new Int(2)); locateFirstUnusedKey().ok(2);  countSlots().ok(3);
 
         usedKeys.empty().ok(false);
         usedKeys.full ().ok(false);
-        delKey(new Int(0));                                countSlots().ok(4);
-        delKey(new Int(1));                                countSlots().ok(3);
-        delKey(new Int(5));                                countSlots().ok(2);
-        delKey(new Int(6));                                countSlots().ok(1);
-        delKey(new Int(7));                                countSlots().ok(0);
+
+        deactivateKey(new Int(0));                                countSlots().ok(2);
+        deactivateKey(new Int(5));                                countSlots().ok(1);
+        deactivateKey(new Int(1));                                countSlots().ok(0);
         usedKeys.empty().ok(true);
         usedKeys.full ().ok(false);
 
@@ -1381,31 +1355,34 @@ keys     :    0  11   0   0   0   0   0   0
 
   static void test_locateNearestFreeSlotToKey(boolean Ex)
    {sayCurrentTestName();
-    final Slots s = new Slots(new Build().maxNumberOfKeys(16).immediate(Ex))
+    final Slots s = new Slots(new Build().maxNumberOfKeys(16).configuration(1).logicalKeySize(8).immediate(Ex))
      {protected void slotsCode()
-       {setSlots(2, 4, 5, 6, 9, 10, 12);
-        final Slots s = this;
-        //stop(s);
+       {final int[]s = new int[]{9, 2, 5, 4, 10, 5};
+        for (int i : range(s.length)) putSlotToKeysAndSuffix(new Int(s[i]), new Int(i), new SuffixVar(i, i<<1));
+
+        //stop(printSlots());
         printSlots().ok( """
-Slots    : size: 16, count:  0
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15  16  17  18  19  20  21  22  23  24  25  26  27  28  29  30  31
-slotsKeys:    0   0   1   0   2   3   4   0   0   5   6   0   7   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
-keysSlots:    0   2   4   5   6   9  10  12   0   0   0   0   0   0   0   0
-usedSlots:    .   .   X   .   X   X   X   .   .   X   X   .   X   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .
-usedKeys :    .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .
-keys     :    0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
+Slots    : size: 12, count:  6, configuration:  1, logicalKeySize:  8 = prefixSize:  6 + suffixSize:  2
+prefix   :    0   0   0   0   0   0
+Positions:  000 001 002 003 004 005 006 007 008 009 010 011 012 013 014 015 016 017 018 019 020 021 022 023
+usedSlots:    .   .   X   .   X   X   .   .   .   X   X   .   .   .   .   .   .   .   .   .   .   .   .   .
+slotsKeys:    0   0   1   0   3   5   0   0   0   0   4   0   0   0   0   0   0   0   0   0   0   0   0   0
+usedKeys :    X   X   X   X   X   X   .   .   .   .   .   .
+keysSlots:    9   2   5   4  10   5   0   0   0   0   0   0
+keys  0  :    0   1   2   3   4   5   0   0   0   0   0   0
+keys  1  :    0   2   4   6   8  10   0   0   0   0   0   0
 """);
 
-        locateNearestFreeSlotToKey(new Int( 2), new Bit( true)).ok( 1);
-        locateNearestFreeSlotToKey(new Int( 2), new Bit().clear()).ok( 3);
-        locateNearestFreeSlotToKey(new Int( 4), new Bit( true)).ok( 3);
-        locateNearestFreeSlotToKey(new Int( 5), new Bit( true)).ok( 3);
-        locateNearestFreeSlotToKey(new Int( 5), new Bit().clear()).ok( 7);
-        locateNearestFreeSlotToKey(new Int( 6), new Bit( true)).ok( 7);
-        locateNearestFreeSlotToKey(new Int( 9), new Bit( true)).ok( 8);
-        locateNearestFreeSlotToKey(new Int(10), new Bit( true)).ok(11);
-        locateNearestFreeSlotToKey(new Int(12), new Bit( true)).ok(11);
-        locateNearestFreeSlotToKey(new Int(12), new Bit().clear()).ok(13);
+        locateNearestFreeSlot(new Int( 2), new Bit( true)).ok( 1);
+        locateNearestFreeSlot(new Int( 2), new Bit(!true)).ok( 3);
+        locateNearestFreeSlot(new Int( 4), new Bit( true)).ok( 3);
+        locateNearestFreeSlot(new Int( 4), new Bit(!true)).ok( 3);
+        locateNearestFreeSlot(new Int( 5), new Bit( true)).ok( 6);
+        locateNearestFreeSlot(new Int( 5), new Bit(!true)).ok( 6);
+        locateNearestFreeSlot(new Int( 9), new Bit( true)).ok( 8);
+        locateNearestFreeSlot(new Int( 9), new Bit(!true)).ok( 8);
+        locateNearestFreeSlot(new Int(10), new Bit( true)).ok(11);
+        locateNearestFreeSlot(new Int(10), new Bit(!true)).ok(11);
 
         execute();
        }
@@ -1419,35 +1396,13 @@ keys     :    0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
 
   static void test_alloc(boolean Ex)
    {sayCurrentTestName();
-    final Slots s = new Slots(new Build().maxNumberOfKeys(4).immediate(Ex))
+    final Slots s = new Slots(new Build().maxNumberOfKeys(16).configuration(1).logicalKeySize(4).immediate(Ex))
      {protected void slotsCode()
-       {putKey(new Int(2),  One);
-        final Slots s = this;
-        //stop(s);
-        printSlots().ok( """
-Slots    : size:  4, count:  1
-positions:    0   1   2   3   4   5   6   7
-slotsKeys:    0   0   0   0   0   0   0   0
-keysSlots:    0   0   0   0
-usedSlots:    .   .   .   .   .   .   .   .
-usedKeys :    .   .   X   .
-keys     :    0   0   1   0
-""");
-
-        final Int k0 = allocKey(); putKey(k0,  new Int(2));
-        final Int k1 = allocKey(); putKey(k1,  new Int(3));
-        final Int k4 = allocKey(); putKey(k4,  new Int(4));
-        //stop(s);
-        printSlots().ok( """
-Slots    : size:  4, count:  4
-positions:    0   1   2   3   4   5   6   7
-slotsKeys:    0   0   0   0   0   0   0   0
-keysSlots:    0   0   0   0
-usedSlots:    .   .   .   .   .   .   .   .
-usedKeys :    X   X   X   X
-keys     :    2   3   1   4
-""");
-
+       {final Int k0 = allocKey().ok(0);
+        final Int k1 = allocKey().ok(1);
+        final Int k2 = allocKey().ok(2);
+        freeKey(k1);
+        final Int k3 = allocKey().ok(1);
         execute();
        }
      };
@@ -1458,136 +1413,112 @@ keys     :    2   3   1   4
               test_alloc(false);
    }
 
-  static void test_set_del_slot_key(boolean Ex)
-   {sayCurrentTestName();
-    final Slots s = new Slots(new Build().maxNumberOfKeys(4).immediate(Ex))
-     {protected void slotsCode()
-       {setSlotAndKey(new Int(3),  new Int(2),  One);
-        setSlotAndKey(new Int(4),  new Int(3),  new Int(2));
-        final Slots s = this;
-        //stop(s);
-        printSlots().ok( """
-Slots    : size:  4, count:  2
-positions:    0   1   2   3   4   5   6   7
-slotsKeys:    0   0   0   2   3   0   0   0
-keysSlots:    0   0   3   4
-usedSlots:    .   .   .   X   X   .   .   .
-usedKeys :    .   .   X   X
-keys     :    0   0   1   2
-""");
-
-        deleteSlot(new Int(3));
-        //stop(s);
-        printSlots().ok( """
-Slots    : size:  4, count:  1
-positions:    0   1   2   3   4   5   6   7
-slotsKeys:    0   0   0   0   3   0   0   0
-keysSlots:    0   0   0   4
-usedSlots:    .   .   .   .   X   .   .   .
-usedKeys :    .   .   .   X
-keys     :    0   0   0   2
-""");
-
-        execute();
-       }
-     };
-   }
-
-  static void test_set_del_slot_key()
-   {          test_set_del_slot_key(true);
-              test_set_del_slot_key(false);
-   }
-
   static void test_compact(boolean Ex)
    {sayCurrentTestName();
-    final Slots s = new Slots(new Build().maxNumberOfKeys(4).immediate(Ex))
+    new Slots(new Build().maxNumberOfKeys(16).configuration(1).logicalKeySize(4).immediate(Ex))
      {protected void slotsCode()
-       {setSlotAndKey(new Int(2),  One,  One);
-        setSlotAndKey(new Int(4),  new Int(3),  new Int(2));
-        final Slots s = this;
-        //stop(s);
+       {putSlotToKeysAndSuffix(new Int( 2), new Int( 1), new SuffixVar(11, 12));
+        putSlotToKeysAndSuffix(new Int( 4), new Int( 3), new SuffixVar(21, 22));
+        putSlotToKeysAndSuffix(new Int( 7), new Int(11), new SuffixVar(31, 32));
+        putSlotToKeysAndSuffix(new Int(23), new Int( 7), new SuffixVar(41, 42));
+
+        //stop(printSlots());
         printSlots().ok( """
-Slots    : size:  4, count:  2
-positions:    0   1   2   3   4   5   6   7
-slotsKeys:    0   0   1   0   3   0   0   0
-keysSlots:    0   2   0   4
-usedSlots:    .   .   X   .   X   .   .   .
-usedKeys :    .   X   .   X
-keys     :    0   1   0   2
+Slots    : size: 12, count:  4, configuration:  1, logicalKeySize:  4 = prefixSize:  2 + suffixSize:  2
+prefix   :    0   0
+Positions:  000 001 002 003 004 005 006 007 008 009 010 011 012 013 014 015 016 017 018 019 020 021 022 023
+usedSlots:    .   .   X   .   X   .   .   X   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   X
+slotsKeys:    0   0   1   0   3   0   0  11   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   7
+usedKeys :    .   X   .   X   .   .   .   X   .   .   .   X
+keysSlots:    0   2   0   4   0   0   0  23   0   0   0   7
+keys  0  :    0  11   0  21   0   0   0  41   0   0   0  31
+keys  1  :    0  12   0  22   0   0   0  42   0   0   0  32
 """);
 
         compactSlotsLeft();
-        //stop(s);
-        s.printSlots().ok("""
-Slots    : size:  4, count:  2
-positions:    0   1   2   3   4   5   6   7
-slotsKeys:    1   3   0   0   0   0   0   0
-keysSlots:    0   0   0   1
-usedSlots:    X   X   .   .   .   .   .   .
-usedKeys :    .   X   .   X
-keys     :    0   1   0   2
+        //stop(printSlots());
+        printSlots().ok("""
+Slots    : size: 12, count:  4, configuration:  1, logicalKeySize:  4 = prefixSize:  2 + suffixSize:  2
+prefix   :    0   0
+Positions:  000 001 002 003 004 005 006 007 008 009 010 011 012 013 014 015 016 017 018 019 020 021 022 023
+usedSlots:    X   X   X   X   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .
+slotsKeys:    1   3  11   7   3   0   0  11   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   7
+usedKeys :    .   X   .   X   .   .   .   X   .   .   .   X
+keysSlots:    0   0   0   1   0   0   0   3   0   0   0   2
+keys  0  :    0  11   0  21   0   0   0  41   0   0   0  31
+keys  1  :    0  12   0  22   0   0   0  42   0   0   0  32
 """);
 
         compactSlotsRight();
-        //stop(s);
-        s.printSlots().ok("""
-Slots    : size:  4, count:  2
-positions:    0   1   2   3   4   5   6   7
-slotsKeys:    0   0   0   0   0   0   1   3
-keysSlots:    0   6   0   7
-usedSlots:    .   .   .   .   .   .   X   X
-usedKeys :    .   X   .   X
-keys     :    0   1   0   2
+        //stop(printSlots());
+        printSlots().ok("""
+Slots    : size: 12, count:  4, configuration:  1, logicalKeySize:  4 = prefixSize:  2 + suffixSize:  2
+prefix   :    0   0
+Positions:  000 001 002 003 004 005 006 007 008 009 010 011 012 013 014 015 016 017 018 019 020 021 022 023
+usedSlots:    .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   X   X   X   X
+slotsKeys:    1   3  11   7   3   0   0  11   0   0   0   0   0   0   0   0   0   0   0   0   1   3  11   7
+usedKeys :    .   X   .   X   .   .   .   X   .   .   .   X
+keysSlots:    0  20   0  21   0   0   0  23   0   0   0  22
+keys  0  :    0  11   0  21   0   0   0  41   0   0   0  31
+keys  1  :    0  12   0  22   0   0   0  42   0   0   0  32
 """);
 
         compactKeysLeft();
-        //stop(s);
-        s.printSlots().ok("""
-Slots    : size:  4, count:  2
-positions:    0   1   2   3   4   5   6   7
-slotsKeys:    0   0   0   0   0   0   1   0
-keysSlots:    7   6   0   7
-usedSlots:    .   .   .   .   .   .   X   X
-usedKeys :    X   X   .   .
-keys     :    2   1   0   2
+        //stop(printSlots());
+        printSlots().ok("""
+Slots    : size: 12, count:  4, configuration:  1, logicalKeySize:  4 = prefixSize:  2 + suffixSize:  2
+prefix   :    0   0
+Positions:  000 001 002 003 004 005 006 007 008 009 010 011 012 013 014 015 016 017 018 019 020 021 022 023
+usedSlots:    .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   X   X   X   X
+slotsKeys:    1   3  11   7   3   0   0  11   0   0   0   0   0   0   0   0   0   0   0   0   1   3   0   2
+usedKeys :    X   X   X   X   .   .   .   .   .   .   .   .
+keysSlots:   22  20  23  21   0   0   0  23   0   0   0  22
+keys  0  :   31  11  41  21   0   0   0  41   0   0   0  31
+keys  1  :   32  12  42  22   0   0   0  42   0   0   0  32
 """);
 
         compactKeysRight();
-        //stop(s);
-        s.printSlots().ok("""
-Slots    : size:  4, count:  2
-positions:    0   1   2   3   4   5   6   7
-slotsKeys:    0   0   0   0   0   0   2   3
-keysSlots:    7   6   6   7
-usedSlots:    .   .   .   .   .   .   X   X
-usedKeys :    .   .   X   X
-keys     :    2   1   1   2
+        //stop(printSlots());
+        printSlots().ok("""
+Slots    : size: 12, count:  4, configuration:  1, logicalKeySize:  4 = prefixSize:  2 + suffixSize:  2
+prefix   :    0   0
+Positions:  000 001 002 003 004 005 006 007 008 009 010 011 012 013 014 015 016 017 018 019 020 021 022 023
+usedSlots:    .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   X   X   X   X
+slotsKeys:    1   3  11   7   3   0   0  11   0   0   0   0   0   0   0   0   0   0   0   0  10   8  11   9
+usedKeys :    .   .   .   .   .   .   .   .   X   X   X   X
+keysSlots:   22  20  23  21   0   0   0  23  21  23  20  22
+keys  0  :   31  11  41  21   0   0   0  41  21  41  11  31
+keys  1  :   32  12  42  22   0   0   0  42  22  42  12  32
 """);
 
         compactKeysLeft();
         compactSlotsLeft();
-        //stop(s);
-        s.printSlots().ok("""
-Slots    : size:  4, count:  2
-positions:    0   1   2   3   4   5   6   7
-slotsKeys:    1   0   0   0   0   0   0   0
-keysSlots:    1   0   6   7
-usedSlots:    X   X   .   .   .   .   .   .
-usedKeys :    X   X   .   .
-keys     :    2   1   1   2
+        //stop(printSlots());
+        printSlots().ok("""
+Slots    : size: 12, count:  4, configuration:  1, logicalKeySize:  4 = prefixSize:  2 + suffixSize:  2
+prefix   :    0   0
+Positions:  000 001 002 003 004 005 006 007 008 009 010 011 012 013 014 015 016 017 018 019 020 021 022 023
+usedSlots:    X   X   X   X   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .
+slotsKeys:    1   3   0   2   3   0   0  11   0   0   0   0   0   0   0   0   0   0   0   0   1   3   0   2
+usedKeys :    X   X   X   X   .   .   .   .   .   .   .   .
+keysSlots:    2   0   3   1   0   0   0  23  21  23  20  22
+keys  0  :   31  11  41  21   0   0   0  41  21  41  11  31
+keys  1  :   32  12  42  22   0   0   0  42  22  42  12  32
 """);
 
         compactKeysRight();
         compactSlotsRight();
-        //stop(s);
-        s.printSlots().ok("""
-Slots    : size:  4, count:  2
-positions:    0   1   2   3   4   5   6   7
-slotsKeys:    0   0   0   0   0   0   2   3
-keysSlots:    1   0   6   7
-usedSlots:    .   .   .   .   .   .   X   X
-usedKeys :    .   .   X   X
-keys     :    2   1   1   2
+        //stop(printSlots());
+        printSlots().ok("""
+Slots    : size: 12, count:  4, configuration:  1, logicalKeySize:  4 = prefixSize:  2 + suffixSize:  2
+prefix   :    0   0
+Positions:  000 001 002 003 004 005 006 007 008 009 010 011 012 013 014 015 016 017 018 019 020 021 022 023
+usedSlots:    .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   X   X   X   X
+slotsKeys:   10   8  11   9   3   0   0  11   0   0   0   0   0   0   0   0   0   0   0   0  10   8  11   9
+usedKeys :    .   .   .   .   .   .   .   .   X   X   X   X
+keysSlots:    2   0   3   1   0   0   0  23  21  23  20  22
+keys  0  :   31  11  41  21   0   0   0  41  21  41  11  31
+keys  1  :   32  12  42  22   0   0   0  42  22  42  12  32
 """);
         execute();
        }
@@ -1601,37 +1532,37 @@ keys     :    2   1   1   2
 
   static void test_redistribute(boolean Ex)
    {sayCurrentTestName();
-    final Slots s = new Slots(new Build().maxNumberOfKeys(8).immediate(Ex))
+    new Slots(new Build().maxNumberOfKeys(16).configuration(1).logicalKeySize(4).immediate(Ex))
      {protected void slotsCode()
-       {setSlotAndKey(new Int(2),   One,  One);
-        setSlotAndKey(new Int(4),   new Int(3),  new Int(2));
-        setSlotAndKey(new Int(7),   new Int(2),  new Int(3));
-        setSlotAndKey(new Int(8),   new Int(4),  new Int(4));
-        setSlotAndKey(new Int(12),  new Int(5),  new Int(5));
-        setSlotAndKey(new Int(13),  new Int(6),  new Int(6));
-        setSlotAndKey(new Int(14),  Zero,  new Int(7));
-        final Slots s = this;
-        //stop(s);
+       {putSlotToKeysAndSuffix(new Int( 2), new Int( 1), new SuffixVar(11, 12));
+        putSlotToKeysAndSuffix(new Int( 4), new Int( 3), new SuffixVar(21, 22));
+        putSlotToKeysAndSuffix(new Int( 7), new Int(11), new SuffixVar(31, 32));
+        putSlotToKeysAndSuffix(new Int(23), new Int( 7), new SuffixVar(41, 42));
+        //stop(printSlots());
         printSlots().ok( """
-Slots    : size:  8, count:  7
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    0   0   1   0   3   0   0   2   4   0   0   0   5   6   0   0
-keysSlots:   14   2   7   4   8  12  13   0
-usedSlots:    .   .   X   .   X   .   .   X   X   .   .   .   X   X   X   .
-usedKeys :    X   X   X   X   X   X   X   .
-keys     :    7   1   3   2   4   5   6   0
+Slots    : size: 12, count:  4, configuration:  1, logicalKeySize:  4 = prefixSize:  2 + suffixSize:  2
+prefix   :    0   0
+Positions:  000 001 002 003 004 005 006 007 008 009 010 011 012 013 014 015 016 017 018 019 020 021 022 023
+usedSlots:    .   .   X   .   X   .   .   X   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   X
+slotsKeys:    0   0   1   0   3   0   0  11   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   7
+usedKeys :    .   X   .   X   .   .   .   X   .   .   .   X
+keysSlots:    0   2   0   4   0   0   0  23   0   0   0   7
+keys  0  :    0  11   0  21   0   0   0  41   0   0   0  31
+keys  1  :    0  12   0  22   0   0   0  42   0   0   0  32
 """);
 
         redistribute();
-        //stop(s);
+        //stop(printSlots());
         printSlots().ok( """
-Slots    : size:  8, count:  7
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    0   1   0   3   0   2   0   4   0   5   0   6   0   0   0   0
-keysSlots:   13   1   5   3   7   9  11   0
-usedSlots:    .   X   .   X   .   X   .   X   .   X   .   X   .   X   .   .
-usedKeys :    X   X   X   X   X   X   X   .
-keys     :    7   1   3   2   4   5   6   0
+Slots    : size: 12, count:  4, configuration:  1, logicalKeySize:  4 = prefixSize:  2 + suffixSize:  2
+prefix   :    0   0
+Positions:  000 001 002 003 004 005 006 007 008 009 010 011 012 013 014 015 016 017 018 019 020 021 022 023
+usedSlots:    .   .   X   .   .   .   .   .   X   .   .   .   .   .   X   .   .   .   .   .   X   .   .   .
+slotsKeys:    1   3   1   7   3   0   0  11   3   0   0   0   0   0  11   0   0   0   0   0   7   0   0   7
+usedKeys :    .   X   .   X   .   .   .   X   .   .   .   X
+keysSlots:    0   2   0   8   0   0   0  20   0   0   0  14
+keys  0  :    0  11   0  21   0   0   0  41   0   0   0  31
+keys  1  :    0  12   0  22   0   0   0  42   0   0   0  32
 """);
         execute();
        }
@@ -1645,65 +1576,54 @@ keys     :    7   1   3   2   4   5   6   0
 
   static void test_shift(boolean Ex)
    {sayCurrentTestName();
-    final Slots s = new Slots(new Build().maxNumberOfKeys(8).immediate(Ex))
+    new Slots(new Build().maxNumberOfKeys(16).configuration(1).logicalKeySize(4).immediate(Ex))
      {protected void slotsCode()
-       {setSlotAndKey(new Int(2),   One,  One);
-        setSlotAndKey(new Int(4),   new Int(3),  new Int(2));
-        setSlotAndKey(new Int(7),   new Int(2),  new Int(3));
-        setSlotAndKey(new Int(8),   new Int(4),  new Int(4));
-        setSlotAndKey(new Int(12),  new Int(5),  new Int(5));
-        setSlotAndKey(new Int(13),  new Int(6),  new Int(6));
-        setSlotAndKey(new Int(14),  Zero,  new Int(7));
-        final Slots s = this;
-        //stop(s);
+       {putSlotToKeysAndSuffix(new Int( 2), new Int(1), new SuffixVar(11, 12));
+        putSlotToKeysAndSuffix(new Int( 4), new Int(2), new SuffixVar(21, 22));
+        putSlotToKeysAndSuffix(new Int( 6), new Int(3), new SuffixVar(31, 32));
+        putSlotToKeysAndSuffix(new Int( 7), new Int(4), new SuffixVar(41, 42));
+        putSlotToKeysAndSuffix(new Int( 8), new Int(5), new SuffixVar(51, 52));
+        putSlotToKeysAndSuffix(new Int(22), new Int(6), new SuffixVar(61, 62));
+        putSlotToKeysAndSuffix(new Int(23), new Int(7), new SuffixVar(71, 72));
+        //stop(printSlots());
         printSlots().ok( """
-Slots    : size:  8, count:  7
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    0   0   1   0   3   0   0   2   4   0   0   0   5   6   0   0
-keysSlots:   14   2   7   4   8  12  13   0
-usedSlots:    .   .   X   .   X   .   .   X   X   .   .   .   X   X   X   .
-usedKeys :    X   X   X   X   X   X   X   .
-keys     :    7   1   3   2   4   5   6   0
+Slots    : size: 12, count:  7, configuration:  1, logicalKeySize:  4 = prefixSize:  2 + suffixSize:  2
+prefix   :    0   0
+Positions:  000 001 002 003 004 005 006 007 008 009 010 011 012 013 014 015 016 017 018 019 020 021 022 023
+usedSlots:    .   .   X   .   X   .   X   X   X   .   .   .   .   .   .   .   .   .   .   .   .   .   X   X
+slotsKeys:    0   0   1   0   2   0   3   4   5   0   0   0   0   0   0   0   0   0   0   0   0   0   6   7
+usedKeys :    .   X   X   X   X   X   X   X   .   .   .   .
+keysSlots:    0   2   4   6   7   8  22  23   0   0   0   0
+keys  0  :    0  11  21  31  41  51  61  71   0   0   0   0
+keys  1  :    0  12  22  32  42  52  62  72   0   0   0   0
 """);
 
-
-        shiftUpOne(new Int(2), One);
-        //stop(s);
+        shiftUpOne(new Int(7), new Int(2));
+        //stop(printSlots());
         printSlots().ok( """
-Slots    : size:  8, count:  7
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    0   0   0   1   3   0   0   2   4   0   0   0   5   6   0   0
-keysSlots:   14   3   7   4   8  12  13   0
-usedSlots:    .   .   .   X   X   .   .   X   X   .   .   .   X   X   X   .
-usedKeys :    X   X   X   X   X   X   X   .
-keys     :    7   1   3   2   4   5   6   0
+Slots    : size: 12, count:  7, configuration:  1, logicalKeySize:  4 = prefixSize:  2 + suffixSize:  2
+prefix   :    0   0
+Positions:  000 001 002 003 004 005 006 007 008 009 010 011 012 013 014 015 016 017 018 019 020 021 022 023
+usedSlots:    .   .   X   .   X   .   X   .   X   X   .   .   .   .   .   .   .   .   .   .   .   .   X   X
+slotsKeys:    0   0   1   0   2   0   3   4   4   5   0   0   0   0   0   0   0   0   0   0   0   0   6   7
+usedKeys :    .   X   X   X   X   X   X   X   .   .   .   .
+keysSlots:    0   2   4   6   8   9  22  23   0   0   0   0
+keys  0  :    0  11  21  31  41  51  61  71   0   0   0   0
+keys  1  :    0  12  22  32  42  52  62  72   0   0   0   0
 """);
 
-        shiftUpOne(new Int(3), new Int(2));
-        shiftUpOne(new Int(4), new Int(2));
-        //stop(s);
+        shiftDownOne(new Int(23), new Int(2));
+        //stop(printSlots());
         printSlots().ok( """
-Slots    : size:  8, count:  7
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    0   0   0   0   0   1   3   2   4   0   0   0   5   6   0   0
-keysSlots:   14   5   7   6   8  12  13   0
-usedSlots:    .   .   .   .   .   X   X   X   X   .   .   .   X   X   X   .
-usedKeys :    X   X   X   X   X   X   X   .
-keys     :    7   1   3   2   4   5   6   0
-""");
-
-        shiftDownOne(new Int(14), new Int(3));
-        shiftDownOne(new Int(13), new Int(3));
-        shiftDownOne(new Int(12), new Int(3));
-        //stop(s);
-        printSlots().ok( """
-Slots    : size:  8, count:  7
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    0   0   0   0   0   1   3   2   4   5   6   0   0   0   0   0
-keysSlots:   11   5   7   6   8   9  10   0
-usedSlots:    .   .   .   .   .   X   X   X   X   X   X   X   .   .   .   .
-usedKeys :    X   X   X   X   X   X   X   .
-keys     :    7   1   3   2   4   5   6   0
+Slots    : size: 12, count:  7, configuration:  1, logicalKeySize:  4 = prefixSize:  2 + suffixSize:  2
+prefix   :    0   0
+Positions:  000 001 002 003 004 005 006 007 008 009 010 011 012 013 014 015 016 017 018 019 020 021 022 023
+usedSlots:    .   .   X   .   X   .   X   .   X   X   .   .   .   .   .   .   .   .   .   .   .   X   X   .
+slotsKeys:    0   0   1   0   2   0   3   4   4   5   0   0   0   0   0   0   0   0   0   0   0   6   7   7
+usedKeys :    .   X   X   X   X   X   X   X   .   .   .   .
+keysSlots:    0   2   4   6   8   9  21  22   0   0   0   0
+keys  0  :    0  11  21  31  41  51  61  71   0   0   0   0
+keys  1  :    0  12  22  32  42  52  62  72   0   0   0   0
 """);
 
         execute();
@@ -1716,10 +1636,348 @@ keys     :    7   1   3   2   4   5   6   0
               test_shift(false);
    }
 
+  static void test_insert(boolean Ex)
+   {sayCurrentTestName();
+    final int [] keys = new int[] {14, 13, 16, 15, 18, 17, 12, 11};
+
+    final Slots s = new Slots(new Build().logicalKeySize(4).configuration(1).maxNumberOfKeys(8).immediate(Ex))
+     {protected void slotsCode()
+       {final Slots               s = this;
+        final TestResult          t = new TestResult();
+        final VerilogArrays.Array a = verilogArrays().new Array("keys", keys);
+        final SuffixVar           K = new SuffixVar();
+
+        new ForCount(keys.length)                                                                                       // Using this rather complex for loop reduces the amount of code generated
+         {void body(Int Index)
+           {final   Int k = new Int(Index);                                                                             // Convert fast index to non fast key to make array look up work with just one constant from the program counter indexed constant array
+
+            k.S();                                                                                                      // Load index of item we want using a non fast integer
+            new I()                                                                                                     // Set the key to insert
+             {void        a() {k.targetInt(keys[Index.i()]); k.setValid();}
+              String      v() {return intMemory().writeInt()+" <= "+a.dataRegisterName()+";";}                          // Translate index into key
+              boolean trace() {return false;}
+             };
+
+            k.TW();                                                                                                     // Write target register into variable
+            K.put(Zero, k); K.put(One, k.Up()); K.v = true;
+say("AAAA", K.printUi());
+            insert(K);
+            t.concat(s.printSlots());
+say("BBBB", t);
+           }
+         };
+
+        t.ok("""
+Slots    : size:  8, count:  1
+positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
+slotsKeys:    0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
+keysSlots:    8   0   0   0   0   0   0   0
+usedSlots:    .   .   .   .   .   .   .   .   X   .   .   .   .   .   .   .
+usedKeys :    X   .   .   .   .   .   .   .
+keys     :   14   0   0   0   0   0   0   0
+Slots    : size:  8, count:  2
+positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
+slotsKeys:    0   0   0   1   0   0   0   0   0   0   0   0   0   0   0   0
+keysSlots:    8   3   0   0   0   0   0   0
+usedSlots:    .   .   .   X   .   .   .   .   X   .   .   .   .   .   .   .
+usedKeys :    X   X   .   .   .   .   .   .
+keys     :   14  13   0   0   0   0   0   0
+Slots    : size:  8, count:  3
+positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
+slotsKeys:    0   0   0   1   0   0   0   0   0   0   0   0   2   0   0   0
+keysSlots:    8   3  12   0   0   0   0   0
+usedSlots:    .   .   .   X   .   .   .   .   X   .   .   .   X   .   .   .
+usedKeys :    X   X   X   .   .   .   .   .
+keys     :   14  13  16   0   0   0   0   0
+Slots    : size:  8, count:  4
+positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
+slotsKeys:    0   0   0   1   0   0   0   0   0   0   3   0   2   0   0   0
+keysSlots:    8   3  12  10   0   0   0   0
+usedSlots:    .   .   .   X   .   .   .   .   X   .   X   .   X   .   .   .
+usedKeys :    X   X   X   X   .   .   .   .
+keys     :   14  13  16  15   0   0   0   0
+Slots    : size:  8, count:  5
+positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
+slotsKeys:    0   0   0   1   0   0   0   0   0   0   3   0   2   0   4   0
+keysSlots:    8   3  12  10  14   0   0   0
+usedSlots:    .   .   .   X   .   .   .   .   X   .   X   .   X   .   X   .
+usedKeys :    X   X   X   X   X   .   .   .
+keys     :   14  13  16  15  18   0   0   0
+Slots    : size:  8, count:  6
+positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
+slotsKeys:    0   0   0   1   0   0   0   0   0   0   3   0   2   5   4   0
+keysSlots:    8   3  12  10  14  13   0   0
+usedSlots:    .   .   .   X   .   .   .   .   X   .   X   .   X   X   X   .
+usedKeys :    X   X   X   X   X   X   .   .
+keys     :   14  13  16  15  18  17   0   0
+Slots    : size:  8, count:  7
+positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
+slotsKeys:    0   6   0   1   0   0   0   0   0   0   3   0   2   5   4   0
+keysSlots:    8   3  12  10  14  13   1   0
+usedSlots:    .   X   .   X   .   .   .   .   X   .   X   .   X   X   X   .
+usedKeys :    X   X   X   X   X   X   X   .
+keys     :   14  13  16  15  18  17  12   0
+Slots    : size:  8, count:  8
+positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
+slotsKeys:    7   6   0   1   0   0   0   0   0   0   3   0   2   5   4   0
+keysSlots:    8   3  12  10  14  13   1   0
+usedSlots:    X   X   .   X   .   .   .   .   X   .   X   .   X   X   X   .
+usedKeys :    X   X   X   X   X   X   X   X
+keys     :   14  13  16  15  18  17  12  11
+""");
+        execute();
+       }
+     };
+   }
+
+  static void test_insert()
+   {          test_insert(true);
+              test_insert(false);
+   }
+/*
+  static void test_insert2(boolean Ex)
+   {sayCurrentTestName();
+    final int [] keys = new int[] {11, 12, 13, 15, 16, 17, 18, 14};
+    final Slots s = new Slots(new Build().maxNumberOfKeys(keys.length).immediate(Ex))
+     {protected void slotsCode()
+       {final VerilogArrays.Array a = verilogArrays().new Array("keys", keys);
+
+        new ForCount(keys.length)                                                                                       // Using this rather complex for loop reduces the amount of code generated
+         {void body(Int Index)
+           {final   Int k = new Int(Index);                                                                             // Non fast integer from fast integer
+
+            k.S();                                                                                                      // Load index of item we want using a non  fast integer index
+            new I()                                                                                                     // Set the key to insert
+             {void        a() {k.targetInt(keys[Index.i()]); k.setValid();}
+              String      v() {return intMemory().writeInt() + " <= "+a.dataRegisterName()+";";}                        // Translate index into key
+              boolean trace() {return false;}
+             };
+
+            k.TW();                                                                                                     // Write key into variable
+            insert(k);
+           }
+         };
+        //stop(this);
+        printSlots().ok( """
+Slots    : size:  8, count:  8
+positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
+slotsKeys:    0   0   0   0   1   0   2   7   3   0   4   0   5   0   6   0
+keysSlots:    2   4   6   8  10  12  14   7
+usedSlots:    .   .   X   .   X   .   X   X   X   .   X   .   X   .   X   .
+usedKeys :    X   X   X   X   X   X   X   X
+keys     :   11  12  13  15  16  17  18  14
+""");
+        execute();
+       }
+     };
+   }
+
+  static void test_insert2()
+   {          test_insert2(true);
+              test_insert2(false);
+   }
+
+  static void test_find(boolean Ex)
+   {sayCurrentTestName();
+    final Slots s = new Slots(new Build().maxNumberOfKeys(8).immediate(Ex))
+     {protected void slotsCode()
+       {putSlotToKeys(new Int( 0), One);
+        putSlotToKeys(new Int( 2), new Int(3));
+        putSlotToKeys(new Int( 4), new Int(5));
+        putSlotToKeys(new Int(15), Zero);
+                                                 count().ok(0);
+        putKey       (new Int( 1), new Int(11)); count().ok(1);
+        putKey       (new Int( 3), new Int(22)); count().ok(2);
+        putKey       (new Int( 5), new Int(33)); count().ok(3);
+        putKey       (new Int( 0), new Int(44)); count().ok(4);
+
+        final Slots s = this;
+        //stop(s);
+        printSlots().ok( """
+Slots    : size:  8, count:  4
+positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
+slotsKeys:    1   0   3   0   5   0   0   0   0   0   0   0   0   0   0   0
+keysSlots:   15   0   0   2   0   4   0   0
+usedSlots:    X   .   X   .   X   .   .   .   .   .   .   .   .   .   .   X
+usedKeys :    X   X   .   X   .   X   .   .
+keys     :   44  11   0  22   0  33   0   0
+""");
+
+       getSlotToKeyValue(Zero).ok(11);
+       getSlotToKeyValue(new Int(2)).ok(22);
+       getSlotToKeyValue(new Int(4)).ok(33);
+       getSlotToKeyValue(new Int(8)).ok(44);
+
+       //stop(s.usedSlotsToKeys);
+       ok(()->s.usedSlotsToKeys, """
+BitSet            0  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15
+   1    0   16 |  1  0  1  0  1  0  0  0  0  0  0  0  0  0  0  1
+One:
+   2   16    8 |  1  1  1  0  0  0  0  1
+   3   24    4 |  1  1  0  1
+   4   28    2 |  1  1
+   5   30    1 |  1
+Zero:
+   1   31    8 |  0  0  0  0  0  0  0  0
+   2   39    4 |  0  0  0  0
+   3   43    2 |  0  0
+   4   45    1 |  0
+""");
+        execute();
+        //Update once when the number of variable is stable
+        //check(new Find(new Int( 5)).print(), "Find(slot=Bint: unnamed(441) = 0, lower=Bit: unnamed(115) = true, higher=Bit: unnamed(116) = false, equal=Bit: unnamed(117) = false, empty=Bit: unnamed(118) = false)");
+        //check(new Find(new Int(11)).print(), "Find(slot=Bint: unnamed(513) = 0, lower=Bit: unnamed(144) = true, higher=Bit: unnamed(145) = true, equal=Bit: unnamed(146) = true, empty=Bit: unnamed(147) = false)");
+        //check(new Find(new Int(15)).print(), "Find(slot=Bint: unnamed(584) = 2, lower=Bit: unnamed(169) = true, higher=Bit: unnamed(170) = false, equal=Bit: unnamed(171) = false, empty=Bit: unnamed(172) = false)");
+        //check(new Find(new Int(22)).print(), "Find(slot=Bint: unnamed(768) = 2, lower=Bit: unnamed(234) = true, higher=Bit: unnamed(235) = true, equal=Bit: unnamed(236) = true, empty=Bit: unnamed(237) = false)");
+        //check(new Find(new Int(25)).print(), "Find(slot=Bint: unnamed(904) = 4, lower=Bit: unnamed(282) = true, higher=Bit: unnamed(283) = false, equal=Bit: unnamed(284) = false, empty=Bit: unnamed(285) = false)");
+        //check(new Find(new Int(33)).print(), "Find(slot=Bint: unnamed(1069) = 4, lower=Bit: unnamed(339) = true, higher=Bit: unnamed(340) = true, equal=Bit: unnamed(341) = true, empty=Bit: unnamed(342) = false)");
+        //check(new Find(new Int(35)).print(), "Find(slot=Bint: unnamed(1176) = 15, lower=Bit: unnamed(377) = true, higher=Bit: unnamed(378) = false, equal=Bit: unnamed(379) = false, empty=Bit: unnamed(380) = false)");
+        //check(new Find(new Int(44)).print(), "Find(slot=Bint: unnamed(1316) = 15, lower=Bit: unnamed(425) = true, higher=Bit: unnamed(426) = true, equal=Bit: unnamed(427) = true, empty=Bit: unnamed(428) = false)");
+        //check(new Find(new Int(45)).print(), "Find(slot=Bint: unnamed(1387) = 15, lower=Bit: unnamed(451) = false, higher=Bit: unnamed(452) = true, equal=Bit: unnamed(453) = false, empty=Bit: unnamed(454) = false)");
+       }
+     };
+   }
+
+  static void test_find()
+   {          test_find(true);
+              test_find(false);
+   }
+
+  static void test_findGe(boolean Ex)
+   {sayCurrentTestName();
+    final Slots s = new Slots(new Build().maxNumberOfKeys(8).immediate(Ex))
+     {protected void slotsCode()
+       {putSlotToKeys(new Int( 0), One);
+        putSlotToKeys(new Int( 2), new Int(3));
+        putSlotToKeys(new Int( 4), new Int(5));
+        putSlotToKeys(new Int(15), Zero);
+                                                 count().ok(0);
+        putKey       (new Int( 1), new Int(11)); count().ok(1);
+        putKey       (new Int( 3), new Int(22)); count().ok(2);
+        putKey       (new Int( 5), new Int(33)); count().ok(3);
+        putKey       (new Int( 0), new Int(44)); count().ok(4);
+
+        final Slots s = this;
+        //stop(s);
+        printSlots().ok( """
+Slots    : size:  8, count:  4
+positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
+slotsKeys:    1   0   3   0   5   0   0   0   0   0   0   0   0   0   0   0
+keysSlots:   15   0   0   2   0   4   0   0
+usedSlots:    X   .   X   .   X   .   .   .   .   .   .   .   .   .   .   X
+usedKeys :    X   X   .   X   .   X   .   .
+keys     :   44  11   0  22   0  33   0   0
+""");
+
+       //stop(s.usedSlotsToKeys);
+       ok(()->s.usedSlotsToKeys, """
+BitSet            0  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15
+   1    0   16 |  1  0  1  0  1  0  0  0  0  0  0  0  0  0  0  1
+One:
+   2   16    8 |  1  1  1  0  0  0  0  1
+   3   24    4 |  1  1  0  1
+   4   28    2 |  1  1
+   5   30    1 |  1
+Zero:
+   1   31    8 |  0  0  0  0  0  0  0  0
+   2   39    4 |  0  0  0  0
+   3   43    2 |  0  0
+   4   45    1 |  0
+""");
+
+        final FindGe f_1 = new FindGe(new Int( 1)); f_1.slot.ok(0);
+        final FindGe f10 = new FindGe(new Int(10)); f10.slot.ok(0);
+        final FindGe f11 = new FindGe(new Int(11)); f11.slot.ok(0);
+        final FindGe f12 = new FindGe(new Int(12)); f12.slot.ok(2);
+        final FindGe f21 = new FindGe(new Int(21)); f21.slot.ok(2);
+        final FindGe f22 = new FindGe(new Int(22)); f22.slot.ok(2);
+        final FindGe f23 = new FindGe(new Int(23)); f23.slot.ok(4);
+        final FindGe f32 = new FindGe(new Int(32)); f32.slot.ok(4);
+        final FindGe f33 = new FindGe(new Int(33)); f33.slot.ok(4);
+        final FindGe f34 = new FindGe(new Int(34)); f34.slot.ok(15);
+        final FindGe f43 = new FindGe(new Int(43)); f43.slot.ok(15);
+        final FindGe f44 = new FindGe(new Int(44)); f44.slot.ok(15);
+        final FindGe f45 = new FindGe(new Int(45)); f45.slot.notValid().ok();
+
+        execute();
+       }
+     };
+   }
+
+  static void test_findGe()
+   {          test_findGe(true);
+              test_findGe(false);
+   }
+
+  static void test_findRight(boolean Ex)                                                                                // Same as find but with the slots on the right
+   {sayCurrentTestName();
+    final Slots s = new Slots(new Build().maxNumberOfKeys(8).immediate(Ex))
+     {protected void slotsCode()
+       {putSlotToKeys(new Int( 9), One);
+        putSlotToKeys(new Int(11), new Int(3));
+        putSlotToKeys(new Int(13), new Int(5));
+        putSlotToKeys(new Int(15), Zero);
+        putKey       (new Int( 1), new Int(11));
+        putKey       (new Int( 3), new Int(22));
+        putKey       (new Int( 5), new Int(33));
+        putKey       (new Int( 0), new Int(44));
+
+        final Slots s = this;
+        //stop(s);
+        printSlots().ok( """
+Slots    : size:  8, count:  4
+positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
+slotsKeys:    0   0   0   0   0   0   0   0   0   1   0   3   0   5   0   0
+keysSlots:   15   9   0  11   0  13   0   0
+usedSlots:    .   .   .   .   .   .   .   .   .   X   .   X   .   X   .   X
+usedKeys :    X   X   .   X   .   X   .   .
+keys     :   44  11   0  22   0  33   0   0
+""");
+
+       getSlotToKeyValue(new Int( 9)).ok(11);
+       getSlotToKeyValue(new Int(11)).ok(22);
+       getSlotToKeyValue(new Int(13)).ok(33);
+       getSlotToKeyValue(new Int(15)).ok(44);
+
+       //stop(s.usedSlotsToKeys);
+       ok(()->s.usedSlotsToKeys, """
+BitSet            0  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15
+   1    0   16 |  0  0  0  0  0  0  0  0  0  1  0  1  0  1  0  1
+One:
+   2   16    8 |  0  0  0  0  1  1  1  1
+   3   24    4 |  0  0  1  1
+   4   28    2 |  0  1
+   5   30    1 |  1
+Zero:
+   1   31    8 |  0  0  0  0  0  0  0  0
+   2   39    4 |  0  0  0  0
+   3   43    2 |  0  0
+   4   45    1 |  0
+""");
+        execute();
+        //Update once when the number of variable is stable
+        //check(new Find(new Int( 5)).print(), "Find(slot=Bint: unnamed(417) = 9, lower=Bit: unnamed(108) = true, higher=Bit: unnamed(109) = false, equal=Bit: unnamed(110) = false, empty=Bit: unnamed(111) = false)");
+        //check(new Find(new Int(11)).print(), "Find(slot=Bint: unnamed(489) = 9, lower=Bit: unnamed(137) = true, higher=Bit: unnamed(138) = true, equal=Bit: unnamed(139) = true, empty=Bit: unnamed(140) = false)");
+        //check(new Find(new Int(15)).print(), "Find(slot=Bint: unnamed(560) = 11, lower=Bit: unnamed(162) = true, higher=Bit: unnamed(163) = false, equal=Bit: unnamed(164) = false, empty=Bit: unnamed(165) = false)");
+        //check(new Find(new Int(22)).print(), "Find(slot=Bint: unnamed(727) = 11, lower=Bit: unnamed(224) = true, higher=Bit: unnamed(225) = true, equal=Bit: unnamed(226) = true, empty=Bit: unnamed(227) = false)");
+        //check(new Find(new Int(25)).print(), "Find(slot=Bint: unnamed(846) = 13, lower=Bit: unnamed(269) = true, higher=Bit: unnamed(270) = false, equal=Bit: unnamed(271) = false, empty=Bit: unnamed(272) = false)");
+        //check(new Find(new Int(33)).print(), "Find(slot=Bint: unnamed(994) = 13, lower=Bit: unnamed(323) = true, higher=Bit: unnamed(324) = true, equal=Bit: unnamed(325) = true, empty=Bit: unnamed(326) = false)");
+        //check(new Find(new Int(35)).print(), "Find(slot=Bint: unnamed(1142) = 15, lower=Bit: unnamed(376) = true, higher=Bit: unnamed(377) = false, equal=Bit: unnamed(378) = false, empty=Bit: unnamed(379) = false)");
+        //check(new Find(new Int(44)).print(), "Find(slot=Bint: unnamed(1338) = 15, lower=Bit: unnamed(446) = true, higher=Bit: unnamed(447) = true, equal=Bit: unnamed(448) = true, empty=Bit: unnamed(449) = false)");
+        //check(new Find(new Int(45)).print(), "Find(slot=Bint: unnamed(1409) = 15, lower=Bit: unnamed(472) = false, higher=Bit: unnamed(473) = true, equal=Bit: unnamed(474) = false, empty=Bit: unnamed(475) = false)");
+       }
+     };
+   }
+
+  static void test_findRight()
+   {          test_findRight(true);
+              test_findRight(false);
+   }
+
   static void test_mergeFromRightEven(boolean Ex)
    {sayCurrentTestName();
-    final int N = 4;
-    final Slots s = new Slots(new Build().maxNumberOfKeys(N).immediate(Ex).memory(1024))
+    final int N = 16;
+    final Slots s = new Slots(new Build().maxNumberOfKeys(N).logicalKeySize(4).configuration(1).immediate(Ex).memory(1024))
      {protected void slotsCode()
        {final Slots l = this;
         insert(new Int(2));
@@ -1957,340 +2215,6 @@ keys     :    1   2   3   5   4
   static void test_mergeFromLeftOdd()
    {          test_mergeFromLeftOdd(true);
               test_mergeFromLeftOdd(false);
-   }
-
-  static void test_find(boolean Ex)
-   {sayCurrentTestName();
-    final Slots s = new Slots(new Build().maxNumberOfKeys(8).immediate(Ex))
-     {protected void slotsCode()
-       {putSlotToKeys(new Int( 0), One);
-        putSlotToKeys(new Int( 2), new Int(3));
-        putSlotToKeys(new Int( 4), new Int(5));
-        putSlotToKeys(new Int(15), Zero);
-                                                 count().ok(0);
-        putKey       (new Int( 1), new Int(11)); count().ok(1);
-        putKey       (new Int( 3), new Int(22)); count().ok(2);
-        putKey       (new Int( 5), new Int(33)); count().ok(3);
-        putKey       (new Int( 0), new Int(44)); count().ok(4);
-
-        final Slots s = this;
-        //stop(s);
-        printSlots().ok( """
-Slots    : size:  8, count:  4
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    1   0   3   0   5   0   0   0   0   0   0   0   0   0   0   0
-keysSlots:   15   0   0   2   0   4   0   0
-usedSlots:    X   .   X   .   X   .   .   .   .   .   .   .   .   .   .   X
-usedKeys :    X   X   .   X   .   X   .   .
-keys     :   44  11   0  22   0  33   0   0
-""");
-
-       getSlotToKeyValue(Zero).ok(11);
-       getSlotToKeyValue(new Int(2)).ok(22);
-       getSlotToKeyValue(new Int(4)).ok(33);
-       getSlotToKeyValue(new Int(8)).ok(44);
-
-       //stop(s.usedSlotsToKeys);
-       ok(()->s.usedSlotsToKeys, """
-BitSet            0  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15
-   1    0   16 |  1  0  1  0  1  0  0  0  0  0  0  0  0  0  0  1
-One:
-   2   16    8 |  1  1  1  0  0  0  0  1
-   3   24    4 |  1  1  0  1
-   4   28    2 |  1  1
-   5   30    1 |  1
-Zero:
-   1   31    8 |  0  0  0  0  0  0  0  0
-   2   39    4 |  0  0  0  0
-   3   43    2 |  0  0
-   4   45    1 |  0
-""");
-        execute();
-        //Update once when the number of variable is stable
-        //check(new Find(new Int( 5)).print(), "Find(slot=Bint: unnamed(441) = 0, lower=Bit: unnamed(115) = true, higher=Bit: unnamed(116) = false, equal=Bit: unnamed(117) = false, empty=Bit: unnamed(118) = false)");
-        //check(new Find(new Int(11)).print(), "Find(slot=Bint: unnamed(513) = 0, lower=Bit: unnamed(144) = true, higher=Bit: unnamed(145) = true, equal=Bit: unnamed(146) = true, empty=Bit: unnamed(147) = false)");
-        //check(new Find(new Int(15)).print(), "Find(slot=Bint: unnamed(584) = 2, lower=Bit: unnamed(169) = true, higher=Bit: unnamed(170) = false, equal=Bit: unnamed(171) = false, empty=Bit: unnamed(172) = false)");
-        //check(new Find(new Int(22)).print(), "Find(slot=Bint: unnamed(768) = 2, lower=Bit: unnamed(234) = true, higher=Bit: unnamed(235) = true, equal=Bit: unnamed(236) = true, empty=Bit: unnamed(237) = false)");
-        //check(new Find(new Int(25)).print(), "Find(slot=Bint: unnamed(904) = 4, lower=Bit: unnamed(282) = true, higher=Bit: unnamed(283) = false, equal=Bit: unnamed(284) = false, empty=Bit: unnamed(285) = false)");
-        //check(new Find(new Int(33)).print(), "Find(slot=Bint: unnamed(1069) = 4, lower=Bit: unnamed(339) = true, higher=Bit: unnamed(340) = true, equal=Bit: unnamed(341) = true, empty=Bit: unnamed(342) = false)");
-        //check(new Find(new Int(35)).print(), "Find(slot=Bint: unnamed(1176) = 15, lower=Bit: unnamed(377) = true, higher=Bit: unnamed(378) = false, equal=Bit: unnamed(379) = false, empty=Bit: unnamed(380) = false)");
-        //check(new Find(new Int(44)).print(), "Find(slot=Bint: unnamed(1316) = 15, lower=Bit: unnamed(425) = true, higher=Bit: unnamed(426) = true, equal=Bit: unnamed(427) = true, empty=Bit: unnamed(428) = false)");
-        //check(new Find(new Int(45)).print(), "Find(slot=Bint: unnamed(1387) = 15, lower=Bit: unnamed(451) = false, higher=Bit: unnamed(452) = true, equal=Bit: unnamed(453) = false, empty=Bit: unnamed(454) = false)");
-       }
-     };
-   }
-
-  static void test_find()
-   {          test_find(true);
-              test_find(false);
-   }
-
-  static void test_findGe(boolean Ex)
-   {sayCurrentTestName();
-    final Slots s = new Slots(new Build().maxNumberOfKeys(8).immediate(Ex))
-     {protected void slotsCode()
-       {putSlotToKeys(new Int( 0), One);
-        putSlotToKeys(new Int( 2), new Int(3));
-        putSlotToKeys(new Int( 4), new Int(5));
-        putSlotToKeys(new Int(15), Zero);
-                                                 count().ok(0);
-        putKey       (new Int( 1), new Int(11)); count().ok(1);
-        putKey       (new Int( 3), new Int(22)); count().ok(2);
-        putKey       (new Int( 5), new Int(33)); count().ok(3);
-        putKey       (new Int( 0), new Int(44)); count().ok(4);
-
-        final Slots s = this;
-        //stop(s);
-        printSlots().ok( """
-Slots    : size:  8, count:  4
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    1   0   3   0   5   0   0   0   0   0   0   0   0   0   0   0
-keysSlots:   15   0   0   2   0   4   0   0
-usedSlots:    X   .   X   .   X   .   .   .   .   .   .   .   .   .   .   X
-usedKeys :    X   X   .   X   .   X   .   .
-keys     :   44  11   0  22   0  33   0   0
-""");
-
-       //stop(s.usedSlotsToKeys);
-       ok(()->s.usedSlotsToKeys, """
-BitSet            0  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15
-   1    0   16 |  1  0  1  0  1  0  0  0  0  0  0  0  0  0  0  1
-One:
-   2   16    8 |  1  1  1  0  0  0  0  1
-   3   24    4 |  1  1  0  1
-   4   28    2 |  1  1
-   5   30    1 |  1
-Zero:
-   1   31    8 |  0  0  0  0  0  0  0  0
-   2   39    4 |  0  0  0  0
-   3   43    2 |  0  0
-   4   45    1 |  0
-""");
-
-        final FindGe f_1 = new FindGe(new Int( 1)); f_1.slot.ok(0);
-        final FindGe f10 = new FindGe(new Int(10)); f10.slot.ok(0);
-        final FindGe f11 = new FindGe(new Int(11)); f11.slot.ok(0);
-        final FindGe f12 = new FindGe(new Int(12)); f12.slot.ok(2);
-        final FindGe f21 = new FindGe(new Int(21)); f21.slot.ok(2);
-        final FindGe f22 = new FindGe(new Int(22)); f22.slot.ok(2);
-        final FindGe f23 = new FindGe(new Int(23)); f23.slot.ok(4);
-        final FindGe f32 = new FindGe(new Int(32)); f32.slot.ok(4);
-        final FindGe f33 = new FindGe(new Int(33)); f33.slot.ok(4);
-        final FindGe f34 = new FindGe(new Int(34)); f34.slot.ok(15);
-        final FindGe f43 = new FindGe(new Int(43)); f43.slot.ok(15);
-        final FindGe f44 = new FindGe(new Int(44)); f44.slot.ok(15);
-        final FindGe f45 = new FindGe(new Int(45)); f45.slot.notValid().ok();
-
-        execute();
-       }
-     };
-   }
-
-  static void test_findGe()
-   {          test_findGe(true);
-              test_findGe(false);
-   }
-
-  static void test_findRight(boolean Ex)                                                                                // Same as find but with the slots on the right
-   {sayCurrentTestName();
-    final Slots s = new Slots(new Build().maxNumberOfKeys(8).immediate(Ex))
-     {protected void slotsCode()
-       {putSlotToKeys(new Int( 9), One);
-        putSlotToKeys(new Int(11), new Int(3));
-        putSlotToKeys(new Int(13), new Int(5));
-        putSlotToKeys(new Int(15), Zero);
-        putKey       (new Int( 1), new Int(11));
-        putKey       (new Int( 3), new Int(22));
-        putKey       (new Int( 5), new Int(33));
-        putKey       (new Int( 0), new Int(44));
-
-        final Slots s = this;
-        //stop(s);
-        printSlots().ok( """
-Slots    : size:  8, count:  4
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    0   0   0   0   0   0   0   0   0   1   0   3   0   5   0   0
-keysSlots:   15   9   0  11   0  13   0   0
-usedSlots:    .   .   .   .   .   .   .   .   .   X   .   X   .   X   .   X
-usedKeys :    X   X   .   X   .   X   .   .
-keys     :   44  11   0  22   0  33   0   0
-""");
-
-       getSlotToKeyValue(new Int( 9)).ok(11);
-       getSlotToKeyValue(new Int(11)).ok(22);
-       getSlotToKeyValue(new Int(13)).ok(33);
-       getSlotToKeyValue(new Int(15)).ok(44);
-
-       //stop(s.usedSlotsToKeys);
-       ok(()->s.usedSlotsToKeys, """
-BitSet            0  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15
-   1    0   16 |  0  0  0  0  0  0  0  0  0  1  0  1  0  1  0  1
-One:
-   2   16    8 |  0  0  0  0  1  1  1  1
-   3   24    4 |  0  0  1  1
-   4   28    2 |  0  1
-   5   30    1 |  1
-Zero:
-   1   31    8 |  0  0  0  0  0  0  0  0
-   2   39    4 |  0  0  0  0
-   3   43    2 |  0  0
-   4   45    1 |  0
-""");
-        execute();
-        //Update once when the number of variable is stable
-        //check(new Find(new Int( 5)).print(), "Find(slot=Bint: unnamed(417) = 9, lower=Bit: unnamed(108) = true, higher=Bit: unnamed(109) = false, equal=Bit: unnamed(110) = false, empty=Bit: unnamed(111) = false)");
-        //check(new Find(new Int(11)).print(), "Find(slot=Bint: unnamed(489) = 9, lower=Bit: unnamed(137) = true, higher=Bit: unnamed(138) = true, equal=Bit: unnamed(139) = true, empty=Bit: unnamed(140) = false)");
-        //check(new Find(new Int(15)).print(), "Find(slot=Bint: unnamed(560) = 11, lower=Bit: unnamed(162) = true, higher=Bit: unnamed(163) = false, equal=Bit: unnamed(164) = false, empty=Bit: unnamed(165) = false)");
-        //check(new Find(new Int(22)).print(), "Find(slot=Bint: unnamed(727) = 11, lower=Bit: unnamed(224) = true, higher=Bit: unnamed(225) = true, equal=Bit: unnamed(226) = true, empty=Bit: unnamed(227) = false)");
-        //check(new Find(new Int(25)).print(), "Find(slot=Bint: unnamed(846) = 13, lower=Bit: unnamed(269) = true, higher=Bit: unnamed(270) = false, equal=Bit: unnamed(271) = false, empty=Bit: unnamed(272) = false)");
-        //check(new Find(new Int(33)).print(), "Find(slot=Bint: unnamed(994) = 13, lower=Bit: unnamed(323) = true, higher=Bit: unnamed(324) = true, equal=Bit: unnamed(325) = true, empty=Bit: unnamed(326) = false)");
-        //check(new Find(new Int(35)).print(), "Find(slot=Bint: unnamed(1142) = 15, lower=Bit: unnamed(376) = true, higher=Bit: unnamed(377) = false, equal=Bit: unnamed(378) = false, empty=Bit: unnamed(379) = false)");
-        //check(new Find(new Int(44)).print(), "Find(slot=Bint: unnamed(1338) = 15, lower=Bit: unnamed(446) = true, higher=Bit: unnamed(447) = true, equal=Bit: unnamed(448) = true, empty=Bit: unnamed(449) = false)");
-        //check(new Find(new Int(45)).print(), "Find(slot=Bint: unnamed(1409) = 15, lower=Bit: unnamed(472) = false, higher=Bit: unnamed(473) = true, equal=Bit: unnamed(474) = false, empty=Bit: unnamed(475) = false)");
-       }
-     };
-   }
-
-  static void test_findRight()
-   {          test_findRight(true);
-              test_findRight(false);
-   }
-
-  static void test_insert(boolean Ex)
-   {sayCurrentTestName();
-    final int [] keys = new int[] {14, 13, 16, 15, 18, 17, 12, 11};
-
-    final Slots s = new Slots(new Build().maxNumberOfKeys(8).immediate(Ex))
-     {protected void slotsCode()
-       {final Slots               s = this;
-        final TestResult          t = new TestResult();
-        final VerilogArrays.Array a = verilogArrays().new Array("keys", keys);
-
-        new ForCount(keys.length)                                                                                       // Using this rather complex for loop reduces the amount of code generated
-         {void body(Int Index)
-           {final   Int k = new Int(Index);                                                                             // Convert fast index to non fast key to make array look up work with just one constant from the program counter indexed constant array
-
-            k.S();                                                                                                      // Load index of item we want using a non fast integer
-            new I()                                                                                                     // Set the key to insert
-             {void        a() {k.targetInt(keys[Index.i()]); k.setValid();}
-              String      v() {return intMemory().writeInt()+" <= "+a.dataRegisterName()+";";}                          // Translate index into key
-              boolean trace() {return false;}
-             };
-
-            k.TW();                                                                                                     // Write target register into variable
-            insert(k);
-            t.concat(s.printSlots());
-           }
-         };
-
-        t.ok("""
-Slots    : size:  8, count:  1
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
-keysSlots:    8   0   0   0   0   0   0   0
-usedSlots:    .   .   .   .   .   .   .   .   X   .   .   .   .   .   .   .
-usedKeys :    X   .   .   .   .   .   .   .
-keys     :   14   0   0   0   0   0   0   0
-Slots    : size:  8, count:  2
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    0   0   0   1   0   0   0   0   0   0   0   0   0   0   0   0
-keysSlots:    8   3   0   0   0   0   0   0
-usedSlots:    .   .   .   X   .   .   .   .   X   .   .   .   .   .   .   .
-usedKeys :    X   X   .   .   .   .   .   .
-keys     :   14  13   0   0   0   0   0   0
-Slots    : size:  8, count:  3
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    0   0   0   1   0   0   0   0   0   0   0   0   2   0   0   0
-keysSlots:    8   3  12   0   0   0   0   0
-usedSlots:    .   .   .   X   .   .   .   .   X   .   .   .   X   .   .   .
-usedKeys :    X   X   X   .   .   .   .   .
-keys     :   14  13  16   0   0   0   0   0
-Slots    : size:  8, count:  4
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    0   0   0   1   0   0   0   0   0   0   3   0   2   0   0   0
-keysSlots:    8   3  12  10   0   0   0   0
-usedSlots:    .   .   .   X   .   .   .   .   X   .   X   .   X   .   .   .
-usedKeys :    X   X   X   X   .   .   .   .
-keys     :   14  13  16  15   0   0   0   0
-Slots    : size:  8, count:  5
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    0   0   0   1   0   0   0   0   0   0   3   0   2   0   4   0
-keysSlots:    8   3  12  10  14   0   0   0
-usedSlots:    .   .   .   X   .   .   .   .   X   .   X   .   X   .   X   .
-usedKeys :    X   X   X   X   X   .   .   .
-keys     :   14  13  16  15  18   0   0   0
-Slots    : size:  8, count:  6
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    0   0   0   1   0   0   0   0   0   0   3   0   2   5   4   0
-keysSlots:    8   3  12  10  14  13   0   0
-usedSlots:    .   .   .   X   .   .   .   .   X   .   X   .   X   X   X   .
-usedKeys :    X   X   X   X   X   X   .   .
-keys     :   14  13  16  15  18  17   0   0
-Slots    : size:  8, count:  7
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    0   6   0   1   0   0   0   0   0   0   3   0   2   5   4   0
-keysSlots:    8   3  12  10  14  13   1   0
-usedSlots:    .   X   .   X   .   .   .   .   X   .   X   .   X   X   X   .
-usedKeys :    X   X   X   X   X   X   X   .
-keys     :   14  13  16  15  18  17  12   0
-Slots    : size:  8, count:  8
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    7   6   0   1   0   0   0   0   0   0   3   0   2   5   4   0
-keysSlots:    8   3  12  10  14  13   1   0
-usedSlots:    X   X   .   X   .   .   .   .   X   .   X   .   X   X   X   .
-usedKeys :    X   X   X   X   X   X   X   X
-keys     :   14  13  16  15  18  17  12  11
-""");
-        execute();
-       }
-     };
-   }
-
-  static void test_insert()
-   {          test_insert(true);
-              test_insert(false);
-   }
-
-  static void test_insert2(boolean Ex)
-   {sayCurrentTestName();
-    final int [] keys = new int[] {11, 12, 13, 15, 16, 17, 18, 14};
-    final Slots s = new Slots(new Build().maxNumberOfKeys(keys.length).immediate(Ex))
-     {protected void slotsCode()
-       {final VerilogArrays.Array a = verilogArrays().new Array("keys", keys);
-
-        new ForCount(keys.length)                                                                                       // Using this rather complex for loop reduces the amount of code generated
-         {void body(Int Index)
-           {final   Int k = new Int(Index);                                                                             // Non fast integer from fast integer
-
-            k.S();                                                                                                      // Load index of item we want using a non  fast integer index
-            new I()                                                                                                     // Set the key to insert
-             {void        a() {k.targetInt(keys[Index.i()]); k.setValid();}
-              String      v() {return intMemory().writeInt() + " <= "+a.dataRegisterName()+";";}                        // Translate index into key
-              boolean trace() {return false;}
-             };
-
-            k.TW();                                                                                                     // Write key into variable
-            insert(k);
-           }
-         };
-        //stop(this);
-        printSlots().ok( """
-Slots    : size:  8, count:  8
-positions:    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
-slotsKeys:    0   0   0   0   1   0   2   7   3   0   4   0   5   0   6   0
-keysSlots:    2   4   6   8  10  12  14   7
-usedSlots:    .   .   X   .   X   .   X   X   X   .   X   .   X   .   X   .
-usedKeys :    X   X   X   X   X   X   X   X
-keys     :   11  12  13  15  16  17  18  14
-""");
-        execute();
-       }
-     };
-   }
-
-  static void test_insert2()
-   {          test_insert2(true);
-              test_insert2(false);
    }
 
   static void test_splitRightEven(boolean Ex)
@@ -2620,7 +2544,7 @@ keys     :    4   2   3   1
         indexOfFirstKey().ok(3);
         indexOfLastKey ().ok(0);
 
-        deleteSlot(new Int(2)); count().ok(3);
+        deactivateSlot(new Int(2)); count().ok(3);
         //stop(s);
         printSlots().ok( """
 Slots    : size:  4, count:  3
@@ -2632,7 +2556,7 @@ usedKeys :    X   X   .   X
 keys     :    4   2   0   1
 """);
 
-        deleteSlot(One); count().ok(2);
+        deactivateSlot(One); count().ok(2);
         //stop(s);
         printSlots().ok( """
 Slots    : size:  4, count:  2
@@ -2646,7 +2570,7 @@ keys     :    4   0   0   1
         indexOfFirstKey().ok(3);
         indexOfLastKey ().ok(0);
 
-        deleteSlot(Zero); count().ok(1);
+        deactivateSlot(Zero); count().ok(1);
         //stop(s);
         printSlots().ok( """
 Slots    : size:  4, count:  1
@@ -2660,7 +2584,7 @@ keys     :    4   0   0   0
         indexOfFirstKey().ok(0);
         indexOfLastKey ().ok(0);
 
-        deleteSlot(new Int(4)); count().ok(0);
+        deactivateSlot(new Int(4)); count().ok(0);
         //stop(s);
         printSlots().ok( """
 Slots    : size:  4, count:  0
@@ -2750,20 +2674,6 @@ keys  1  :  222 132   0   0   0   0
         getKeyValue(Zero, 1).ok(222);
         getKeyValue(One,  0).ok(121);
         getKeyValue(One,  1).ok(132);
-
-        delKeyValues(Zero);                                                                                                   // Remove the first key
-        //stop(t.printSlots());
-        printSlots().ok( """
-Slots    : size:  6, count:  0, logicalKeySize:  4 = prefixSize:  2 + suffixSize:  2
-prefix   : 11 22
-positions:    0   1   2   3   4   5   6   7   8   9  10  11
-slotsKeys:    0   0   0   0   0   0   0   0   0   0   0   0
-keysSlots:    0   0   0   0   0   0
-usedSlots:    .   .   .   .   .   .   .   .   .   .   .   .
-usedKeys :    .   .   .   .   .   .
-keys  0  :    0 121   0   0   0   0
-keys  1  :    0 132   0   0   0   0
-""");
         execute();
        }
      };
@@ -2838,32 +2748,34 @@ keys     :    0   0   0   0  20   1  30   2
    {if (runTest( 1)) test_slots();
     if (runTest( 2)) test_locateNearestFreeSlotToKey();
     if (runTest( 3)) test_alloc();
-    if (runTest( 4)) test_set_del_slot_key();
-    if (runTest( 5)) test_compact();
-    if (runTest( 6)) test_redistribute();
-    if (runTest( 7)) test_shift();
-    if (runTest( 8)) test_mergeFromRightEven();
-    if (runTest( 9)) test_mergeFromLeftEven();
-    if (runTest(10)) test_mergeFromRightOdd();
-    if (runTest(11)) test_mergeFromLeftOdd();
-    if (runTest(12)) test_find();
-    if (runTest(13)) test_findGe();
-    if (runTest(14)) test_findRight();
-    if (runTest(15)) test_insert();
-    if (runTest(16)) test_insert2();
-    if (runTest(17)) test_splitRightEven();                                                                             // 423,883
-    if (runTest(18)) test_splitLeftEven();
-    if (runTest(29)) test_splitRightOdd();
-    if (runTest(20)) test_splitLeftOdd();
-    if (runTest(21)) test_insertKnown();
-    if (runTest(22)) test_delete();
-    if (runTest(23)) test_keyPrefix();
-//  if (runTest(24)) test_keyPrefixSplitRightEven();
+    if (runTest( 4)) test_compact();
+    if (runTest( 5)) test_redistribute();
+    if (runTest( 6)) test_shift();
+    if (runTest( 7)) test_insert();
+    if (runTest( 8)) test_insert2();
+    if (runTest( 9)) test_find();
+    if (runTest(10)) test_findGe();
+    if (runTest(11)) test_findRight();
+    if (runTest(12)) test_mergeFromRightEven();
+    if (runTest(13)) test_mergeFromLeftEven();
+    if (runTest(14)) test_mergeFromRightOdd();
+    if (runTest(15)) test_mergeFromLeftOdd();
+    if (runTest(16)) test_splitRightEven();                                                                             // 423,883
+    if (runTest(17)) test_splitLeftEven();
+    if (runTest(18)) test_splitRightOdd();
+    if (runTest(19)) test_splitLeftOdd();
+    if (runTest(20)) test_insertKnown();
+    if (runTest(21)) test_delete();
+    if (runTest(22)) test_keyPrefix();
+//  if (runTest(23)) test_keyPrefixSplitRightEven();
+//  if (runTest(24)) {}
 //  test_stuck();
    }
+*/
 
   static void newTests()                                                                                                // Tests being worked on
-   {oldTests();
+   {//oldTests();
+    test_insert();
    }
 
 // perl -M"MakeWithPerl" -e"MakeWithPerl::makeWithPerl" -I/home/phil/perl/cpan/MakeWithPerl/lib -- --run  "/home/phil/btreeList/Slots.java" --javaHome "/home/phil/btreeList"
