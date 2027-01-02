@@ -240,7 +240,7 @@ class Slots extends Program                                                     
   abstract class Suffix extends Ui
    {Suffix () {super("Suffix", suffixSize);}                                                                            // A key suffix sized to this set of slots
 
-    Int compare (Suffix Other) {return compare(Other);}                                                                 // Compare this key suffix with the other key suffix
+    Int compare (Suffix Other) {return super.compare(Other);}                                                                 // Compare this key suffix with the other key suffix
     Bit      lt (Suffix Other) {return compare(Other).lt(Zero);}
     Bit      le (Suffix Other) {return compare(Other).le(Zero);}
     Bit      eq (Suffix Other) {return compare(Other).eq(Zero);}
@@ -261,7 +261,7 @@ class Slots extends Program                                                     
 
   class SuffixRef extends Suffix                                                                                        // A key suffix in memory
    {final UiRef uiRef;                                                                                                  // Reference to memory containing the suffix of the key
-    SuffixRef (Int Index)              {final int n = suffixSize;                                                       // Locate the key in memory backing the suffix of the key
+    SuffixRef (Int Index)              {final int n = suffixSize; v = true;                                             // Locate the key in memory backing the suffix of the key
                                         uiRef = new UiRef("SuffixRef", refKeys.step(Index.Mul(n)), n);
                                        }
     Int   get (Int Offset)             {return uiRef.get(Offset);}                                                      // Get a component of the unsigned wide integer that can fit into a java integer
