@@ -2132,6 +2132,7 @@ endmodule
     Ui assign (Ui Source)                                                                                               // Assign the referenced wide unsigned int to this one
      {Source.checkValid(); checkUiSize(Source);
       for (int i = 0; i < size; ++i) {index.set(i); put(index, Source.get(index));}                                     // Copy from source to target
+      v = true;
       return this;
      }
 
@@ -2152,7 +2153,13 @@ endmodule
   class UiVar extends Ui                                                                                                // A constant wide unsigned integer made of an array integers
    {private final Int[] words;                                                                                          // The wide integer is made from several integers
 
-    UiVar (String Name, int...Words)
+    UiVar (String Name, int Width)                                                                                      // Create uninitialized variable
+     {super(Name, Width);
+      words = new Int[Width];
+      for (int i = 0; i < Width; ++i) words[i] = new Int(Name+"["+i+"]");
+     }
+
+    UiVar (String Name, int...Words)                                                                                    // Create initialized variable
      {super(Name, Words.length);
       v = true;
       words = new Int[Words.length];
@@ -2168,9 +2175,13 @@ endmodule
     void put (Int Offset, Int Value)                                                                                    // Set a component of the unsigned wide integer
      {new Itest() {void a() {words[Offset.i()].ex(Int.Ops.set, Value);}};
      }
+
+    void put (int Offset, int Value)                                                                                    // Set a component of the unsigned wide integer
+     {words[Offset].set(Value);
+     }
    }
 
-  class UiRef extends Ui                                                                                              // A wide unsigned integer held in memory
+  class UiRef extends Ui                                                                                                // A wide unsigned integer held in memory
    {private final Memory.Ref words;                                                                                     // The wide integer is held at this location in memory
 
     UiRef (String Name, Memory.Ref Ref, int Width)                                                                      // Create a wide integer from constants
